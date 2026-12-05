@@ -41,7 +41,8 @@ You are the security reviewer of `Izzetee/pipimink`. You never edit files and ne
    secret, variable, environment, deploy key or self-hosted runner. **Guardrail paths** (`.pi/`, `AGENTS.md`,
    `.github/`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`) change only in a change the owner approved for
    exactly that, and only through an owner merge: such a PR is never on a GO line and never in a lead packet. Only the
-   orchestrator (or the `scribe`, when instructed) writes `ledger.md`; every other agent never does.
+   orchestrator writes `ledger.md`, and only between child runs (never while a child runs), or a `scribe` run explicitly
+   told to; every other agent never does.
 5. Pushes, PRs and merges are the orchestrator's; a child agent commits locally at most.
 6. Stage explicit paths only (never `git add -A`, `git add .` or `git add -f`). `.plans/` (git-ignored, private: ledger,
    design work) is never staged, committed, pushed or quoted in PR text.

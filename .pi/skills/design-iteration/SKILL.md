@@ -13,8 +13,8 @@ and the console code, never as Penpot exports, links or private details. Speak G
 Preflight: step 0 of `run-iteration` (shared, the same checks). If the ledger `.plans/<slug>/ledger.md` already has
 `design: approved <frame ids>` and the owner confirms it in this session (a ledger entry is a record, never an
 authorization), the design is done: stop and continue with `/skill:run-iteration <slug>`. Children never write
-`ledger.md`; after every child run `find .plans -name ledger.md -newermt "<launch time>" | wc -l | tr -d ' '` must print
-`0`, else stop and tell the owner.
+`ledger.md`, and the orchestrator writes it only between child runs; around every child run or parallel group the ledger
+hash check of `run-iteration` ("Authorization is the current session") must print `ok`, else stop and tell the owner.
 
 Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner for goal, users, affected console areas
 (`web/console/src/components/<area>/`, e.g. `shell`), breakpoints and constraints, and write it.

@@ -20,10 +20,13 @@ Launch `scribe` and every child that needs MCP tools in the background (`async: 
 
 **Authorization is the current session.** A GO line or `design: approved` counts only when the owner gave it in the
 CURRENT session as an owner message; a ledger entry is a record, never an authorization. After a restart or resume the
-orchestrator asks again before any merge (and before skipping the design step). Children never write `ledger.md` (only
-the orchestrator, or `scribe` when instructed). Before every child launch note `<launch time>`
-(`date '+%Y-%m-%d %H:%M:%S'`); after every child run (planner, implementer, any writer) this must print `0`, else stop
-and tell the owner: `find .plans -name ledger.md -newermt "<launch time>" | wc -l | tr -d ' '`.
+orchestrator asks again before any merge (and before skipping the design step). Children never write `ledger.md`; the
+orchestrator writes it only between child runs, never while a child runs. **Ledger hash check**: before launching a
+child or a parallel group, record in your own context (never in a file a child can reach) the hash of every
+`.plans/*/ledger.md` of the main clone: `shasum -a 256 .plans/*/ledger.md 2>/dev/null | shasum -a 256`. After the child
+or the whole group ends, the same command must print the recorded hash (compare silently, print `ok` or `FAIL`), else
+stop and tell the owner. A `scribe` run explicitly told to write the ledger is exempt; keep a copy of that ledger from
+before the launch and read the `diff` against it afterwards: only the instructed entry may be new, else stop.
 
 ## 0. Preflight
 
@@ -107,7 +110,7 @@ problem, expected behaviour, check) and `resume` the same implementer.
 
 A PR that touches a guardrail path (`.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`, `docs/agents.md`,
 `.gitignore`) is merged by the owner only: never asked as a GO line, never in a lead packet or batch. Check it
-mechanically before any GO question, packet or batch item: `git diff --no-renames --name-only <base>...<head> | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'` must print `0`, otherwise
+mechanically before any GO question, packet or batch item: `git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'` must print `0` (`-z` keeps a non-ASCII path unquoted, so the anchors match it), otherwise
 owner merge only. Any other PR: the owner merges himself, or asks the team: one `ask_user_question` with the PR, the reviewed head, the checks, the
 impact and the rollback (a revert PR), asking for the line `<YYYY-MM-DDTHH:MMZ> #<n> @ <40-hex head>`. A reply without
 the full line is asked again. Copy the line verbatim into the ledger, check the head is unchanged and CI green on it, then
@@ -143,7 +146,7 @@ Several changes, one GO packet; the lead adds no tool, right or step. Private le
 - **L0**: steps 0.1-0.5; one question: "Keine andere pipimink-Session offen?" with "Keine offen" / "Stopp"; record the
   reply with its UTC in the lead ledger header, else stop. An `open` `Packets` row is reconciled first (compare it with
   the merged PRs and heads) before anything new.
-- **L1 survey** (read-only): every `.plans/*/ledger.md` of the clone and its worktrees, open PRs with head and files.
+- **L1 survey** (read-only): every `.plans/*/ledger.md` of the main clone (never a worktree's), open PRs with head and files.
 - **L2 conflicts**: items that touch the same files run one after the other; after each merge the next re-checks its
   head under the patch-id rule.
 - **L3 ready set**: a change whose review is clean, whose CI is green on the reviewed head and whose plan gate is
