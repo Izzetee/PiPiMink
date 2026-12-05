@@ -33,6 +33,7 @@ add, update and delete modals; error banner.
 - **Error**: banner ("Failed to load settings" or the save error).
 - **Unsaved changes**: the save bar; nothing else on the page is blocked.
 - **Secrets**: a secret setting never shows its stored value.
+- **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role (on this page only while the instance reports an admin key). Known gap: design a permission state.
 
 ## API
 

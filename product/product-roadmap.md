@@ -4,6 +4,8 @@ One entry per section, with its current state. No dates; planned work lives in O
 
 ## Sections
 
+Order follows the sidebar (Models, Providers, Config, Settings, Analytics, Users), then setup.
+
 1. **model-dashboard** (`/console/models`): implemented. Model table with stat filters, search, sorting, bulk tag and
    benchmark, detail panel with benchmark results, enable, reasoning flag, reset and delete, progress of running
    operations.
@@ -11,10 +13,10 @@ One entry per section, with its current state. No dates; planned work lives in O
    enable, connectivity test and per-model configurations.
 3. **config-and-benchmarks** (`/console/config`): implemented. Benchmark tasks (create, edit, delete, enable), score
    matrix, benchmark runs, editable tagging prompts with a test preview.
-4. **analytics** (`/console/analytics`): implemented. KPI cards, model usage charts, latency views, paged routing
-   decision log with detail, time range selection.
-5. **settings** (`/console/settings`): implemented. Runtime settings in category tabs with a global save bar, plus the
+4. **settings** (`/console/settings`): implemented. Runtime settings in category tabs with a global save bar, plus the
    API key vault.
+5. **analytics** (`/console/analytics`): implemented. KPI cards, model usage charts, latency views, paged routing
+   decision log with detail, time range selection.
 6. **auth** (`/console/users`): implemented. Auth provider (OAuth), users, groups with routing rules, audit log. LDAP is
    shown as "Coming Soon" only.
 7. **setup** (shown instead of the console on a fresh instance, and the login screen): implemented. Three-step wizard

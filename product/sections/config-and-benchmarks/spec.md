@@ -42,6 +42,7 @@ lists; admin key prompt and error banner as elsewhere.
 - **Error**: dismissible banner.
 - **Saving or previewing**: spinner on the button while the request runs.
 - **Judge**: `Benchmark Judge: <model name>` is shown above the score matrix when the instance has a judge model and scores exist.
+- **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role. Known gap: design a permission state.
 
 ## API
 

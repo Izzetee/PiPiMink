@@ -95,3 +95,15 @@ cd web/console && npx tsc --noEmit && npm test (design-os.test.ts); markdownlint
 | Finding | Resolution |
 | --- | --- |
 | R10 seven re-exports, six type files, re-exports not type-checked | fixed: no `types.ts` in `product/` (D4); scenario "Named type files exist"; task 2.4 |
+| R1 reverse route-to-section check unchecked | fixed: the stray-section check derives its allowed sections from the routes in `App.tsx` |
+| R2 neutral palette drift unnoticed | fixed: the test derives the console's most-used grey family and compares it with `colors.json` |
+| R3-R6 inaccurate descriptions (model-config API, admin key input, groups tab, benchmark cardinality) | fixed in the section specs and the data model |
+| A1 tokens only named palettes | fixed: `colors.json` has light and dark roles and status colours, `typography.json` a weight and size scale; the test checks every role and status colour against the Tailwind theme |
+| A2 contrast failures unrecorded | fixed: `product/design-system/contrast.md` lists failing and passing pairs |
+| A3, A7-A10 keyboard, focus, aria, live-region, reflow and motion gaps | recorded as known gaps in `shell/spec.md` and `model-dashboard/spec.md`; no UI change here |
+| A4 non-admin states missing | fixed: every section describes the signed-in non-admin case as it is today |
+| A5, A6 role vocabulary and nav order | fixed: role vocabulary stated in the shell and data model, roadmap order follows the sidebar, nav-to-section mapping added |
+
+Backlog: a future `ui-a11y` change fixes the documented gaps in the console itself (focus rings and visible focus,
+`aria-current`, names for icon buttons, Escape and focus handling on overlays, keyboard-operable sort headers, live
+regions, faint-text and status contrast, reduced motion, reflow, a permission state for non-admin users).

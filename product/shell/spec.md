@@ -12,7 +12,9 @@ the pages under `/console/`; the setup wizard and the login screen replace it.
 
 Six items in this order, each an icon and a label: Models (`/console/models`), Providers (`/console/providers`),
 Config (`/console/config`), Settings (`/console/settings`), Analytics (`/console/analytics`), Users
-(`/console/users`). The item whose path prefixes the current location is active (indigo tint and a bar on its left
+(`/console/users`). Every signed-in user sees all six, whatever the role. Names differ between nav item, route and
+section: Models = `model-dashboard`, Providers = `provider-management`, Config = `config-and-benchmarks` (route
+`config`), Users = `auth` (route `users`); Settings and Analytics keep their names. The item whose path prefixes the current location is active (indigo tint and a bar on its left
 edge). An unknown path under `/console/` redirects to Models. The nav items can carry a count badge (amber pill); none
 is used today.
 
@@ -28,11 +30,11 @@ is used today.
 ## User menu
 
 A button at the bottom of the sidebar: avatar circle with the initial, the name and a chevron. It opens a panel above
-the button with the name, a role badge (`admin` indigo, `operator` amber, `viewer` slate), the theme toggle and "Log
-out".
+the button with the name, a role badge (`admin` indigo, `viewer` slate; the code also styles `operator` amber but never produces
+it), the theme toggle and "Log out".
 
 - Without OAuth the shell shows the user "Admin" with role admin. With OAuth it shows the signed-in user; role `admin`
-  maps to admin, every other role to viewer.
+  maps to admin, every other role (the server knows `admin` and `user`) to viewer.
 - **Theme toggle**: "Dark mode" or "Light mode" with a moon or sun icon. The choice is kept in the browser
   (`pipimink-theme`); without a stored choice the system preference decides. Dark mode adds the `dark` class to the
   document root; every component carries `dark:` variants.
@@ -47,7 +49,21 @@ out".
 
 ## Accessibility
 
-Navigation items are buttons inside a `nav` landmark; the active item is shown by colour and a bar only. The collapsed
-sidebar relies on `title` tooltips for labels. The mobile menu button has no text label and no explicit accessible
-name. Focus styles come from the browser or from `focus:` rings on individual controls. These are the current facts for
-the `a11y-reviewer`, not a promise.
+Current facts for the `a11y-reviewer`, not a promise. The gaps are backlog for a later `ui-a11y` change; a design must
+not copy them.
+
+- **Landmarks and names**: navigation items are `button` elements inside a `nav` landmark. The console source has no
+  `aria-*` attribute and no `role` attribute anywhere (0 uses). So the active item carries no `aria-current`, the
+  mobile menu button (icon only) has no accessible name, the user menu button has no `aria-expanded` or `aria-haspopup`,
+  and neither the user menu panel nor the mobile overlay is a labelled dialog or menu.
+- **Keyboard**: the desktop sidebar expands on pointer hover only, so a keyboard user never sees the labels, and the
+  collapsed items name themselves with a `title` tooltip that keyboard focus does not show. There is no Escape handling
+  in the console (0 uses), so the mobile overlay and the user menu do not close with Escape, and the overlay does not
+  move or trap focus.
+- **Focus indication**: the navigation buttons set `outline-none` and no ring, so the focused item shows no indicator
+  of its own. Across the console `outline-none` appears 54 times and `focus:ring-2` 50 times; `focus-visible` is
+  never used. The rings are indigo-500 at 20 % to 40 % opacity (see `design-system/contrast.md`).
+- **Active state** is shown by colour and a bar only.
+- **Motion**: the menu fade-in (`animate-fade-in`) and the spinners (`animate-spin`) have no reduced-motion handling
+  (`motion-reduce` is used 0 times).
+- **Reflow and zoom**: no spec or check covers 320 px width or 200 % text; the shell hides the sidebar below `md`.

@@ -27,7 +27,7 @@ only names the entities and how they relate.
 - **API key** (`settings`): environment variable name, provider, masked value, last update. The value is never shown.
 - **Auth provider** (`auth`): type (`oauth`; `ldap` is not available yet), status, issuer, client, scopes, redirect,
   auto-provision flag, last verified.
-- **User** (`auth`): name, email, role (`admin`, `user`), auth source (`oauth`, `ldap`, `local`), groups, last login,
+- **User** (`auth`): name, email, role (`admin`, `user`; the only roles the server knows), auth source (`oauth`, `ldap`, `local`), groups, last login,
   request count, token usage.
 - **Group** (`auth`): name, source, member count, role, routing rules, last sync.
 - **Routing rule** (`auth`): type (`allow_all`, `allow_providers`, `deny_providers`, `allow_models`, `deny_models`),
@@ -39,7 +39,8 @@ only names the entities and how they relate.
 ## Relations
 
 - A provider has zero or more models (discovered or listed) and zero or more model configs.
-- A model has tags, and zero or more benchmark results (one per task).
+- A model has tags, and zero or more benchmark results (many per task: every benchmark run adds a result; nothing
+  keeps one per model and task).
 - A routing decision refers to one selected model and, when the caller signed in, one user.
 - A user belongs to groups; a group has routing rules that limit providers or models.
 - A setting or an API key refers to a provider through its environment variable name.

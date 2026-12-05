@@ -18,7 +18,7 @@ Tabs: "Auth Provider", "Users", "Groups" (only while an OAuth or LDAP provider i
 2. **Users**: search by name or email, filter by role and source (OAuth, LDAP, Local). "Add User" creates a local user
    (name, email, role). Change a role with the role select. "Delete User" requires a written reason, lists the data
    that will be removed and confirms with "Delete & Purge Data".
-3. **Groups**: groups synced from the provider ("Sync Now"), each with a role (Admin, User) and "Routing Rules" with
+3. **Groups**: groups synced from the provider (the "Sync Now" button has no handler and does nothing today), each with a role (Admin, User) and "Routing Rules" with
    "Add Rule": Allow All, Allow Providers, Deny Providers, Allow Models, Deny Models, each with a description.
 4. **Audit log**: entries for provider configured or verified, user created or deleted, role changed, group role
    changed, routing updated; filter by action; deletions show their reason.
@@ -31,11 +31,12 @@ cards with rule lists; audit timeline; add-user and delete-user modals.
 ## States
 
 - **Loading**: centred indigo spinner.
-- **Empty**: tables and lists without entries show an empty message; the Groups tab is absent without a connected
-  provider.
+- **Empty**: the users table and the audit log show an empty message where they have one; the Groups tab renders its
+  header and no cards when the list is empty (no empty message), and is absent without a connected provider.
 - **Error**: a failed change is logged to the browser console only; the page shows no message and reloads its data only
   after a successful change.
 - **Not configured**: provider card with "Not configured".
+- **Signed-in non-admin** (OAuth session, no admin API key): the `Users` item is still in the navigation. The page loads admin-only data (`/admin/auth/*`), so its first call is answered with 401 and the console leaves for `/auth/login`; there is no permission state and no admin key prompt on this page. Known gap: design a permission state, and show errors on the page instead of the browser console.
 
 ## API
 

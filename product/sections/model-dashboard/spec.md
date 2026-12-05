@@ -44,6 +44,7 @@ the progress of those operations.
 - **Operation running**: progress panel shown; the page polls the status endpoints about every 1.5 seconds and resumes
   polling when the user returns to the page during a run. The rows being processed are marked.
 - **Missing admin key**: amber prompt described above.
+- **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role. Known gap: design a permission state.
 
 ## API
 
@@ -59,6 +60,9 @@ Console types: `web/console/src/types/model-dashboard.ts`. Client: `web/console/
 ## Accessibility
 
 Rows, toggles and filters are native buttons, inputs and a table; the search field has a placeholder but no visible
-label. Sorting, selection and the status badges are shown by colour and icon, and the sort header is a clickable cell.
-The floating bar's deselect button has a `title` only. The progress panel and the error banner are not live regions.
-These are current facts, not a promise.
+label. Sorting, selection and the status badges are shown by colour and icon, and the sort header is a clickable `th` cell (`onClick`
+on the cell, no button, no `aria-sort`), so it cannot be reached or operated with the keyboard. The header text is
+slate-400, which fails contrast (`design-system/contrast.md`). The floating bar's deselect button has a `title` only.
+The progress panel and the error banner are not live regions, and the spinners carry no text. The model table, like
+the score matrix and the user table, has no documented behaviour at 320 px width or 200 % text. These are current
+facts, not a promise.

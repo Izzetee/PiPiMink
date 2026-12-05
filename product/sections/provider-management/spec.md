@@ -28,7 +28,7 @@ overrides for providers whose models live at different endpoints (for example on
 - Detail: configuration facts (base URL, API key env, timeout, rate limit), the test panel, the model list or the
   "Model Configurations" table.
 - Add and edit modal; confirm dialog for deletes.
-- Dismissible error banner and the admin key prompt as on the models page.
+- Dismissible error banner and the admin key prompt (shown when the browser holds no stored key) as on the models page.
 
 ## States
 
@@ -39,6 +39,7 @@ overrides for providers whose models live at different endpoints (for example on
   duplicate provider").
 - **Testing**: the test control shows a spinner while the request runs.
 - **Disabled provider**: shown with a "Disabled" state; its models take no part in routing.
+- **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role. Known gap: design a permission state.
 
 ## API
 
@@ -46,7 +47,9 @@ Console types: `web/console/src/types/provider-management.ts`. Client: `web/cons
 
 - `GET /providers`, `POST /providers`, `PUT /providers/{name}`, `DELETE /providers/{name}`.
 - `PATCH /providers/{name}/enable`, `POST /providers/{name}/test`.
-- `/providers/{name}/model-configs` (list, add, edit, delete).
+- Model configs are read with the provider in `GET /providers` (`model_configs`) and changed only by replacing the whole
+  array: `PUT /providers/{name}/model-configs` with `{"model_configs": [...]}`. Add, edit, enable and delete in the table
+  all send the complete list.
 
 The API key value never appears here; only the environment variable name does (values live in the API key vault of the
 settings section).

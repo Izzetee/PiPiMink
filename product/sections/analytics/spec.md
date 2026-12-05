@@ -34,6 +34,7 @@ table; decision list with success and error badges; detail view; pagination.
 - **Error**: the error message in place of the page.
 - **Empty**: no requests in the range give zero-valued KPIs and empty lists.
 - **Custom range**: the dates take effect when "Apply" is chosen.
+- **Signed-in non-admin**: the page works and shows only the caller's own decisions (see `## API`); a refused call shows the error message in place of the page like any other error. There is no admin key prompt on this page.
 
 ## API
 

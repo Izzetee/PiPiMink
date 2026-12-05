@@ -1,5 +1,63 @@
 {
   "primary": "indigo",
   "secondary": "amber",
-  "neutral": "slate"
+  "neutral": "slate",
+  "roles": {
+    "light": {
+      "page": "slate-50",
+      "surface": "white",
+      "surfaceMuted": "slate-100",
+      "border": "slate-200",
+      "borderSubtle": "slate-100",
+      "field": "slate-50",
+      "fieldBorder": "slate-200",
+      "textStrong": "slate-900",
+      "text": "slate-800",
+      "textSecondary": "slate-600",
+      "textMuted": "slate-500",
+      "textFaint": "slate-400",
+      "action": "indigo-600",
+      "actionHover": "indigo-700",
+      "onAction": "white",
+      "activeSurface": "indigo-50",
+      "activeText": "indigo-700",
+      "link": "indigo-600",
+      "focusRing": "indigo-500/30"
+    },
+    "dark": {
+      "page": "slate-900",
+      "surface": "slate-800",
+      "surfaceMuted": "slate-700",
+      "border": "slate-700",
+      "borderSubtle": "slate-700/50",
+      "field": "slate-700",
+      "fieldBorder": "slate-600",
+      "textStrong": "slate-100",
+      "text": "slate-200",
+      "textSecondary": "slate-300",
+      "textMuted": "slate-400",
+      "textFaint": "slate-500",
+      "action": "indigo-600",
+      "actionHover": "indigo-700",
+      "onAction": "white",
+      "activeSurface": "indigo-950/50",
+      "activeText": "indigo-300",
+      "link": "indigo-400",
+      "focusRing": "indigo-500/30"
+    }
+  },
+  "status": {
+    "success": {
+      "light": { "text": "emerald-600", "surface": "emerald-50" },
+      "dark": { "text": "emerald-400", "surface": "emerald-900/30" }
+    },
+    "error": {
+      "light": { "text": "red-600", "surface": "red-50" },
+      "dark": { "text": "red-400", "surface": "red-900/30" }
+    },
+    "warning": {
+      "light": { "text": "amber-700", "surface": "amber-50" },
+      "dark": { "text": "amber-400", "surface": "amber-900/30" }
+    }
+  }
 }

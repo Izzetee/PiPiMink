@@ -44,6 +44,24 @@ function oklch(value: string): number[] {
   return [l, Number(m[3]), Number(m[4])]
 }
 
+/** Neutral palette of the console: the Tailwind grey family its components use most. */
+function consoleNeutral(): string {
+  const counts = new Map<string, number>()
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = resolve(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (/\.tsx$/.test(e.name) && !/\.test\.tsx$/.test(e.name)) {
+        for (const m of readFileSync(p, 'utf8').matchAll(/\b(?:bg|text|border)-(slate|gray|zinc|neutral|stone)-\d+/g)) {
+          counts.set(m[1] as string, (counts.get(m[1] as string) ?? 0) + 1)
+        }
+      }
+    }
+  }
+  walk(__dirname)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
+}
+
 function cssVars(css: string, prefix: string): Map<string, string> {
   const out = new Map<string, string>()
   for (const m of css.matchAll(new RegExp(`--${prefix}-(\\w+):\\s*([^;]+);`, 'g'))) out.set(m[1] as string, (m[2] as string).trim())
@@ -81,7 +99,8 @@ describe('Design OS product files', () => {
   })
 
   it('has no section directory without a route or the setup screens', () => {
-    const known = new Set([...Object.values(ROUTE_SECTIONS), ...NON_ROUTE_SECTIONS])
+    // Derived from the routes in App.tsx, so a removed route turns its section into a stray one.
+    const known = new Set([...consoleRoutes().map((r) => ROUTE_SECTIONS[r]), ...NON_ROUTE_SECTIONS])
     const stray = sectionDirs().filter((d) => !known.has(d))
     expect(stray, `sections without a route: ${stray.join(', ')}`).toEqual([])
   })
@@ -147,6 +166,30 @@ describe('Design OS design tokens', () => {
       }
     }
     if (cssVars(tailwind, `color-${colors.neutral}`).size === 0) problems.push(`colors.json: "neutral" names no Tailwind palette (${colors.neutral})`)
+    expect(colors.neutral, 'colors.json "neutral" must be the grey family the components use most').toBe(consoleNeutral())
+    expect(problems).toEqual([])
+  })
+
+  it('colors.json roles and status colours name existing Tailwind steps, light and dark alike', () => {
+    type Roles = Record<string, string>
+    const colors = JSON.parse(read(resolve(PRODUCT, 'design-system/colors.json'))) as {
+      roles: { light: Roles; dark: Roles }
+      status: Record<string, { light: Roles; dark: Roles }>
+    }
+    const entries: [string, string][] = []
+    for (const mode of ['light', 'dark'] as const) {
+      for (const [k, v] of Object.entries(colors.roles[mode])) entries.push([`roles.${mode}.${k}`, v])
+      for (const [name, s] of Object.entries(colors.status)) {
+        for (const [k, v] of Object.entries(s[mode])) entries.push([`status.${name}.${mode}.${k}`, v])
+      }
+    }
+    expect(Object.keys(colors.roles.light).sort()).toEqual(Object.keys(colors.roles.dark).sort())
+    const problems = entries.flatMap(([where, value]) => {
+      const m = value.match(/^(?:(white)|([a-z]+)-(\d+))(?:\/(\d+))?$/)
+      if (!m) return [`${where}: "${value}" is not <palette>-<step>[/<alpha>] or white`]
+      if (m[1]) return []
+      return cssVars(tailwind, `color-${m[2]}`).has(m[3] as string) ? [] : [`${where}: no Tailwind step ${m[2]}-${m[3]}`]
+    })
     expect(problems).toEqual([])
   })
 

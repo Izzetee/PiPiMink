@@ -33,8 +33,8 @@ Closing note: "You can change all of these settings later in the Console."
 
 ## UI elements
 
-Centred card on the slate page background; step indicators with icons; template choices; password-style key inputs; a
-generate-key button; primary indigo action buttons; inline red error text.
+Centred card on the slate page background; step indicators with icons; template choices; a visible text input for the admin API key (setup step 1, shown in the clear), password inputs for
+provider keys and for the login key; a generate-key button; primary indigo action buttons; inline red error text.
 
 ## States
 
@@ -59,4 +59,5 @@ API key, provider and model clients.
 
 The wizard and the login form are single-column forms with visible labels or headings; the step indicators show
 progress by icon, colour and label. The generate-key button carries a `title` only. Errors appear as text without a live
-region. The key fields are password inputs. Current facts, not a promise.
+region. The provider key and the login key fields are password inputs; the admin API key field of setup step 1 is a plain text
+input, so the key is visible while typed or generated. Current facts, not a promise.
