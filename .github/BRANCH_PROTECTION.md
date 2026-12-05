@@ -41,10 +41,23 @@ Recommended settings:
 Enable under Settings > Code security and analysis:
 
 - **Dependency graph** (default on for public repos)
-- **Dependabot alerts** — CVE notifications for vulnerable dependencies
-- **Dependabot security updates** — auto-PRs to fix vulnerable dependencies
+- **Dependabot alerts** — CVE notifications for vulnerable dependencies (kept as a second signal)
+- **Dependabot security updates** — off; Renovate opens the security fix PRs (see below)
 - **Secret scanning** — detects leaked credentials in commits
 - **Push protection** — blocks pushes containing secrets before they enter the repo
+
+## Dependency updates
+
+Renovate (the hosted Renovate GitHub App, installed for this repository only) opens all dependency update PRs for Go
+modules, console npm packages, Dockerfile and Compose images, GitHub Actions and the tool pins inside workflow steps.
+Its configuration is `.github/renovate.json`; Dependabot version updates are off.
+
+- Enable **Allow auto-merge** in the repository settings: only class A PRs (`deps:class-a`, an allowlist of test and
+  lint tooling, patch and minor) request it, and GitHub merges them only when every required check above has passed
+  (the aggregate check `ci-ok`) and the required approval is given.
+- `deps:class-b` PRs go through batch mode, `deps:class-c` PRs are created only after approval in the Dependency
+  Dashboard issue, `deps:guardrail` PRs (GitHub Actions and workflow tool pins) and `security` PRs are never
+  automerged.
 
 ## Why this maps correctly
 
