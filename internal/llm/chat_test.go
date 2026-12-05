@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -136,4 +137,31 @@ func TestChatWithModelResponsesAPI(t *testing.T) {
 	assert.True(t, strings.HasSuffix(gotPath, "/openai/v1/responses"), "must hit the Responses endpoint, got %s", gotPath)
 	assert.Contains(t, gotBody, "input", "request must use 'input'")
 	assert.NotContains(t, gotBody, "messages", "request must not use 'messages'")
+}
+
+func TestChatWithModelContextCancelsProviderCall(t *testing.T) {
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {
+		close(entered)
+		<-release
+	}))
+	defer server.Close()
+	defer close(release)
+
+	client := NewClient(&config.Config{Providers: []config.ProviderConfig{
+		{Name: "claude", Type: config.ProviderTypeAnthropic, BaseURL: server.URL, Timeout: time.Minute}, // Anthropic skips local MLX probing
+	}})
+	ctx, cancel := context.WithCancel(context.Background())
+	errc := make(chan error, 1)
+	go func() {
+		_, err := client.ChatWithModelContext(ctx, models.ModelInfo{Source: "claude", Enabled: true}, "claude-x",
+			[]map[string]interface{}{{"role": "user", "content": "hi"}})
+		errc <- err
+	}()
+	<-entered
+	cancel()
+
+	err := <-errc
+	assert.ErrorIs(t, err, context.Canceled)
 }

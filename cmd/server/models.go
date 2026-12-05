@@ -392,7 +392,7 @@ func (s *Server) runBenchmarks(ctx context.Context, modelFilter, categoryFilter 
 	}
 
 	chatFn := benchmark.ChatFunc(func(modelInfo models.ModelInfo, modelName string, messages []map[string]interface{}) (string, error) {
-		return s.llmClient.ChatWithModel(modelInfo, modelName, messages)
+		return s.llmClient.ChatWithModelContext(ctx, modelInfo, modelName, messages)
 	})
 
 	tasks := s.loadBenchmarkTasksFromDB()
@@ -429,13 +429,18 @@ func (s *Server) runBenchmarks(ctx context.Context, modelFilter, categoryFilter 
 	}
 }
 
-// runBenchmarkScheduler runs benchmarks on a fixed interval until the process exits.
-func (s *Server) runBenchmarkScheduler() {
+// runBenchmarkScheduler runs benchmarks on a fixed interval until ctx is cancelled.
+func (s *Server) runBenchmarkScheduler(ctx context.Context) {
 	ticker := time.NewTicker(s.config.BenchmarkScheduleInterval)
 	defer ticker.Stop()
-	for range ticker.C {
-		log.Println("benchmark: scheduled run starting")
-		s.runBenchmarks(context.Background(), "", "")
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			log.Println("benchmark: scheduled run starting")
+			s.runBenchmarks(ctx, "", "")
+		}
 	}
 }
 

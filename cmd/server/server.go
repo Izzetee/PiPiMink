@@ -3,8 +3,10 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -74,6 +76,12 @@ type Server struct {
 	oauthConfig  *oauth2.Config
 	oidcVerifier *oidc.IDTokenVerifier
 	secureCookie *securecookie.SecureCookie
+	// bgCtx is cancelled on shutdown; background jobs derive from it (nil = never cancelled).
+	bgCtx context.Context
+	// jobs tracks background benchmark jobs so shutdown can await them before the database closes.
+	jobs       sync.WaitGroup
+	jobsMu     sync.Mutex
+	jobsClosed bool
 }
 
 // NewServer creates a new API server
@@ -262,8 +270,48 @@ func (s *Server) loggingMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// Start starts the API server
-func (s *Server) Start() error {
+// backgroundContext returns the context for background jobs; it is cancelled when shutdown begins.
+func (s *Server) backgroundContext() context.Context {
+	if s.bgCtx == nil {
+		return context.Background()
+	}
+	return s.bgCtx
+}
+
+// goJob runs fn as a tracked background job. After shutdown began waiting (waitJobs) it does nothing.
+func (s *Server) goJob(fn func()) {
+	s.jobsMu.Lock()
+	defer s.jobsMu.Unlock()
+	if s.jobsClosed {
+		return
+	}
+	s.jobs.Add(1)
+	go func() {
+		defer s.jobs.Done()
+		fn()
+	}()
+}
+
+// waitJobs stops new jobs and waits for the running ones until ctx ends; a timeout is logged.
+func (s *Server) waitJobs(ctx context.Context) {
+	s.jobsMu.Lock()
+	s.jobsClosed = true
+	s.jobsMu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		s.jobs.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		log.Println("Background jobs did not stop within the shutdown timeout")
+	}
+}
+
+// Run prepares the server, serves until ctx is cancelled, then shuts down gracefully (see serve).
+func (s *Server) Run(ctx context.Context) error {
+	s.bgCtx = ctx
 	// Seed benchmark tasks and system prompts with defaults on first run.
 	if err := s.db.SeedBenchmarkTasksIfEmpty(benchmark.DefaultTaskConfigs()); err != nil {
 		log.Printf("Warning: could not seed benchmark task configs: %v", err)
@@ -290,17 +338,76 @@ func (s *Server) Start() error {
 	// Log MLX detection status
 	s.logMLXStatus()
 
+	ln, err := net.Listen("tcp", ":"+s.config.Port)
+	if err != nil {
+		_ = s.db.Close()
+		return err
+	}
+
 	// Start benchmark scheduler if configured.
 	if s.config.BenchmarkEnabled && s.config.BenchmarkScheduleEnabled && s.config.BenchmarkScheduleInterval > 0 {
 		log.Printf("Starting benchmark scheduler (interval: %v)", s.config.BenchmarkScheduleInterval)
-		go s.runBenchmarkScheduler()
+		s.goJob(func() { s.runBenchmarkScheduler(ctx) })
 	}
 
 	log.Printf("Starting server on port %s", s.config.Port)
 	if s.config.AdminAPIKey == "" {
 		log.Printf("No ADMIN_API_KEY configured. Open http://localhost:%s/console/ to complete setup.", s.config.Port)
 	}
-	return http.ListenAndServe(":"+s.config.Port, s.router)
+	err = s.serve(ctx, ln)
+	if cerr := s.db.Close(); cerr != nil {
+		log.Printf("Error closing database: %v", cerr)
+	}
+	return err
+}
+
+// readHeaderTimeout closes connections that do not send complete request headers in time.
+var readHeaderTimeout = 10 * time.Second
+
+// serve serves on ln until ctx is cancelled. It then stops accepting connections, lets in-flight requests
+// finish for up to SHUTDOWN_TIMEOUT, closes the rest (logging how many were cut) and waits for the
+// background jobs (scheduler, manual benchmarks) within the same budget. A normal stop returns nil.
+func (s *Server) serve(ctx context.Context, ln net.Listener) error {
+	var active sync.Map // net.Conn -> http.ConnState
+	srv := &http.Server{
+		Handler:           s.router,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ConnState: func(c net.Conn, st http.ConnState) {
+			if st == http.StateClosed || st == http.StateHijacked {
+				active.Delete(c)
+			} else {
+				active.Store(c, st)
+			}
+		},
+	}
+	errCh := make(chan error, 1)
+	go func() { errCh <- srv.Serve(ln) }()
+
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+	}
+
+	log.Println("Shutdown signal received, draining requests")
+	shutCtx, cancel := context.WithTimeout(context.Background(), s.config.ShutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutCtx); err != nil {
+		cut := 0
+		active.Range(func(_, st any) bool {
+			if st == http.StateActive {
+				cut++
+			}
+			return true
+		})
+		log.Printf("Shutdown timeout reached: closing %d active connection(s)", cut)
+		_ = srv.Close()
+	}
+	if err := <-errCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Printf("HTTP server stopped: %v", err)
+	}
+	s.waitJobs(shutCtx)
+	return nil
 }
 
 // PrepareSchema migrates the database, or only checks it when DATABASE_MIGRATE_ON_START is false.
@@ -320,7 +427,7 @@ func PrepareSchema(ctx context.Context, cfg *config.Config, db *database.DB) err
 }
 
 // External package entry point
-func Start(cfg *config.Config) error {
+func Start(ctx context.Context, cfg *config.Config) error {
 	shutdownTelemetry, err := initOpenTelemetry(cfg)
 	if err != nil {
 		return fmt.Errorf("error initializing telemetry: %w", err)
@@ -348,7 +455,7 @@ func Start(cfg *config.Config) error {
 
 	// Initialize and start server
 	server := NewServer(cfg, db, llmClient)
-	return server.Start()
+	return server.Run(ctx)
 }
 
 // logMLXStatus checks if MLX is likely being used by local models

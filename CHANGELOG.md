@@ -29,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `CONFIG_READONLY=true` stops all writes to `.env` and the providers file: the settings, API key vault and provider write endpoints answer `409 Conflict`, reads keep working. `PROVIDERS_FILE` sets the providers file path (an explicit path that is missing or invalid stops the start). New `SETUP.md` section "Running on a container platform".
+- Graceful shutdown: on `SIGTERM`/`SIGINT` the server stops accepting connections, lets in-flight requests finish for up to `SHUTDOWN_TIMEOUT` (default `25s`), stops the benchmark scheduler, closes the database, flushes telemetry and exits `0`. The HTTP server also closes connections whose request headers are not complete within 10 seconds.
+
 - `GET /healthz` (liveness) and `GET /readyz` (readiness, database ping with a 2 s timeout): public, not access-logged.
 
 - CI: one required check `ci-ok` (aggregate of all CI jobs), console ESLint (`npm run lint`), an image build for `linux/amd64` and `linux/arm64` with a Trivy scan on every pull request, a workflow lint (zizmor), blocking and pinned `govulncheck` and `golangci-lint`, a redacted full-history gitleaks scan without report artifact, all actions pinned to commit SHAs and least-privilege job permissions. Releases carry SBOM and provenance attestations and a keyless cosign signature (see `SECURITY.md`), run only on a `vX.Y.Z` tag ref and no longer accept a tag input.

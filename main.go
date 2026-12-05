@@ -4,8 +4,11 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/Izzetee/pipimink/cmd/server"
 	_ "github.com/Izzetee/pipimink/docs" // Import generated Swagger docs
@@ -43,7 +46,10 @@ func main() {
 	}
 
 	// Start the HTTP server with the loaded configuration
-	if err := server.Start(cfg); err != nil {
+	// SIGTERM/SIGINT cancel ctx; Start then drains in-flight requests and returns nil (exit 0).
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+	if err := server.Start(ctx, cfg); err != nil {
 		log.Fatalf("Server error: %v", err)
 	}
 }

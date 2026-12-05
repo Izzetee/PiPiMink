@@ -218,6 +218,9 @@ pipimink migrate          # in the image: the same binary as the entry point, wi
 ```
 
 It prints the schema version before and after and exits `0`, or non-zero on failure. A failed migration is rolled back and not recorded. With `DATABASE_MIGRATE_ON_START=false` a service refuses to start while the database lacks a migration of its binary (the error names `pipimink migrate`) and starts with a warning when the database is newer than the binary (a rollback of the image; migrations stay backward compatible).
+### Container platform shutdown
+
+On `SIGTERM` PiPiMink closes its listener at once, so it cannot report "not ready" while draining. Set the platform's termination grace period (for example Kubernetes `terminationGracePeriodSeconds`) to at least the pre-stop delay + `SHUTDOWN_TIMEOUT` + the telemetry flush (up to 5 s) + a margin. With the default `25s` and a 5 s pre-stop delay, use for example `terminationGracePeriodSeconds: 40`; the usual 30 s is too short. Where the platform offers a pre-stop delay (for example a short `sleep` in a `preStop` hook), use it so load balancers drop the instance before the signal arrives; the delay counts against the grace period. Without one, clients may see refused connections for a moment and should retry. Request headers must arrive within 10 seconds or the connection is closed.
 
 ## 4. Set up your model registry
 
@@ -335,6 +338,12 @@ Scoring methods:
 | `SELECTION_CACHE_TTL` | `2m` | How long a cached decision is valid |
 | `SELECTION_CACHE_MAX_ENTRIES` | `1000` | Maximum entries before LRU eviction |
 | `SELECTION_CACHE_STATS_LOG_INTERVAL` | `1m` | How often to log hit/miss/eviction summary |
+
+### Shutdown
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SHUTDOWN_TIMEOUT` | `25s` | On `SIGTERM`/`SIGINT` the server stops accepting connections and lets in-flight requests finish for up to this long; remaining connections are then closed (logged with their count). Benchmark jobs (manual and scheduled) are cancelled and awaited within the same time before the database closes; background tagging and model-update jobs are abandoned. The process exits `0`. |
 
 ### Benchmarking
 

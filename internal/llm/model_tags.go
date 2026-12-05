@@ -2,6 +2,7 @@ package llm
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -439,7 +440,7 @@ func (c *Client) getTagsOpenAIResponses(model string, p config.ProviderConfig) (
 	payload := buildResponsesPayload(model, messages, responsesRequestOptions{maxOutputTokens: c.taggingMaxTokens()})
 
 	log.Printf("Sending tags request to %s for model %s", url, model)
-	body, status, err := sendResponsesRequest(url, p.APIKey, payload, p.Timeout)
+	body, status, err := sendResponsesRequest(context.Background(), url, p.APIKey, payload, p.Timeout)
 	if err != nil {
 		return "", false, false, err
 	}
