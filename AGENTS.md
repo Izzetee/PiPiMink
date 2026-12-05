@@ -308,9 +308,13 @@ instance anywhere is outside this repository.
    record, never an authorization, so after a restart the orchestrator asks again before any merge. A PR that touches a
    guardrail path (`.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`) is merged by
    the owner only: never on a GO line, never in a lead packet. Before any GO question, packet or batch item this prints
-   `0`: `git diff --no-renames --name-only <base>...<head> | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'`;
-   otherwise owner merge only. Children never write `ledger.md`; after every child run the orchestrator runs
-   `find .plans -name ledger.md -newermt "<launch time>" | wc -l`, which must print `0`, else it stops.
+   `0`: `git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'`
+   (`-z` keeps a non-ASCII path unquoted, so the anchors match it); otherwise owner merge only. Children never write
+   `ledger.md`; the orchestrator writes it only between child runs, never while a child runs. Before launching a child or
+   a parallel group it records the hash of every `.plans/*/ledger.md` of the main clone
+   (`shasum -a 256 .plans/*/ledger.md 2>/dev/null | shasum -a 256`, kept in its own context); after the child or group
+   ends the hash must be unchanged, else it stops. A `scribe` run explicitly told to write the ledger is exempt; its
+   write is checked by reading the diff against a copy from before the launch.
 8. **After the merge**: `verifier` checks the CI runs of the merge commit on `main`; `scribe` writes the changelog entry
    into the private wiki, if configured; the orchestrator tells the owner whether the change belongs in the next release.
    Tagging and releasing stay with the owner.
@@ -403,7 +407,7 @@ print, quote or copy that file's content.
   the code; the code wins on conflict.
 - **Penpot first for console UI**: `.pi/agents/ux-designer.md` grants `mcp:penpot/` tools, so a change that alters the look
   of `web/console` is designed in Penpot first (skill `design-iteration`, page `wip/<slug>` of the file
-  `PiPiMink Console`), approved by the owner, then coded against the frames. The official Penpot MCP server runs pinned on
+  `PiPiMink UI`), approved by the owner, then coded against the frames. The official Penpot MCP server runs pinned on
   the owner's workstation while he designs (`docs/agents.md`); without it the design step waits. Only `ux-designer` has
   Penpot tools. The server's ports have no authentication, so no agent other than `ux-designer`, the orchestrator
   included, contacts `localhost:4400-4402` by any means (curl, node, a script). `execute_code` can change the whole open

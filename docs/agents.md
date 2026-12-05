@@ -43,7 +43,7 @@ he designs. The steps below are the owner's; the commands are never run by an ag
    `"url": "http://localhost:4401/mcp"`, a `"description"` and `"excludeTools": ["import_image"]`, nothing else. The
    entry makes `penpot` visible in every Pi session of every project (through the `mcp` proxy) while the server runs.
    Main sessions never call a Penpot tool.
-3. In your Penpot instance create the file `PiPiMink Console` with the pages `main` and `library`.
+3. In your Penpot instance create the file `PiPiMink UI` with the pages `main` and `library`.
 4. Start the server (see each session), then Pi (or `/reload`), so the tools are cached; `/mcp` lists `penpot`.
 5. Once, before the first design session, run this smoke in your own terminal:
 
@@ -57,7 +57,7 @@ he designs. The steps below are the owner's; the commands are never run by an ag
 
 ### Each design session (owner)
 
-1. In Penpot, save a named version of `PiPiMink Console` (version history) before connecting. It is the restore point
+1. In Penpot, save a named version of `PiPiMink UI` (version history) before connecting. It is the restore point
    for any unwanted change.
 2. Start `env -i HOME="$HOME" PATH="$PATH" npx -y @penpot/mcp@2.19.1`. Only `HOME` and `PATH` reach it, so no
    `PENPOT_MCP_*` variable and no token from the environment is passed on, and it stays on `localhost`. If it fails, fix
@@ -70,7 +70,7 @@ he designs. The steps below are the owner's; the commands are never run by an ag
    ```
 
    The first prints `0`, the second at least `3`. Otherwise stop the server and do not connect.
-4. Open `PiPiMink Console`. In Plugins, load `http://localhost:4400/manifest.json` and allow the Local Network Access
+4. Open `PiPiMink UI`. In Plugins, load `http://localhost:4400/manifest.json` and allow the Local Network Access
    prompt for the Penpot origin only. Open the plugin and use "Connect to MCP server". Connect only this file. The
    permission persists for the Penpot origin; reset it in the browser's site settings if wanted.
 5. Keep the tab active and the plugin open. No other browser window is open and you do not browse: only the Penpot tab,
