@@ -46,3 +46,8 @@ pgdata/
 pgadmin_data/
 # Design-OS Prompts
 product-plan/
+# Agent team: private run files, Pi local state and local-only files (see AGENTS.md)
+.plans/
+.pi/sessions/
+.pi/sandbox.json
+*.local.*
