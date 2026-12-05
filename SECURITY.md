@@ -62,7 +62,7 @@ ADMIN_API_KEY=<strong-random-value>
 SESSION_SECRET=<64-byte-hex-string>
 ```
 
-The default fallback in `scripts/update_models.sh` (`admin-key-12345`) is for **local development only** — never use it in a networked or production environment.
+`scripts/update_models.sh` needs `ADMIN_API_KEY` exported in the shell. It has no fallback key and does not read `.env`.
 
 ### Session Security
 
