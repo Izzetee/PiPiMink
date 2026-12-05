@@ -34,7 +34,8 @@ table; decision list with success and error badges; detail view; pagination.
 - **Error**: the error message in place of the page.
 - **Empty**: no requests in the range give zero-valued KPIs and empty lists.
 - **Custom range**: the dates take effect when "Apply" is chosen.
-- **Signed-in non-admin**: the page works and shows only the caller's own decisions (see `## API`); a refused call shows the error message in place of the page like any other error. There is no admin key prompt on this page.
+- **Signed-in non-admin**: the `/admin/analytics/*` routes require admin, so the calls answer `401` and the console
+  client redirects to the login page. The page has no permission state of its own (known gap).
 
 ## API
 
@@ -43,7 +44,8 @@ Console types: `web/console/src/types/analytics.ts`. Client: `web/console/src/ap
 - `GET /admin/analytics/summary` (range parameters): KPIs, model usage and the three latency data sets.
 - `GET /admin/analytics/routing-decisions` (range, page, page size): decision log.
 
-Admins receive all data, other users only their own decisions.
+Both routes are admin-only (`401` otherwise). The handlers also scope data by user (admins see all decisions,
+other users only their own), but non-admins cannot reach them today.
 
 ## Accessibility
 
