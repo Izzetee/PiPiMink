@@ -17,20 +17,15 @@ On `SIGTERM` or `SIGINT` the service SHALL stop accepting new connections, let i
 - **WHEN** a request that takes 2 seconds is in flight and the process receives `SIGTERM`
 - **THEN** the request completes with its normal status and the process exits `0` afterwards
 
+#### Scenario: New connections refused while draining
+
+- **WHEN** shutdown has begun and a 2-second request is still in flight
+- **THEN** a new TCP connection to the service port is refused, and the in-flight request still completes
+
 #### Scenario: Timeout reached
 
 - **WHEN** a request is still running when `SHUTDOWN_TIMEOUT` expires
 - **THEN** the process closes the remaining connections, logs how many were cut, and exits
-
-### Requirement: Not ready while stopping
-
-From the moment shutdown begins, `GET /readyz` SHALL answer `503` with `{"status":"unavailable"}` while `GET /healthz`
-keeps answering `200` until the listener closes.
-
-#### Scenario: Probe during shutdown
-
-- **WHEN** shutdown has begun and in-flight requests are still draining
-- **THEN** `/readyz` answers `503` and `/healthz` answers `200`
 
 ### Requirement: Bounded header reads
 

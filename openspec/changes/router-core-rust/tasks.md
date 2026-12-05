@@ -5,15 +5,21 @@ and its check holds.
 
 ## 1. M0 Seam and reference (Go only)
 
-- [ ] 1.1 Introduce `benchmark.Judge` and use it in the suite; check: `go test -short ./...` passes and
-  `internal/benchmark` gains runner and scorer tests (today only `strictness_test.go`)
-- [ ] 1.2 Golden fixture set (synthetic prompts, snapshots, recorded exchanges) and a Go test runner over it; check: the
-  "Golden exchange" scenario passes for the Go core in CI
+- [ ] 1.1 Introduce `benchmark.Judge` and use it in the suite; replace the `*llm.Client` assertion in `logMLXStatus` with
+  the `LLMInterface` method (D1); check: `go test -short ./...` passes, `internal/benchmark` gains runner and scorer
+  tests (today only `strictness_test.go`), the "Alternative adapter at start" scenario passes, and
+  `grep -rc '\.(\*llm\.Client)' --include='*.go' cmd | awk -F: '{s+=$2} END {print s+0}'` prints `0`
+- [ ] 1.2 Golden fixture set (synthetic prompts, snapshots, exchanges recorded from `httptest` stubs with the header
+  allowlist of D4) and a Go test runner over it; check: the "Golden exchange" scenario passes for the Go core in CI,
+  and on the fixture commit `gitleaks`, the secret grep and the public text check print `0`
+- [ ] 1.3 Go re-validation of decisions and HMAC prompt fingerprints in the adapter path (D5, D8); check: the
+  "Decision outside the snapshot" scenario passes for the Go core with a stub core
 
 ## 2. M1 Architecture spike and decision
 
 - [ ] 2.1 Spike the three options of design D3 on the decision-cache key and the selection request builder; check: a
-  measurement table (latency, image size, build time for amd64 and arm64, crash behaviour) in the M1 change's design
+  measurement table (latency, image size, build time for amd64 and arm64, crash behaviour) and the trust-boundary
+  design of D7 for each option in the M1 change's design
 - [ ] 2.2 Decision record with the owner's choice; check: the owner's answer recorded at that change's plan gate
 
 ## 3. M2 Rust skeleton and CI
@@ -37,13 +43,14 @@ and its check holds.
 
 ## 7. M6 Shadow mode
 
-- [ ] 7.1 Core selection setting, deterministic and sampled live shadow, metrics and hash-only logs (design D5); check:
-  the "Secondary disagrees" and "Secondary fails" scenarios pass in Go tests
+- [ ] 7.1 Core selection setting, deterministic and sampled live shadow, metrics and fingerprint-only logs (design D5);
+  check: the "Secondary disagrees" and "Secondary fails" scenarios pass in Go tests
 
 ## 8. M7 Staged rollout
 
-- [ ] 8.1 Run the stages and gates of design D6 with fallback; check: the "Core unavailable" and "Roll back" scenarios
-  pass, and each gate's metrics are attached to the owner's decision
+- [ ] 8.1 Fallback path and the per-stage metrics the gates of design D6 need (shadow match rate, fallback rate),
+  exposed on `/metrics`; check: the "Core unavailable" and "Roll back" scenarios pass in Go tests, and the metric names
+  appear in `SETUP.md`
 
 ## 9. M8 Retire the Go core
 
@@ -52,5 +59,6 @@ and its check holds.
 
 ## Handoff
 
-- Owner decides the architecture at M1 and each rollout gate in M7.
-- Owner runs any deployment stage change in his own environments; this repository never deploys.
+- Owner decides the architecture at M1 and each rollout gate in M7, with the metrics of task 8.1 attached.
+- Running the rollout stages of design D6 (switching the core selection setting, observing the gates) happens in an
+  operator's own environments, outside this repository; the team never deploys or switches a running instance.

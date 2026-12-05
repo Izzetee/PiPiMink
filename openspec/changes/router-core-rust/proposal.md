@@ -18,9 +18,14 @@ decides. Implementation is a later, separately planned autonomous build project 
   the database and all writes to it, analytics, benchmark orchestration and configuration.
 - **Open architecture**, decided at milestone M1 by an owner decision record against fixed criteria (design.md): a
   separate Rust service (gRPC or HTTP), a Rust library linked through cgo/FFI, or a WASM module run by a pure-Go runtime.
-- **Parity first**: golden tests on recorded, synthetic routing exchanges; a deterministic shadow mode (the Rust core
-  builds the meta-model request and parses the same response, no extra LLM call) and a sampled live shadow mode; the
-  user always gets the primary core's answer during shadowing.
+- **Parity first**: golden tests on synthetic routing exchanges recorded from `httptest` stubs only; a deterministic
+  shadow mode (the Rust core builds the meta-model request and parses the same response, no extra LLM call) and a
+  sampled live shadow mode; the user always gets the primary core's answer during shadowing.
+- **Trust boundary**: Go keeps all authentication and authorisation; whatever the architecture, the core exposes no
+  endpoint beyond the local seam, authenticates every call from Go, never logs a key, and receives key rotations; Go
+  re-validates every decision against the enabled models before it uses it.
+- **M0 seam fix**: `cmd/server` stops asserting the concrete `*llm.Client` (today in `logMLXStatus`), so an alternative
+  adapter behind `LLMInterface` cannot panic at start.
 - **Rollout and rollback** by one setting with the stages `go` (default), `shadow`, `rust` with Go fallback, `rust`;
   rollback is switching back, because the database tables and API stay the same.
 
@@ -49,4 +54,5 @@ None.
 - Choosing the architecture now; writing Rust code; any user-visible routing change (routing stays LLM-based over
   capability tags and optimises output quality).
 - Moving the HTTP API, auth, console, database access or analytics out of Go.
-- Recording real user prompts anywhere in the repository (fixtures are synthetic).
+- Recording real user prompts or real provider exchanges anywhere in the repository (fixtures are synthetic and come
+  from `httptest` stubs).

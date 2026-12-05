@@ -13,14 +13,15 @@ source in a change of its own.
 
 ## Goals / Non-Goals
 
-**Goals:** describe the console as it is, in Design OS's file layout, so that the owner can open the files in his
-local Design OS app and the team can cite them; a drift test.
+**Goals:** describe the console as it is, in Design OS's file layout, so that the owner can open the files in a local
+Design OS app and the team can cite them; a drift test.
 
 **Non-Goals:** redesign, screenshots, Design OS screen-design components, Penpot.
 
 ## Decisions
 
-- **D1 Location `product/` at the repository root** (owner decision, recommended). Design OS keeps its product files in
+- **D1 Location `product/` at the repository root** (owner decision Q9; decided-provisional: the recommended default,
+  the owner confirms at the plan gate). Design OS keeps its product files in
   `product/` (overview, roadmap, `data-model/`, `design-system/`, `shell/`, `sections/<id>/`), so copying the folder into a
   Design OS workspace and back needs no mapping. Alternative: `design/product/` or `docs/design-os/` (groups design
   material, but breaks the one-to-one copy). The export folder `product-plan/` stays ignored.
@@ -32,8 +33,12 @@ local Design OS app and the team can cite them; a drift test.
   and implementer derive the files from the pages, components, `types/` and API clients; if the owner puts his local
   Design OS export into the git-ignored `.plans/design-os-bootstrap/` before "Start", the implementer reads it as data
   and keeps whatever still matches the code. Code wins on conflict, because the files describe the console as it is.
-- **D4 `types.ts` re-exports** (decided). Each `product/sections/<id>/types.ts` re-exports from
-  `web/console/src/types/<id>.ts` instead of copying, so there is one definition.
+- **D4 No `types.ts` in `product/`** (decided). The console has six type files (`web/console/src/types/<id>.ts`) and none
+  for `setup`, and `tsconfig.json` includes only `src`, so re-exports from `product/` would need a seventh source and a
+  cross-directory include to be type-checked at all. Instead each section spec names its type file under `## API`
+  (`setup` names none, its types stay inline in the pages), and the drift test checks that every named file exists. One
+  definition, nothing unchecked. A Design OS workspace that wants `types.ts` files can generate them from the named
+  files when the owner copies the folder.
 - **D5 Drift test in Vitest** (decided). `web/console/src/design-os.test.ts` reads `../../product/**` and `app.css` with
   `node:fs`, extracts top-level route paths from `App.tsx` with a regular expression over `path="…"` inside the
   `AppLayout` routes, compares tokens with `node_modules/tailwindcss/theme.css` (`--color-<palette>-<step>`). It runs in
@@ -85,3 +90,9 @@ Guardrail PR (`AGENTS.md`): owner merge only.
 
 cd web/console && npx tsc --noEmit && npm test (design-os.test.ts); markdownlint.
 ```
+
+## Review round 1
+
+| Finding | Resolution |
+| --- | --- |
+| R10 seven re-exports, six type files, re-exports not type-checked | fixed: no `types.ts` in `product/` (D4); scenario "Named type files exist"; task 2.4 |

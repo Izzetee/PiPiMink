@@ -14,28 +14,32 @@
 
 ## 2. Scripts
 
-- [ ] 2.1 `scripts/update_models.sh`: require `ADMIN_API_KEY` (`: "${ADMIN_API_KEY:?ADMIN_API_KEY is not set}"` or an
-  equivalent message), drop the placeholder fallback, send the header with `-H @-`; check: a new Go test
-  `tests/scripts_test.go` runs the script with a stub `curl` first on `PATH` in a temporary directory and asserts the
-  scenarios of `specs/admin-scripts/spec.md` (exit code, call count, `0` key occurrences in the arguments); it runs in
-  `go test -short ./...` and skips when `bash` is missing
-- [ ] 2.2 `scripts/test_chat_request.sh`: pass the optional credential with `-H @-`; check: the same test file covers
-  scenario "Chat smoke script with a token"
+- [ ] 2.1 `scripts/update_models.sh`: remove `source .env` (D6), require `ADMIN_API_KEY` from the environment
+  (`: "${ADMIN_API_KEY:?ADMIN_API_KEY is not set; export it in your shell}"` or an equivalent message), drop the
+  placeholder fallback, send the header with `-H @-`; check: a new Go test `tests/scripts_test.go` runs the script with
+  a stub `curl` first on `PATH` in a temporary directory and asserts the scenarios "Key missing", "Script ignores .env",
+  "No placeholder in the script" and "Key set" of `specs/admin-scripts/spec.md` (exit code, call count, header on
+  standard input, `0` key occurrences in the arguments); it runs in `go test -short ./...` and skips when `bash` is
+  missing
+- [ ] 2.2 `scripts/test_chat_request.sh`: body from a `mktemp` file with `--data-binary @"$body_file"`, auth header on
+  standard input with `-H @-` only when `PIPIMINK_API_KEY` is set (D4); check: the same test file covers the scenarios
+  "Chat smoke script with a token" (admin key and `ppm_` token) and "Chat smoke script without a token", with the stub
+  recording standard input and the content of the `--data-binary` file for the native and the OpenAI-compatible call
 - [ ] 2.3 Run `shellcheck scripts/*.sh` when installed; check: no new warning
 
 ## 3. Stale files and docs
 
 - [ ] 3.1 Delete `scripts/cleanup.sh` and `config.LoadConfig()`; check: `go build ./...` passes and
   `grep -rc 'LoadConfig()' --include='*.go' . | awk -F: '{s+=$2} END {print s+0}'` prints `0`
-- [ ] 3.2 If D2 is approved, delete `docker-compose.yml`; check: `./scripts/start-stack.sh` still references only
+- [ ] 3.2 Delete `docker-compose.yml` (D2); check: `./scripts/start-stack.sh` still references only
   `docker-compose-db.yml`, `docker-compose-app.yml` and `docker-compose-authentik.yml`
   (`grep -c 'docker-compose.yml' scripts/start-stack.sh` prints `0`)
 - [ ] 3.3 Update `SETUP.md` and `CONTRIBUTING.md` (Go version from `go.mod`, helper-script table without `cleanup.sh`,
   `release-check.sh` marked local and untracked) and `SECURITY.md` (Compose file names); check:
   `grep -c 'Go 1.25' SETUP.md CONTRIBUTING.md` prints `0` per file and `npx markdownlint-cli2 "**/*.md" "#node_modules"`
   passes
-- [ ] 3.4 Add a `CHANGELOG.md` `[Unreleased]` entry (module path, script behaviour, removed files); check: markdownlint
-  passes
+- [ ] 3.4 Add a `CHANGELOG.md` `[Unreleased]` entry (module path, script behaviour including "no longer reads `.env`",
+  removed files); check: markdownlint passes
 
 ## 4. Final checks
 

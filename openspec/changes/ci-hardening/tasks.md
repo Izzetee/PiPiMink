@@ -14,31 +14,33 @@
   current names, delete the four files, add the triggers and concurrency of design D2; check: `ls .github/workflows`
   shows `ci.yml` and `release.yml` only
 - [ ] 2.2 Set `permissions: {}` at workflow level and per-job permissions (D3), `persist-credentials: false` on every
-  checkout, pin every action to a full SHA with a version comment; check: the "All actions pinned" command of
-  `specs/ci-pipeline/spec.md` prints `0`
+  checkout, pin every action to a full SHA with a version comment; check: the "All actions pinned" and
+  "Only GITHUB_TOKEN" commands of `specs/ci-pipeline/spec.md` print `0`
 - [ ] 2.3 Add `npm run lint` to `Frontend`; pin `golangci-lint` and `govulncheck`, remove `continue-on-error` (D8);
   check: both jobs fail on a scratch branch with a seeded lint error and pass without it
-- [ ] 2.4 Replace the gitleaks action with the pinned, checksum-verified binary (D7); check: the job passes on the
-  branch and the artifact count of the spec prints `0`
+- [ ] 2.4 Replace the gitleaks action with the digest-pinned gitleaks image (D7); check: the job passes on the branch
+  and the artifact count of the spec prints `0`
 - [ ] 2.5 Add `Image Build And Scan` (D5) and an empty `.trivyignore` with a header comment; check: the job passes on
   the branch; a scratch commit that breaks the arm64 build makes it fail
-- [ ] 2.6 Add `Workflow Lint` with zizmor (D9); check: zizmor reports no finding of severity medium or higher, and the
-  trigger count of the spec prints `0`
+- [ ] 2.6 Add `Workflow Lint` with zizmor (D9, offline on `pull_request`, online on `push` and `schedule`); check: zizmor
+  reports no finding of severity medium or higher, the trigger count of the spec prints `0`, and the first `push` run
+  on `main` after the merge shows the online audits in the job log (checked by the `verifier`)
 - [ ] 2.7 Add `ci-ok` (D1); check: on the PR, `ci-ok` is green with all jobs green, and red on a scratch commit that
   fails `Frontend`
 
 ## 3. Release workflow
 
-- [ ] 3.1 Split `release.yml` into `image` and `release` jobs with the permissions of D10, add tag validation as the
-  first step (input via `env:`), SBOM, provenance and cosign signing; check: the extracted-script scenarios of
-  `specs/release-artifacts/spec.md` (`v1.0.0;echo` fails, `v1.2.3` passes) and zizmor pass
+- [ ] 3.1 Split `release.yml` into `image` and `release` jobs with the permissions of D10, remove the dispatch input, add
+  the tag-ref check as the first step, SBOM, provenance, no build cache and cosign signing; check: the scenarios of
+  requirement "Release only from a version tag" (branch ref fails, `v1.0.0;echo` fails, `v1.2.3` passes), "No build
+  cache in the release" and zizmor pass
 - [ ] 3.2 Add the cosign verify command to the generated release notes and to `SECURITY.md`; check: markdownlint passes
 
 ## 4. Docs
 
 - [ ] 4.1 `.github/BRANCH_PROTECTION.md`: required check `ci-ok` only; `AGENTS.md`: workflow table (one `ci.yml` with its
   job names and `ci-ok`, `release.yml`), helper-script table without `scripts/cleanup.sh`; delete
-  `.github/copilot-instructions.md` if D6 is approved; `CHANGELOG.md` line; check: markdownlint passes and
+  `.github/copilot-instructions.md` (D6); `CHANGELOG.md` line; check: markdownlint passes and
   `grep -c 'lint.yml\|security.yml\|govulncheck.yml\|codeql.yml' AGENTS.md .github/BRANCH_PROTECTION.md` prints `0` per
   file
 

@@ -14,7 +14,7 @@ images and GitHub Actions; Dependabot version updates SHALL be disabled.
 
 #### Scenario: Configuration valid
 
-- **WHEN** `npx --yes --package renovate@<pinned version> -- renovate-config-validator --strict .github/renovate.json5`
+- **WHEN** `npx --yes --package renovate@<pinned version> -- renovate-config-validator --strict .github/renovate.json`
   runs
 - **THEN** it exits `0`
 
@@ -45,8 +45,10 @@ Class C updates SHALL be opened only after the owner approves them in the Depend
 
 ### Requirement: Automerge limited to class A
 
-Only class A PRs SHALL request automatic merge, and only after all required status checks pass; class B, class C,
-`deps:guardrail` and `security` PRs SHALL NOT request automatic merge.
+Only class A PRs SHALL request automatic merge, and only after all required status checks pass and the release is at
+least 3 days old; class A SHALL be an allowlist of test and lint packages that never reach the console bundle or the
+binary; class B (including lock-file maintenance), class C, `deps:guardrail` and `security` PRs SHALL NOT request
+automatic merge.
 
 #### Scenario: No automerge outside class A
 
@@ -54,12 +56,36 @@ Only class A PRs SHALL request automatic merge, and only after all required stat
   select(.autoMergeRequest != null) | select([.labels[].name] | index("deps:class-a") | not)] | length'` runs
 - **THEN** it prints `0`
 
+#### Scenario: No build tool in class A
+
+- **WHEN** `jq '[.packageRules[] | select(.automerge == true) | (.matchPackageNames // [])[] |
+  select(test("^(vite|@vitejs/|tailwindcss|@tailwindcss/|typescript$)"))] | length' .github/renovate.json` runs
+- **THEN** it prints `0`
+
+#### Scenario: Release age
+
+- **WHEN** `jq -c '[.packageRules[] | select(.minimumReleaseAge == "3 days") | .matchManagers[]] | sort'
+  .github/renovate.json` runs
+- **THEN** it prints `["gomod","npm"]`
+
+#### Scenario: Lock-file maintenance is class B
+
+- **WHEN** `jq -c '[.lockFileMaintenance.automerge, .lockFileMaintenance.labels]' .github/renovate.json` runs
+- **THEN** it prints `[false,["dependencies","deps:class-b"]]`
+
 ### Requirement: Pins stay pinned
 
 Renovate SHALL keep Docker images in the form `tag@sha256:<digest>` and GitHub Actions as full 40-character commit SHAs
-when it updates them.
+when it updates them, and SHALL track the tool pins inside workflow steps (container image digests, `govulncheck`,
+`golangci-lint`) as `deps:guardrail` updates.
 
 #### Scenario: Action update keeps the SHA form
 
 - **WHEN** a Renovate PR updates a GitHub Action
 - **THEN** every changed `uses:` line in its diff matches `@[0-9a-f]{40}`
+
+#### Scenario: Workflow tool pins tracked
+
+- **WHEN** `jq '[.customManagers[] | select(.managerFilePatterns // .fileMatch | tostring | test("workflows"))] | length'
+  .github/renovate.json` runs
+- **THEN** it prints `3`

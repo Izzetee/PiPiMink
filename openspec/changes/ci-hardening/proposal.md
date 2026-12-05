@@ -21,18 +21,21 @@ report as an artifact (public on a public repository); and `release.yml` expands
 - **Image Build And Scan**: builds the Dockerfile for `linux/amd64` and `linux/arm64` without pushing, scans the amd64
   image and the Dockerfile with Trivy (fails on fixable `HIGH`/`CRITICAL`; accepted findings in `.trivyignore` with a
   reason and an expiry date).
-- **Secret Scan**: gitleaks binary pinned by version and checksum, `--redact`, no artifact upload, full history.
-- **Workflow Lint**: `zizmor` (pinned) over `.github/workflows/` fails on template injection, unpinned actions,
-  excessive permissions and dangerous triggers.
+- **Secret Scan**: gitleaks from its container image pinned by digest, `--redact`, no artifact upload, full history.
+- **Workflow Lint**: `zizmor` (pinned by digest) over `.github/workflows/` fails on template injection, unpinned
+  actions, excessive permissions and dangerous triggers; on pushes to `main` and the weekly run it also runs its online
+  audits (impostor commits, ref confusion, known-vulnerable actions) with the read-only `GITHUB_TOKEN`.
 - **Least privilege and pins**: `permissions: {}` at workflow level, minimal per job; every action pinned to a full
   commit SHA; `persist-credentials: false` on every checkout; `govulncheck` and `golangci-lint` pinned and blocking.
 - **Fork-PR safety**: only `pull_request` (never `pull_request_target` or `workflow_run`), no secret other than the
   read-only `GITHUB_TOKEN` reaches a PR job, no `${{ github.event.* }}` inside `run:`.
 - **Release** (`release.yml`): two jobs (image: `packages: write`, `id-token: write`; GitHub Release: `contents: write`),
-  BuildKit SBOM and `mode=max` provenance attestations, keyless cosign signature of the pushed index digest, the
-  `workflow_dispatch` tag input passed through `env:` and validated against `^v[0-9]+\.[0-9]+\.[0-9]+$`.
+  BuildKit SBOM and `mode=max` provenance attestations, keyless cosign signature of the pushed index digest, no build
+  cache. The release runs only on a tag ref: the `workflow_dispatch` tag input is removed (a manual re-run is
+  dispatched on the tag itself), and the first step fails unless the ref is a tag matching `^v[0-9]+\.[0-9]+\.[0-9]+$`,
+  so the signature identity is always `release.yml@refs/tags/v…`.
 - Docs: `.github/BRANCH_PROTECTION.md` requires only `ci-ok`; `AGENTS.md` workflow table and helper-script table updated
-  (stale `scripts/cleanup.sh` row removed); `.github/copilot-instructions.md` removed if the owner agrees (design D6);
+  (stale `scripts/cleanup.sh` row removed); `.github/copilot-instructions.md` removed (design D6);
   `SECURITY.md` documents how to verify a release signature.
 
 ## Capabilities
@@ -48,7 +51,7 @@ None.
 
 ## Impact
 
-- Files: `.github/workflows/*.yml`, `.github/BRANCH_PROTECTION.md`, `.github/copilot-instructions.md` (deleted if D6),
+- Files: `.github/workflows/*.yml`, `.github/BRANCH_PROTECTION.md`, `.github/copilot-instructions.md` (deleted, D6),
   `AGENTS.md`, `SECURITY.md`, `web/console/package.json`, `web/console/package-lock.json`,
   `web/console/eslint.config.js` (new), console source files with lint fixes, `.trivyignore` (new, may be empty),
   `CHANGELOG.md`.
@@ -61,5 +64,5 @@ None.
 
 - `eslint-plugin-jsx-a11y` (follow-up change; its fixes can alter markup and need the a11y reviewer).
 - Dependency update automation (`renovate`).
-- Integration tests against a PostgreSQL service in CI (backlog; `k8s-readiness` migration tests run locally first).
+- Integration tests against a PostgreSQL service in CI (backlog; `versioned-migrations` tests run locally first).
 - Publishing the image on pull requests or from any branch other than a release tag.

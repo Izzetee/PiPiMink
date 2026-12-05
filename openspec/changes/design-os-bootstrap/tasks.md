@@ -11,9 +11,10 @@
   and `README.md` (D3); check: the "Core files present" part of the test passes and markdownlint passes
 - [ ] 2.2 `product/design-system/colors.json` and `typography.json`; check: the token scenarios pass
 - [ ] 2.3 `product/shell/spec.md` (shell, navigation, user menu, theme toggle); check: markdownlint passes
-- [ ] 2.4 `product/sections/<id>/spec.md` and `types.ts` re-exports for the seven sections of design D2, each with the
-  six required headings and states including empty, loading and error; check: the section scenarios pass and
-  `npx tsc --noEmit` passes with the re-exports
+- [ ] 2.4 `product/sections/<id>/spec.md` for the seven sections of design D2, each with the six required headings,
+  states including empty, loading and error, and under `## API` the console type file it uses (none for `setup`,
+  design D4); check: the section scenarios and "Named type files exist" pass, and
+  `find product -name '*.ts' | wc -l` prints `0`
 
 ## 3. Rules and docs
 

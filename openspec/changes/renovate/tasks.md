@@ -2,8 +2,10 @@
 
 ## 1. Configuration
 
-- [ ] 1.1 Write `.github/renovate.json5` with the rules of design D4; check: `npx --yes --package renovate@<pinned
-  version> -- renovate-config-validator --strict .github/renovate.json5` exits `0`
+- [ ] 1.1 Write `.github/renovate.json` with the rules of design D4 and the custom managers of D7; check:
+  `npx --yes --package renovate@<pinned version> -- renovate-config-validator --strict .github/renovate.json` exits `0`
+  and the `jq` scenarios "No build tool in class A", "Release age", "Lock-file maintenance is class B" and "Workflow
+  tool pins tracked" of `specs/dependency-updates/spec.md` print their expected values
 - [ ] 1.2 Delete `.github/dependabot.yml`; check: `test -e .github/dependabot.yml; echo $?` prints `1`
 - [ ] 1.3 Update `.github/BRANCH_PROTECTION.md` (Renovate instead of Dependabot updates, Dependabot alerts kept) and the
   batch mode of `.pi/skills/run-iteration/SKILL.md` (tool name, rebase checkbox); check:

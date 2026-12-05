@@ -13,12 +13,14 @@ every Go import and would conflict with any parallel branch.
 - Module path `PiPiMink` becomes `github.com/Izzetee/pipimink`; every import, `main.go` and the Swagger import follow.
   The binary, the image and the API do not change.
 - `go.mod` is rewritten into one direct and one indirect `require` block; `go mod tidy` leaves it unchanged.
-- `scripts/update_models.sh` fails closed: without `ADMIN_API_KEY` it prints an error naming the variable, exits non-zero
-  and sends no request. It passes the key to `curl` on standard input, never as a command-line argument.
-  `scripts/test_chat_request.sh` passes its optional credential the same way.
+- `scripts/update_models.sh` fails closed: without `ADMIN_API_KEY` in the environment it prints an error naming the
+  variable, exits non-zero and sends no request. It no longer sources `.env` (that file is written by the server, so
+  sourcing it would run whatever an admin-API caller stored there). It passes the key to `curl` on standard input, never
+  as a command-line argument. `scripts/test_chat_request.sh` passes its optional credential the same way and reads each
+  request body from a temporary file, because standard input now carries the header.
 - Removed (named deletions): `scripts/cleanup.sh` (superseded by the checks in `CONTRIBUTING.md` and CI),
-  `config.LoadConfig()` (deprecated, no caller), and, if the owner agrees (design.md, D2), the legacy combined
-  `docker-compose.yml` (its own header says it was split; `scripts/start-stack.sh` uses the split files).
+  `config.LoadConfig()` (deprecated, no caller) and the legacy combined `docker-compose.yml` (design D2; its own header
+  says it was split; `scripts/start-stack.sh` uses the split files).
 - Docs: `SETUP.md` and `CONTRIBUTING.md` name the Go version from `go.mod`; the helper-script table drops `cleanup.sh`
   and marks `release-check.sh` as a local, untracked helper; `SECURITY.md` names the remaining Compose files.
 - Decision recorded, no code: keep `gorilla/mux` and `lib/pq` now; moving to `pgx` and to the standard `net/http` router
@@ -44,13 +46,14 @@ None.
   new; `update_models.sh` now requires `ADMIN_API_KEY`. `providers.json` fields: none. Docker image: none (same binary
   name and entry point).
 - **BREAKING (contributors only)**: forks and open branches must rewrite `PiPiMink/` imports
-  (`go mod edit -module` plus a mechanical replace); `./scripts/update_models.sh` without `ADMIN_API_KEY` now stops
-  instead of using the placeholder.
+  (`go mod edit -module` plus a mechanical replace); `./scripts/update_models.sh` without `ADMIN_API_KEY` in the
+  environment now stops instead of using the placeholder, and it no longer reads `.env` (export the variable in the
+  shell instead).
 - No guardrail path is touched (`AGENTS.md` still lists `scripts/cleanup.sh`; `ci-hardening` fixes that table because it
   edits `AGENTS.md` anyway).
 
 ## Out of scope
 
 - Replacing `lib/pq` with `pgx` or `gorilla/mux` with `net/http` routing (backlog).
-- Removing `joho/godotenv` (still used for `.env`; `k8s-readiness` makes write-back optional).
+- Removing `joho/godotenv` (still used for `.env`; `config-readonly` makes write-back optional).
 - Any change to the Dockerfile, CI or `.github/` (later changes).

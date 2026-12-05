@@ -15,13 +15,17 @@ is older than the `go 1.26.0` line of `go.mod`; there is no `.dockerignore` and 
   the Go build or the tests), `go test ./...` still runs during the build.
 - **BREAKING**: the image no longer contains `.env`, `providers.json` or `providers.example.json`; configuration comes
   from the environment and mounted files at run time (as the Compose files already do).
-- New `.dockerignore`: `.git`, `.env*`, `providers.json`, `.plans/`, `.pi/`, `openspec/`, `node_modules/`,
+- New `.dockerignore`: `.git`, `.env*`, `providers*.json*` (also `.tmp` and backup copies), `.plans/`, `.pi/`, `openspec/`, `node_modules/`,
   `web/console/dist/`, `pgdata/`, `*.local.*` and other non-build files.
-- Runtime stage: distroless static `nonroot` image (owner decision D1, recommended) running as UID/GID `65532`; only the
+- Runtime stage: distroless static `nonroot` image (design D1, decided-provisional) running as UID/GID `65532`; only the
   binary is copied (the console and Swagger are embedded); `/app` is owned by the runtime user so the existing
   write-back to bind-mounted files keeps working. The unused `assets/` copy is dropped (README images only).
+- Configuration write-back works when the container runs under another UID (`/app` then not writable): `.env` and the
+  providers file are written in place when the temporary file cannot be created or renamed; `.env` is always left
+  with mode `0600`.
 - New public endpoints `GET /healthz` (liveness, no dependencies) and `GET /readyz` (readiness, database ping with a short
-  timeout); both skip authentication and the access log.
+  timeout); both are exact-path matches that skip authentication and the access log.
+- The `X-API-Key` check compares in constant time (`crypto/subtle`).
 - Compose files: the placeholder credentials are labelled development-only in one place each, the app service gets
   `user: "${PIPIMINK_UID:-65532}:${PIPIMINK_GID:-65532}"` so a Linux host can match the owner of the bind-mounted
   `.env` and `providers.json`; `SETUP.md` explains it.
@@ -32,6 +36,7 @@ is older than the `go 1.26.0` line of `go.mod`; there is no `.dockerignore` and 
 
 - `container-image`: what the published image contains, which user it runs as, which platforms it supports.
 - `health-probes`: liveness and readiness endpoints for orchestrators and load balancers.
+- `config-write-back`: how the service writes `.env` and the providers file back when the console changes them.
 
 ### Modified Capabilities
 
@@ -40,8 +45,9 @@ None.
 ## Impact
 
 - Code: `Dockerfile`, new `.dockerignore`, `cmd/server/server.go` (routes), new `cmd/server/health_handlers.go` with
-  tests, `cmd/server/auth_middleware.go` (`isPublicPath`), `cmd/server/interfaces.go` (a `Ping` method on
-  `DatabaseInterface`), `internal/database/database.go`, `docker-compose-app.yml`, `docker-compose-db.yml`,
+  tests, `cmd/server/auth_middleware.go` (`isPublicPath`, constant-time key check), `cmd/server/interfaces.go` (a
+  `Ping` method on `DatabaseInterface`), `internal/database/database.go`, `internal/config/config.go` and
+  `internal/config/dotenv.go` (one shared write helper) with tests, `docker-compose-app.yml`, `docker-compose-db.yml`,
   `SETUP.md`, `README.md` (if it shows a `docker run`), `CHANGELOG.md`.
 - Database schema: none. HTTP API: two new public `GET` endpoints, Swagger regenerated. Environment variable names:
   `PIPIMINK_UID`, `PIPIMINK_GID` (Compose interpolation only, optional). `providers.json` fields: none.
@@ -52,6 +58,7 @@ None.
 ## Out of scope
 
 - CI image build, Trivy, SBOM, signing (`ci-hardening`).
-- Read-only configuration mode, migrations, graceful shutdown (`k8s-readiness`).
+- Read-only configuration mode (`config-readonly`), migrations (`versioned-migrations`), graceful shutdown
+  (`graceful-shutdown`).
 - A Docker `HEALTHCHECK` instruction (distroless has no shell or HTTP client; orchestrators use the HTTP probes).
 - The Authentik Compose file (`user: root` there is the upstream recommendation for its worker).

@@ -9,14 +9,14 @@ non-root user, pinned bases and both release platforms.
 
 ### Requirement: No configuration files in the image
 
-The image SHALL NOT contain `.env`, any `.env.*` file, `providers.json` or `providers.example.json`, even when those
-files exist in the build context.
+The image SHALL NOT contain `.env`, any `.env*` file, `providers.json`, `providers.example.json` or any other
+`providers*.json*` file (temporary or backup copies), even when those files exist in the build context.
 
 #### Scenario: Built from a working tree with local config
 
-- **WHEN** the image is built from a working tree that contains `.env` and `providers.json`, a container is created
-  (not started) and its filesystem is listed with
-  `docker export <id> | tar -t | grep -cE '(^|/)(\.env(\..*)?|providers(\.example)?\.json)$'`
+- **WHEN** the image is built from a working tree that contains `.env`, `providers.json` and `providers.json.tmp`, a
+  container is created (not started) and its filesystem is listed with
+  `docker export <id> | tar -t | grep -cE '(^|/)(\.env[^/]*|providers[^/]*\.json[^/]*)$'`
 - **THEN** the command prints `0`
 
 ### Requirement: Non-root runtime user

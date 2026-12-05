@@ -12,7 +12,7 @@ change `penpot-enable`.
 
 ## What Changes
 
-- New directory `product/` in the Design OS layout (owner decision D1 on the location):
+- New directory `product/` in the Design OS layout (design D1, decided-provisional):
   - `product-overview.md` (what PiPiMink is, who uses the console, the problems it solves, the main flows);
   - `product-roadmap.md` (one entry per section, current state; no dates);
   - `data-model/data-model.md` (console-facing entities: model, provider, model config, benchmark task, benchmark
@@ -23,8 +23,9 @@ change `penpot-enable`.
   - `shell/spec.md` (app shell, navigation, user menu, theme toggle);
   - `sections/<id>/spec.md` for the sections `model-dashboard`, `provider-management`, `config-and-benchmarks`,
     `analytics`, `settings`, `auth` and `setup` (setup wizard and login), each with purpose, user flows, UI elements,
-    states (empty, loading, error, read-only where relevant), the API endpoints it uses and accessibility notes;
-    `sections/<id>/types.ts` mirrors the console's existing types (re-export, no duplicate definitions).
+    states (empty, loading, error, read-only where relevant), the API endpoints and the console type file it uses
+    (`web/console/src/types/<id>.ts`, none for `setup`) and accessibility notes. No `types.ts` copies or re-exports in
+    `product/` (design D4).
 - A Vitest test keeps the files in step with the code: every console route maps to a section, every section has a spec,
   and the design tokens match `app.css` and Tailwind's palette.
 - `openspec/project.md` and `AGENTS.md` ("Design OS, OpenSpec and Penpot") say that Design OS now lives in `product/`
@@ -44,8 +45,8 @@ None.
 
 ## Impact
 
-- Files: new `product/**` (Markdown, JSON, `types.ts` re-exports), new `web/console/src/design-os.test.ts`,
-  `web/console/tsconfig.json` only if the re-exports need an include, `openspec/project.md`, `AGENTS.md`, `CHANGELOG.md`.
+- Files: new `product/**` (Markdown and JSON only), new `web/console/src/design-os.test.ts`, `openspec/project.md`,
+  `AGENTS.md`, `CHANGELOG.md`.
 - **Guardrail PR** because of `AGENTS.md`: owner merge only.
 - Database schema, HTTP API, environment variable names, `providers.json` fields, Docker image: none. The console's look
   and behaviour do not change (no `design-iteration` needed; nothing is redesigned).

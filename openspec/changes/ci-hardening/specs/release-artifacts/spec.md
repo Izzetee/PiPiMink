@@ -29,19 +29,40 @@ Each platform image of a release SHALL carry an SBOM attestation and a build pro
   command with `.Provenance` run
 - **THEN** both print a non-empty JSON document for `linux/amd64` and `linux/arm64`
 
-### Requirement: Validated manual release input
+### Requirement: Release only from a version tag
 
-A manually dispatched release SHALL accept only a tag that matches `^v[0-9]+\.[0-9]+\.[0-9]+$` and SHALL fail before any
-build step otherwise.
+The release workflow SHALL build, push and sign only when it runs on a tag ref that matches
+`^v[0-9]+\.[0-9]+\.[0-9]+$`, also when dispatched manually, and SHALL fail before any build step otherwise; it SHALL
+take no tag input.
 
-#### Scenario: Malformed tag input
+#### Scenario: Dispatched on a branch
 
-- **WHEN** the validation script of the first release step is extracted
-  (`yq '.jobs.image.steps[0].run' .github/workflows/release.yml > "$tmp"`) and run with the tag input `v1.0.0;echo`
+- **WHEN** the check script of the first release step is extracted
+  (`yq '.jobs.image.steps[0].run' .github/workflows/release.yml > "$tmp"`) and run with `GITHUB_REF_TYPE=branch` and
+  `GITHUB_REF_NAME=main`
 - **THEN** it exits non-zero, so the run would stop before any build or push step (the team never dispatches the
   release workflow; this is a local check)
 
-#### Scenario: Valid tag input
+#### Scenario: Malformed tag
 
-- **WHEN** the same extracted script runs with the tag input `v1.2.3`
+- **WHEN** the same extracted script runs with `GITHUB_REF_TYPE=tag` and `GITHUB_REF_NAME='v1.0.0;echo'`
+- **THEN** it exits non-zero
+
+#### Scenario: Valid tag
+
+- **WHEN** the same extracted script runs with `GITHUB_REF_TYPE=tag` and `GITHUB_REF_NAME=v1.2.3`
 - **THEN** it exits `0`
+
+#### Scenario: No tag input
+
+- **WHEN** `yq '.on.workflow_dispatch.inputs // {} | length' .github/workflows/release.yml` runs
+- **THEN** it prints `0`
+
+### Requirement: Release builds without a shared cache
+
+The release build SHALL NOT read from or write to the GitHub Actions build cache.
+
+#### Scenario: No build cache in the release
+
+- **WHEN** `grep -cE 'cache-(from|to)|type=gha' .github/workflows/release.yml` runs
+- **THEN** it prints `0`

@@ -75,8 +75,13 @@ the permissions it needs.
 
 #### Scenario: Workflow lint clean
 
-- **WHEN** `zizmor --offline .github/workflows` runs with the pinned version
-- **THEN** it reports no finding of severity medium or higher
+- **WHEN** `zizmor --offline --min-severity medium .github/workflows` runs with the pinned version
+- **THEN** it reports no finding
+
+#### Scenario: Online audits outside pull requests
+
+- **WHEN** the `Workflow Lint` job runs on a push to `main` or on the weekly schedule
+- **THEN** zizmor runs without `--offline` with a read-only token and reports no finding of severity medium or higher
 
 ### Requirement: Fork pull requests stay untrusted
 
@@ -87,6 +92,11 @@ inside `run:` scripts, and SHALL NOT pass any secret other than `GITHUB_TOKEN` t
 
 - **WHEN** `grep -cE 'pull_request_target|workflow_run' .github/workflows/*.yml | awk -F: '{s+=$2} END {print s+0}'`
   runs
+- **THEN** it prints `0`
+
+#### Scenario: Only GITHUB_TOKEN
+
+- **WHEN** `grep -ohE 'secrets\.[A-Za-z0-9_]+' .github/workflows/*.yml | grep -cv '^secrets\.GITHUB_TOKEN$'` runs
 - **THEN** it prints `0`
 
 #### Scenario: No event expansion in scripts

@@ -33,6 +33,22 @@ SHALL be a no-op on a database that already has it.
 - **WHEN** migrations run twice against the same database
 - **THEN** the second run applies nothing and exits successfully
 
+### Requirement: Failed migrations are not recorded
+
+A migration SHALL either apply completely and record its version, or leave the schema, the data and the version table
+unchanged and report the error; no step of the baseline SHALL log an error and continue.
+
+#### Scenario: Failed baseline is not recorded
+
+- **WHEN** a column probe, an `ALTER TABLE` or the reasoning backfill of migration 1 fails (simulated with sqlmock)
+- **THEN** the migration run returns the error, the transaction is rolled back and no version row for migration 1 is
+  written
+
+#### Scenario: Retry after a failure
+
+- **WHEN** migration 1 failed once and the cause is gone
+- **THEN** the next run applies migration 1 completely, including the reasoning backfill, and records its version
+
 ### Requirement: One runner at a time
 
 Concurrent migration runs against the same database SHALL be serialised so that each migration is applied exactly once.

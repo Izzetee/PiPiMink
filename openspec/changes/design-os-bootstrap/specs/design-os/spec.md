@@ -44,6 +44,12 @@ Each section `spec.md` SHALL contain the headings `## Purpose`, `## User flows`,
 - **WHEN** a section spec lacks `## States`
 - **THEN** the Design OS consistency test fails and names the file and the heading
 
+#### Scenario: Named type files exist
+
+- **WHEN** a section spec names a console type file under `## API` (a path matching `web/console/src/types/[a-z-]+\.ts`)
+  that does not exist
+- **THEN** the Design OS consistency test fails and names the section and the path
+
 ### Requirement: Design tokens match the theme
 
 `product/design-system/colors.json` and `typography.json` SHALL name the palettes and fonts that the console theme
