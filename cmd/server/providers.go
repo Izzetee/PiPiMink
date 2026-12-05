@@ -137,6 +137,19 @@ func (s *Server) handleListProviders(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleAddProvider creates a new provider.
+//
+// @Summary      Add a provider
+// @Description  Creates a provider in the providers file. api_key_env (also in model_configs), when set, must be a valid, non-reserved variable name. Answers 409 when the name exists or CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        request  body  object  true  "Provider definition"
+// @Success      201  {object}  providerResponse
+// @Failure      400  {string}  string  "Invalid body, type or variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      409  {string}  string  "Provider name exists, or configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers [post]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleAddProvider(w http.ResponseWriter, r *http.Request) {
 
@@ -202,6 +215,21 @@ func (s *Server) handleAddProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleUpdateProvider updates an existing provider (name change not allowed).
+//
+// @Summary      Update a provider
+// @Description  Updates a provider in the providers file. A non-empty api_key_env must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Param        request  body  object  true  "Provider fields"
+// @Success      200  {object}  providerResponse
+// @Failure      400  {string}  string  "Invalid body or variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name} [put]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleUpdateProvider(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")
@@ -267,6 +295,20 @@ func (s *Server) handleUpdateProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleDeleteProvider removes a provider.
+//
+// @Summary      Delete a provider
+// @Description  Removes a provider from the providers file. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Success      200  {object}  map[string]string
+// @Failure      400  {string}  string  "Invalid provider name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name} [delete]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleDeleteProvider(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")
@@ -299,6 +341,21 @@ func (s *Server) handleDeleteProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleToggleProvider enables or disables a provider.
+//
+// @Summary      Enable or disable a provider
+// @Description  Sets the enabled flag in the providers file. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Param        request  body  object  true  "{\"enabled\":true}"
+// @Success      200  {object}  providerResponse
+// @Failure      400  {string}  string  "Invalid body or provider name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name}/enable [patch]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleToggleProvider(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")
@@ -394,6 +451,21 @@ func (s *Server) handleTestProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleUpdateModelConfigs bulk-replaces the model configs for a provider.
+//
+// @Summary      Replace model configs
+// @Description  Replaces the model configs of a provider. A non-empty api_key_env must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Param        request  body  object  true  "{\"model_configs\":[]}"
+// @Success      200  {object}  map[string]string
+// @Failure      400  {string}  string  "Invalid body or variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name}/model-configs [put]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleUpdateModelConfigs(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")

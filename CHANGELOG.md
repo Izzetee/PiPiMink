@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Configuration write-back (`.env`, `providers.json`) falls back to an in-place write when the container user cannot create files in the working directory; `.env` is always kept at mode `0600` and a write that cannot set that mode is refused.
 - The `X-API-Key` admin key is compared in constant time.
 
-- **BREAKING (API):** vault names (`PUT`/`DELETE /admin/api-keys/{envVarName}`) and `api_key_env` of providers and model configs must match `^[A-Z][A-Z0-9_]*$` and must not be a reserved name (PiPiMink settings, `PG*`, `OAUTH_*`, `SESSION_*`, `KUBERNETES_*`, `HOME`, `HOSTNAME`, `PATH`); otherwise `400`. An empty `api_key_env` stays allowed. Masked secret values show at most the last 4 characters, none below 16 characters.
+- **BREAKING (API):** vault names (`PUT`/`DELETE /admin/api-keys/{envVarName}`) and `api_key_env` of providers and model configs must match `^[A-Z][A-Z0-9_]*$` and must not be a reserved name (PiPiMink settings, `PG*`, `OAUTH_*`, `SESSION_*`, `KUBERNETES_*`, `HOME`, `HOSTNAME`, `PATH`, proxy and TLS variables such as `HTTPS_PROXY` and `SSL_CERT_FILE`, Go runtime variables such as `GODEBUG`, `OTEL_*`); otherwise `400`. An empty `api_key_env` stays allowed. Masked secret values show at most the last 4 characters, none below 16 characters. `GET /admin/settings` shows `DATABASE_URL` with the password replaced by `****`.
 
 ### Removed
 

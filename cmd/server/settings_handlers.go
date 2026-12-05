@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
 
 	"github.com/Izzetee/pipimink/internal/config"
 )
@@ -70,6 +73,19 @@ type settingChange struct {
 }
 
 // handlePatchSettings applies setting changes to .env and in-memory config.
+//
+// @Summary      Update settings
+// @Description  Writes the changes to .env and the in-memory configuration. Answers 409 when CONFIG_READONLY is set.
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        request  body  patchSettingsRequest  true  "Settings changes"
+// @Success      200  {object}  getSettingsResponse
+// @Failure      400  {string}  string  "Unknown key or invalid body"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /admin/settings [patch]
 // Auth: admin (enforced by middleware)
 func (s *Server) handlePatchSettings(w http.ResponseWriter, r *http.Request) {
 	var req patchSettingsRequest
@@ -131,6 +147,11 @@ func (s *Server) buildSettingsMap() settingsMapResponse {
 			if def.Type == config.SettingTypeSecret {
 				if str, ok := value.(string); ok && len(str) > 0 {
 					value = maskValue(str)
+				}
+			}
+			if def.Key == "DATABASE_URL" {
+				if str, ok := value.(string); ok {
+					value = maskDatabaseURL(str)
 				}
 			}
 			out = append(out, settingResponse{
@@ -224,4 +245,26 @@ func maskValue(s string) string {
 		return mask
 	}
 	return mask + s[len(s)-4:]
+}
+
+var queryPasswordPattern = regexp.MustCompile(`(^|&)password=[^&]*`)
+
+// maskDatabaseURL replaces the password of a connection URL with "****" and keeps scheme,
+// user, host and path visible. A value that is not a URL (for example a key/value DSN) is
+// masked completely.
+func maskDatabaseURL(raw string) string {
+	if raw == "" {
+		return raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return "****"
+	}
+	u.RawQuery = queryPasswordPattern.ReplaceAllString(u.RawQuery, "${1}password=****")
+	if pw, ok := u.User.Password(); ok && pw != "" {
+		user := url.User(u.User.Username())
+		u.User = user
+		return strings.Replace(u.String(), "://"+user.String()+"@", "://"+user.String()+":****@", 1)
+	}
+	return u.String()
 }

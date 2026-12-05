@@ -47,9 +47,12 @@ var reservedNames = map[string]bool{
 	"TRUSTED_PROXIES": true, "MAX_REQUEST_SIZE": true,
 	"CONFIG_READONLY": true, "PROVIDERS_FILE": true,
 	"HOME": true, "HOSTNAME": true, "PATH": true,
+	// read by the Go runtime and the HTTP/TLS stack
+	"HTTP_PROXY": true, "HTTPS_PROXY": true, "NO_PROXY": true, "SSL_CERT_FILE": true, "SSL_CERT_DIR": true,
+	"GODEBUG": true, "GOMAXPROCS": true, "GOMEMLIMIT": true,
 }
 
-var reservedPrefixes = []string{"OAUTH_", "SESSION_", "PG", "KUBERNETES_"}
+var reservedPrefixes = []string{"OAUTH_", "SESSION_", "PG", "KUBERNETES_", "OTEL_"}
 
 // ValidateKeyName checks a variable name managed through the API (vault name or api_key_env).
 // Reserved names stay manageable through PATCH /admin/settings.

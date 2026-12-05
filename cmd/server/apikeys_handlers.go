@@ -37,6 +37,20 @@ type setApiKeyRequest struct {
 }
 
 // handleSetApiKey creates or updates an API key in .env.
+//
+// @Summary      Set an API key
+// @Description  Creates or updates a vault entry in .env. The name must match ^[A-Z][A-Z0-9_]*$ and must not be a reserved PiPiMink name. Answers 409 when CONFIG_READONLY is set.
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        envVarName  path  string  true  "Variable name"
+// @Param        request  body  setApiKeyRequest  true  "Key value"
+// @Success      200  {object}  apiKeyResponse
+// @Failure      400  {string}  string  "Invalid or reserved variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /admin/api-keys/{envVarName} [put]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleSetApiKey(w http.ResponseWriter, r *http.Request) {
 	envVarName := mux.Vars(r)["envVarName"]
@@ -73,6 +87,19 @@ func (s *Server) handleSetApiKey(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleDeleteApiKey removes an API key from .env.
+//
+// @Summary      Delete an API key
+// @Description  Removes a vault entry from .env. The name rules of the PUT route apply. Answers 409 when CONFIG_READONLY is set.
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        envVarName  path  string  true  "Variable name"
+// @Success      204  "No Content"
+// @Failure      400  {string}  string  "Invalid or reserved variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /admin/api-keys/{envVarName} [delete]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleDeleteApiKey(w http.ResponseWriter, r *http.Request) {
 	envVarName := mux.Vars(r)["envVarName"]

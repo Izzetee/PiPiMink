@@ -35,13 +35,13 @@
 
 ## 4. Docs and final checks
 
-- [x] 4.1 `.env.example` (the two new names with comments, no values beyond defaults), `README.md` configuration table,
+- [x] 4.1 `.env.example` (the two new names with comments, no values beyond defaults), a `README.md` pointer to `SETUP.md` (README has no configuration table),
   `SETUP.md` section "Running on a container platform" (generic: environment and secrets, mounted providers file,
   read-only root file system, probes, scheduled benchmarks on one replica only, the name rule), `CHANGELOG.md` (new
   names, `400` on reserved names called out); check: markdownlint passes and
   `grep -c 'CONFIG_READONLY\|PROVIDERS_FILE' .env.example` prints `2`
 - [ ] 4.2 `cd web/console && npm ci && npm run build`, `gofmt -l .` (empty), `go vet ./...`, `go test -short ./...`,
-  `golangci-lint run` when installed, `./scripts/generate-swagger.sh` with `docs/` committed; secret grep and public
+  `golangci-lint run` when installed, `./scripts/generate-swagger.sh` (a full regeneration rewrites about 800 unrelated stale lines, so only the blocks of the eight changed config routes and their definitions are committed in `docs/`, as in container-hardening); secret grep and public
   text check print `0`; `openspec validate config-readonly --strict` passes
 
 ## Handoff

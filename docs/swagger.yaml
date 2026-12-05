@@ -1,5 +1,36 @@
 basePath: /
 definitions:
+  config.SettingType:
+    enum:
+    - text
+    - number
+    - toggle
+    - duration
+    - url
+    - secret
+    - provider-select
+    - model-select
+    type: string
+    x-enum-varnames:
+    - SettingTypeText
+    - SettingTypeNumber
+    - SettingTypeToggle
+    - SettingTypeDuration
+    - SettingTypeURL
+    - SettingTypeSecret
+    - SettingTypeProviderSelect
+    - SettingTypeModelSelect
+  config.SettingValidation:
+    properties:
+      max:
+        type: number
+      min:
+        type: number
+      pattern:
+        type: string
+      step:
+        type: number
+    type: object
   models.ChatRequest:
     properties:
       message:
@@ -16,6 +47,163 @@ definitions:
         type: string
       response:
         type: string
+    type: object
+  server.apiKeyResponse:
+    properties:
+      envVarName:
+        type: string
+      id:
+        type: string
+      lastUpdatedAt:
+        type: string
+      maskedValue:
+        type: string
+      providerId:
+        type: string
+      providerName:
+        type: string
+    type: object
+  server.getSettingsResponse:
+    properties:
+      providerOptions:
+        items:
+          $ref: '#/definitions/server.providerOptionResponse'
+        type: array
+      settings:
+        $ref: '#/definitions/server.settingsMapResponse'
+    type: object
+  server.modelConfigResponse:
+    properties:
+      api_key_env:
+        type: string
+      base_url:
+        type: string
+      chat_path:
+        type: string
+      enabled:
+        type: boolean
+      name:
+        type: string
+      type:
+        type: string
+    type: object
+  server.modelOptionResponse:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  server.patchSettingsRequest:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/server.settingChange'
+        type: array
+    type: object
+  server.providerOptionResponse:
+    properties:
+      apiKeyEnvVars:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      models:
+        items:
+          $ref: '#/definitions/server.modelOptionResponse'
+        type: array
+      name:
+        type: string
+    type: object
+  server.providerResponse:
+    properties:
+      api_key_env:
+        type: string
+      base_url:
+        type: string
+      enabled:
+        type: boolean
+      last_test_latency_ms:
+        type: integer
+      last_test_result:
+        type: string
+      last_tested_at:
+        type: string
+      model_configs:
+        items:
+          $ref: '#/definitions/server.modelConfigResponse'
+        type: array
+      model_count:
+        type: integer
+      models:
+        items:
+          type: string
+        type: array
+      name:
+        type: string
+      rate_limit_seconds:
+        type: integer
+      timeout:
+        type: string
+      type:
+        type: string
+    type: object
+  server.setApiKeyRequest:
+    properties:
+      value:
+        type: string
+    type: object
+  server.settingChange:
+    properties:
+      key:
+        type: string
+      value: {}
+    type: object
+  server.settingResponse:
+    properties:
+      dependsOn:
+        type: string
+      description:
+        type: string
+      key:
+        type: string
+      label:
+        type: string
+      required:
+        type: boolean
+      type:
+        $ref: '#/definitions/config.SettingType'
+      validation:
+        $ref: '#/definitions/config.SettingValidation'
+      value: {}
+    type: object
+  server.settingsMapResponse:
+    properties:
+      benchmarking:
+        items:
+          $ref: '#/definitions/server.settingResponse'
+        type: array
+      cache:
+        items:
+          $ref: '#/definitions/server.settingResponse'
+        type: array
+      database:
+        items:
+          $ref: '#/definitions/server.settingResponse'
+        type: array
+      observability:
+        items:
+          $ref: '#/definitions/server.settingResponse'
+        type: array
+      routing:
+        items:
+          $ref: '#/definitions/server.settingResponse'
+        type: array
+      server:
+        items:
+          $ref: '#/definitions/server.settingResponse'
+        type: array
     type: object
 host: localhost:8080
 info:
@@ -41,6 +229,128 @@ paths:
           schema:
             type: string
       summary: Admin UI
+      tags:
+      - admin
+  /admin/api-keys/{envVarName}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a vault entry from .env. The name rules of the PUT route
+        apply. Answers 409 when CONFIG_READONLY is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Variable name
+        in: path
+        name: envVarName
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid or reserved variable name
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "409":
+          description: Configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Delete an API key
+      tags:
+      - admin
+    put:
+      consumes:
+      - application/json
+      description: Creates or updates a vault entry in .env. The name must match ^[A-Z][A-Z0-9_]*$
+        and must not be a reserved PiPiMink name. Answers 409 when CONFIG_READONLY
+        is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Variable name
+        in: path
+        name: envVarName
+        required: true
+        type: string
+      - description: Key value
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/server.setApiKeyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.apiKeyResponse'
+        "400":
+          description: Invalid or reserved variable name
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "409":
+          description: Configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Set an API key
+      tags:
+      - admin
+  /admin/settings:
+    patch:
+      consumes:
+      - application/json
+      description: Writes the changes to .env and the in-memory configuration. Answers
+        409 when CONFIG_READONLY is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Settings changes
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/server.patchSettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.getSettingsResponse'
+        "400":
+          description: Unknown key or invalid body
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "409":
+          description: Configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Update settings
       tags:
       - admin
   /benchmarks/leaderboard:
@@ -341,6 +651,247 @@ paths:
       summary: Update model information
       tags:
       - models
+      - admin
+  /providers:
+    post:
+      consumes:
+      - application/json
+      description: Creates a provider in the providers file. api_key_env (also in
+        model_configs), when set, must be a valid, non-reserved variable name. Answers
+        409 when the name exists or CONFIG_READONLY is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Provider definition
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/server.providerResponse'
+        "400":
+          description: Invalid body, type or variable name
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "409":
+          description: Provider name exists, or configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Add a provider
+      tags:
+      - providers
+      - admin
+  /providers/{name}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a provider from the providers file. Answers 409 when CONFIG_READONLY
+        is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Provider name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid provider name
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Provider not found
+          schema:
+            type: string
+        "409":
+          description: Configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Delete a provider
+      tags:
+      - providers
+      - admin
+    put:
+      consumes:
+      - application/json
+      description: Updates a provider in the providers file. A non-empty api_key_env
+        must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY
+        is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Provider name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Provider fields
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.providerResponse'
+        "400":
+          description: Invalid body or variable name
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Provider not found
+          schema:
+            type: string
+        "409":
+          description: Configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Update a provider
+      tags:
+      - providers
+      - admin
+  /providers/{name}/enable:
+    patch:
+      consumes:
+      - application/json
+      description: Sets the enabled flag in the providers file. Answers 409 when CONFIG_READONLY
+        is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Provider name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: '{\'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.providerResponse'
+        "400":
+          description: Invalid body or provider name
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Provider not found
+          schema:
+            type: string
+        "409":
+          description: Configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Enable or disable a provider
+      tags:
+      - providers
+      - admin
+  /providers/{name}/model-configs:
+    put:
+      consumes:
+      - application/json
+      description: Replaces the model configs of a provider. A non-empty api_key_env
+        must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY
+        is set.
+      parameters:
+      - description: Admin API key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: Provider name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: '{\'
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Invalid body or variable name
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Provider not found
+          schema:
+            type: string
+        "409":
+          description: Configuration is read-only (CONFIG_READONLY=true)
+          schema:
+            type: string
+      summary: Replace model configs
+      tags:
+      - providers
       - admin
   /readyz:
     get:
