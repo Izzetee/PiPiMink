@@ -49,20 +49,24 @@ it), the theme toggle and "Log out".
 
 ## Accessibility
 
-Current facts for the `a11y-reviewer`, not a promise. The gaps are backlog for a later `ui-a11y` change; a design must
-not copy them.
+Current facts for the `a11y-reviewer`, not a promise. The remaining gaps are backlog for the changes `ui-a11y-shell`
+(shell keyboard, status messages, focus hidden by the fixed bars, reduced motion) and `ui-a11y-sections` (section
+dialogs, tabs, sort headers, icon-button names, target size, reflow); a design must not copy them.
 
-- **Landmarks and names**: navigation items are `button` elements inside a `nav` landmark. The console source has no
-  `aria-*` attribute and no `role` attribute anywhere (0 uses). So the active item carries no `aria-current`, the
+- **Landmarks and names**: navigation items are `button` elements inside a `nav` landmark. Apart from the named toggle
+  switches (`role="switch"`) and `aria-hidden` on decorative icons, the console source has no `aria-*` or `role`
+  attribute. So the active item carries no `aria-current`, the
   mobile menu button (icon only) has no accessible name, the user menu button has no `aria-expanded` or `aria-haspopup`,
   and neither the user menu panel nor the mobile overlay is a labelled dialog or menu.
 - **Keyboard**: the desktop sidebar expands on pointer hover only, so a keyboard user never sees the labels, and the
   collapsed items name themselves with a `title` tooltip that keyboard focus does not show. There is no Escape handling
   in the console (0 uses), so the mobile overlay and the user menu do not close with Escape, and the overlay does not
   move or trap focus.
-- **Focus indication**: the navigation buttons set `outline-none` and no ring, so the focused item shows no indicator
-  of its own. Across the console `outline-none` appears 54 times and `focus:ring-2` 50 times; `focus-visible` is
-  never used. The rings are indigo-500 at 20 % to 40 % opacity (see `design-system/contrast.md`).
+- **Focus indication**: one `:focus-visible` rule in `app.css` draws a solid 2 px outline in the `focusRing` colour
+  (`indigo-600`, `indigo-400` in the dark theme and on the inverse surfaces `SaveBar` and `BenchmarkLog`, which carry
+  `data-inverse`) on every focusable element; no component suppresses it. Elements at the edge of a scrolling or
+  clipping container draw it inward (`-outline-offset-2`). The fixed bottom bars can still cover a focused element
+  (`ui-a11y-shell`).
 - **Active state** is shown by colour and a bar only.
 - **Motion**: the menu fade-in (`animate-fade-in`) and the spinners (`animate-spin`) have no reduced-motion handling
   (`motion-reduce` is used 0 times).

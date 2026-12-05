@@ -41,7 +41,7 @@ lists; admin key prompt and error banner as elsewhere.
   scores."
 - **Error**: dismissible banner.
 - **Saving or previewing**: spinner on the button while the request runs.
-- **Judge**: `Benchmark Judge: <model name>` is shown above the score matrix when the instance has a judge model and scores exist.
+- **Judge**: `Benchmark Judge: {model name}` is shown above the score matrix when the instance has a judge model and scores exist.
 - **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role. Known gap: design a permission state.
 
 ## API
@@ -56,5 +56,6 @@ Console types: `web/console/src/types/config-and-benchmarks.ts`. Client: `web/co
 ## Accessibility
 
 The tabs are plain buttons (no tablist roles). Form controls carry visible labels; the strictness control and the
-thumbs icons convey meaning with text next to them. Cards expand with a chevron button. The task form and run dialog
+thumbs icons convey meaning with text next to them. Cards expand with a chevron button. The task enable toggle is a named switch (`role="switch"`, `aria-checked`,
+label "Enable {task name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The task form and run dialog
 are full-screen overlays without a promised focus trap. Current facts, not a promise.

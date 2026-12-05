@@ -45,6 +45,8 @@ Console types: `web/console/src/types/settings.ts`. Client: `web/console/src/api
 
 ## Accessibility
 
-Fields have visible labels and descriptions; toggles and selects are custom controls built from buttons and inputs;
+Fields have visible labels and descriptions; toggles are named switches (`role="switch"`, `aria-checked`, named by the
+setting label) and selects are custom controls built from buttons and inputs; Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`.
+
 the show or hide secret button is an icon without a text label. The save bar is fixed to the bottom edge and is not a
 live region. Modals are full-screen overlays. Current facts, not a promise.
