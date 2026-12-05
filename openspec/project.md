@@ -48,3 +48,29 @@ never releases or deploys anything; a release is the owner's `v*.*.*` tag.
   line under `[Unreleased]` in `CHANGELOG.md`.
 - Pins: Go from `go.mod`, the npm lockfile, base images `tag@digest` when a change touches a `FROM` line, GitHub Actions
   a change adds or bumps by full commit SHA.
+
+## Roadmap (phase 2)
+
+Open changes in `openspec/changes/`, in order. A change starts only after the ones it depends on are merged.
+
+| Order | Change | Size | Depends on | Merge |
+| --- | --- | --- | --- | --- |
+| 1 | `cleanup`: module path, tidy `go.mod`, fail-closed admin script, stale files | S | none | GO or owner |
+| 2 | `container-hardening`: pinned non-root image without baked config, write-back under any UID, `/healthz`, `/readyz` | S | 1 | GO or owner |
+| 3 | `ci-hardening`: one `ci-ok` gate, console ESLint, image scan, pinned actions, signed releases | M | 2 | owner (guardrail) |
+| 4 | `renovate`: Renovate replaces Dependabot with classes A/B/C | S | 3 (`ci-ok` gates automerge, tool pins to track) | owner (guardrail) |
+| 5 | `config-readonly`: read-only config mode, providers file path, validated key names | S | 1, 2 (shared write helper) | GO or owner |
+| 6 | `versioned-migrations`: goose migrations, transactional baseline, `pipimink migrate` | M | 1, 2, 5 (`server.go`, `SETUP.md` section) | GO or owner |
+| 7 | `graceful-shutdown`: drain on `SIGTERM`, `SHUTDOWN_TIMEOUT`, header-read timeout | S | 6 (`main.go`, start-up path) | GO or owner |
+| 8 | `design-os-bootstrap`: Design OS product files for the console plus a drift test | M | none (after 3 for lint) | owner (guardrail) |
+| 9 | `penpot-enable` (not yet planned): Penpot library from the Design OS files | M | 8 | owner |
+| 10 | `router-core-rust` (plan only): Rust routing core behind `LLMInterface`, architecture open | L | 1-7 | per milestone |
+| 11 | `gateway-auto-routing` (plan only): versioned benchmark export for an external AI gateway | L | 1-7 | per milestone |
+
+Change 4 can run in parallel with 5 to 7 (no shared files); 5, 6 and 7 share `cmd/server/` start-up code and run in
+order. Plan-only changes stay open until their milestones are planned as changes of their own.
+
+Backlog (not planned yet): `lib/pq` to `pgx`; `gorilla/mux` to the standard `net/http` router; settings and API keys in
+the database (`config-in-db`); console read-only banner (needs a `design-iteration`); `eslint-plugin-jsx-a11y`;
+self-hosted console fonts; a lock for scheduled benchmarks across replicas; PostgreSQL service for integration tests in
+CI; a short cache for the `/readyz` database ping; `ETag` for the benchmark export.
