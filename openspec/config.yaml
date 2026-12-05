@@ -1,0 +1,27 @@
+schema: spec-driven
+
+context: |
+  Read openspec/project.md (stack, conventions) and AGENTS.md (rules,
+  above all "Public repository") before writing artifacts.
+  Artifacts in English. This repository is public: no private host,
+  domain, network address, infrastructure, employer or personal
+  detail and no private wiki text in any artifact.
+  Model routing stays LLM-based over capability tags and optimises
+  output quality, not cost, unless a change says otherwise.
+  A merge here never releases or deploys: the owner releases with a
+  v*.*.* tag.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - >-
+      State the impact on the database schema (additive migrations
+      only), the HTTP API, environment variable names,
+      providers.json fields and the Docker image, or "none".
+  design:
+    - >-
+      Console UI changes reference the approved Penpot frames
+      (design: approved <frame ids>).
+  tasks:
+    - Every task names its check (test, command or scenario).
+    - Keep a change small enough for one review round, else split it.
