@@ -144,9 +144,11 @@ func TestLiveMigrate_UpgradeFromPreviousRelease(t *testing.T) {
 	require.NoError(t, old.QueryRow(`SELECT COUNT(*) FROM benchmark_results`).Scan(&results))
 	require.NoError(t, old.QueryRow(`SELECT COUNT(*) FROM routing_decisions`).Scan(&decisions))
 	require.Equal(t, []int{2, 1, 1}, []int{models, results, decisions})
+	// The previous release already has has_reasoning, so the backfill (only for a newly added column)
+	// must leave the stored value alone.
 	var reasoning bool
 	require.NoError(t, old.QueryRow(`SELECT has_reasoning FROM models WHERE name='o1-mini'`).Scan(&reasoning))
-	require.True(t, reasoning, "backfill ran")
+	require.False(t, reasoning, "baseline left existing values unchanged")
 
 	fresh := newLiveDB(t)
 	_, _, err = fresh.Migrate(ctx)
