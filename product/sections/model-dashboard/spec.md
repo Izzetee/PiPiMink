@@ -1,0 +1,68 @@
+# Section: model-dashboard
+
+Route `/console/models`. Code: `web/console/src/pages/ModelsPage.tsx`, `web/console/src/components/model-dashboard/`.
+
+## Purpose
+
+Show every model the instance knows, let the operator discover, tag, benchmark, enable and clean up models, and show
+the progress of those operations.
+
+## User flows
+
+1. **Discover**: "Discover" asks every provider for its models; new ones appear with status `discovered`.
+2. **Tag**: select models (checkboxes, shift-click selects a range, header checkbox selects all filtered rows), then
+   "Tag" in the floating bar. Each model assesses itself; progress shows at the top. A model without valid tags is
+   disabled.
+3. **Benchmark**: select models, then "Benchmark". Scores per category and latency are stored.
+4. **Enable or disable**: the toggle in a row; "Enabled" and "Disabled" filters narrow the list.
+5. **Inspect**: click a row to expand the detail panel (tabs "Overview" and "Benchmarks"): provider, status,
+   reasoning flag, average latency, tags, and per-task benchmark results with the model response and the judge model.
+6. **Maintain a model**: "Re-tag", "Re-benchmark", "Mark reasoning" or "Remove reasoning", "Reset Model" (asks "Reset all
+   data?"; clears tags, benchmarks and routing decisions, disables the model) and "Delete permanently?" (removes it
+   entirely; a rediscovered model starts fresh).
+7. **Admin key**: if a protected call is refused, the page shows "Admin API key required" with a password field and
+   "Save" or "Skip".
+
+## UI elements
+
+- Stat cards (clickable filters): Total, Tagged & Enabled, Disabled, Discovered, Benchmarked.
+- Toolbar: search ("Search models or providers..."), filter buttons All, Enabled, Disabled, "Discover", "Refresh".
+- Sortable table with a checkbox column, status badge, tags, benchmark pills (one per category: coding, creative,
+  factual, instruction, reasoning, summarization), average response time and the enable toggle.
+- Floating action bar with the selection count, "Tag", "Benchmark" and a deselect button.
+- Operation progress panel ("Tagging models", "Running benchmarks", "Discovering models") with counts, current model
+  and task, and a live benchmark log.
+- Detail panel with the actions above and inline confirmations for reset and delete.
+- Dismissible red error banner.
+
+## States
+
+- **Loading**: centred indigo spinner until the first load finishes.
+- **Empty**: "No models found", with "Run Discover to scan your providers", or "Try a different search term" while a
+  search is active.
+- **Error**: red banner with the message and "Dismiss" (for example "Failed to load models", "Discovery failed").
+- **Operation running**: progress panel shown; the page polls the status endpoints about every 1.5 seconds and resumes
+  polling when the user returns to the page during a run. The rows being processed are marked.
+- **Missing admin key**: amber prompt described above.
+- **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role. Known gap: design a permission state.
+
+## API
+
+Console types: `web/console/src/types/model-dashboard.ts`. Client: `web/console/src/api/models.ts`.
+
+- `GET /models`: list with tags, scores, latency and stats.
+- `POST /models/discover`, `POST /models/tag`, `GET /models/tag/status`, `POST /models/benchmark`,
+  `GET /models/benchmark/status`.
+- `PATCH /models/{name}/enable`, `POST /models/reasoning/update`.
+- `POST /models/{name}/reset`, `DELETE /models/{name}`.
+- `GET /models/{name}/benchmark-results`.
+
+## Accessibility
+
+Rows, toggles and filters are native buttons, inputs and a table; the search field has a placeholder but no visible
+label. Sorting, selection and the status badges are shown by colour and icon, and the sort header is a clickable `th` cell (`onClick`
+on the cell, no button, no `aria-sort`), so it cannot be reached or operated with the keyboard. The header text is
+slate-400, which fails contrast (`design-system/contrast.md`). The floating bar's deselect button has a `title` only.
+The progress panel and the error banner are not live regions, and the spinners carry no text. The model table, like
+the score matrix and the user table, has no documented behaviour at 320 px width or 200 % text. These are current
+facts, not a promise.

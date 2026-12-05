@@ -1,0 +1,16 @@
+{
+  "heading": "Inter",
+  "body": "Inter",
+  "mono": "JetBrains Mono",
+  "weights": { "normal": 400, "medium": 500, "semibold": 600, "bold": 700 },
+  "scale": {
+    "2xs": { "size": "10px", "lineHeight": "1", "use": "sidebar subtitle, small badges (63 uses)" },
+    "xs-minus": { "size": "11px", "lineHeight": "1", "use": "badges, table captions (38 uses)" },
+    "xs": { "size": "12px", "lineHeight": "16px", "use": "secondary text, table headers, notes (208 uses)" },
+    "sm": { "size": "14px", "lineHeight": "20px", "use": "body text, inputs, buttons, nav labels (187 uses)" },
+    "base": { "size": "16px", "lineHeight": "24px", "use": "one detail value (1 use)" },
+    "lg": { "size": "18px", "lineHeight": "28px", "use": "panel and wizard step headings (7 uses)" },
+    "xl": { "size": "20px", "lineHeight": "28px", "use": "1 use" },
+    "2xl": { "size": "24px", "lineHeight": "32px", "use": "KPI numbers (3 uses)" }
+  }
+}
