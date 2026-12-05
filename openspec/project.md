@@ -29,10 +29,10 @@ never releases or deploys anything; a release is the owner's `v*.*.*` tag.
 - **OpenSpec is the change process**: one change per piece of work in `openspec/changes/<slug>/` (proposal, design,
   specs, tasks). Specs describe user-facing behaviour of the API, the console and the routing, framework-agnostic and
   checkable. Archived changes build `openspec/specs/`.
-- **Design OS** is not in the repository yet (`product-plan/` is a git-ignored local export). When it is added, in a
-  change of its own, it becomes the product and design source of the console: specs then cite the Design OS section they
-  refine, and a change that alters a section's behaviour or look updates its Design OS files in the same change. Until
-  then the console code and its theme are the reference.
+- **Design OS** lives in `product/` (`product-plan/` stays a git-ignored local export). It is the product and design
+  source of the console: specs cite the Design OS section they refine (`product/sections/<id>/spec.md`), and a change
+  that alters a section's behaviour or look updates its section file in the same change. The test
+  `web/console/src/design-os.test.ts` keeps routes, sections and design tokens in step with the code.
 - Console UI changes go Penpot first (`AGENTS.md`, skill `design-iteration`).
 
 ## Conventions

@@ -396,10 +396,11 @@ print, quote or copy that file's content.
 
 - **OpenSpec for changes**: every change is an OpenSpec change (`openspec/project.md`). After the merge the change is
   archived (`openspec archive <slug> --yes`) in a follow-up commit of the next change or its own small PR.
-- **Design OS** is not in this repository yet (`product-plan/` is a git-ignored local export). When it is added, in a
-  change of its own, it becomes the product and design source of the console and specs cite the section they refine;
-  until then the current console (`web/console/src/components/`, the theme in `web/console/src/app.css`) is the
-  reference.
+- **Design OS** lives in `product/` (overview, roadmap, data model, design tokens, shell and one spec per console
+  section; `product-plan/` stays a git-ignored local export). It is the product and design source of the console: specs
+  cite the section they refine, and a change that alters a section's behaviour or look updates that section file in the
+  same change. The Vitest test `web/console/src/design-os.test.ts` checks routes, sections, headings and tokens against
+  the code; the code wins on conflict.
 - **Penpot first for console UI**: `.pi/agents/ux-designer.md` grants `mcp:penpot/` tools, so a change that alters the look
   of `web/console` is designed in Penpot first (skill `design-iteration`, page `wip/<slug>` of the file
   `PiPiMink Console`), approved by the owner, then coded against the frames. The official Penpot MCP server runs pinned on
