@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"PiPiMink/internal/benchmark"
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/database"
-	"PiPiMink/internal/llm"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/database"
+	"github.com/Izzetee/pipimink/internal/llm"
+	"github.com/Izzetee/pipimink/internal/models"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gorilla/mux"

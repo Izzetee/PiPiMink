@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"PiPiMink/internal/benchmark"
-	"PiPiMink/internal/database"
+	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/database"
 
 	"github.com/stretchr/testify/mock"
 )

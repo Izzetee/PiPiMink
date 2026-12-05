@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 // TestConfig returns a test configuration with sensible defaults.

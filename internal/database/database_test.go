@@ -3,7 +3,7 @@ package database
 import (
 	"testing"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 
 	"github.com/stretchr/testify/assert"
 )

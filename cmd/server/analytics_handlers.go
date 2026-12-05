@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"PiPiMink/internal/database"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/database"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // parseTimeRange extracts start and end times from query parameters.

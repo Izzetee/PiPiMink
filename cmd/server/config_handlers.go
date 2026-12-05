@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"PiPiMink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/benchmark"
 
 	"github.com/gorilla/mux"
 )

@@ -4,10 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"PiPiMink/cmd/server"
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/database"
-	"PiPiMink/internal/llm"
+	"github.com/Izzetee/pipimink/cmd/server"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/database"
+	"github.com/Izzetee/pipimink/internal/llm"
 
 	"github.com/stretchr/testify/suite"
 )

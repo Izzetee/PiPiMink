@@ -430,13 +430,6 @@ func defaultProviders() []ProviderConfig {
 	}
 }
 
-// LoadConfig is maintained for backward compatibility.
-// Deprecated: Use Load() instead.
-func LoadConfig() *Config {
-	cfg, _ := Load()
-	return cfg
-}
-
 func getEnv(key, defaultValue string) string {
 	if value, exists := os.LookupEnv(key); exists && value != "" {
 		return value

@@ -5,8 +5,8 @@ import (
 	"log"
 	"sync"
 
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // DB is the minimal database interface required by the benchmark suite.

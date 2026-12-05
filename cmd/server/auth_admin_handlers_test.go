@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"PiPiMink/internal/database"
+	"github.com/Izzetee/pipimink/internal/database"
 
 	"github.com/stretchr/testify/mock"
 )

@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 const (

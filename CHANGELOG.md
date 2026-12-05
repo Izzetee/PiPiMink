@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Go module path is now `github.com/Izzetee/pipimink` (was `PiPiMink`); forks and open branches must rewrite their imports (`go mod edit -module github.com/Izzetee/pipimink` and replace `"PiPiMink/` with `"github.com/Izzetee/pipimink/`). `go.mod` now has one direct and one indirect `require` block.
+- `scripts/update_models.sh` now requires `ADMIN_API_KEY` in the environment (no built-in fallback key) and no longer reads `.env`; it and `scripts/test_chat_request.sh` pass credentials to `curl` on standard input instead of the command line.
+
+### Removed
+
+- `scripts/cleanup.sh`, the deprecated `config.LoadConfig()` and the legacy combined `docker-compose.yml` (use `./scripts/start-stack.sh`, which uses `docker-compose-db.yml` and `docker-compose-app.yml`).
+
 ### Added
 
 - Release automation: pushing a `v*.*.*` tag (or running the `Release` workflow manually) now builds a multi-arch Docker image (`linux/amd64`, `linux/arm64`), publishes it to the GitHub Container Registry (`ghcr.io/izzetee/pipimink`) with `vX.Y.Z`, `X.Y`, and `latest` tags, and creates a GitHub Release with notes extracted from this changelog.

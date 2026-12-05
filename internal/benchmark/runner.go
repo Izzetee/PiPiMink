@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // ChatFunc is the function signature for calling a model. It matches llm.Client.ChatWithModel.

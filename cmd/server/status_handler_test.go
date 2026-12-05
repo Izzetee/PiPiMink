@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 func (s *ServerTestSuite) TestHandleAdminStatus_AllConfigured() {

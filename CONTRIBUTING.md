@@ -52,7 +52,7 @@ This project was built with the help of AI coding tools (Claude Code, GitHub Cop
 
 **Prerequisites:**
 
-- Go 1.25+
+- Go (the version named in the `go` line of `go.mod`)
 - Docker & Docker Compose
 - A PostgreSQL instance (or use the provided compose stack)
 
@@ -74,6 +74,7 @@ go run main.go
 **Trigger a model refresh:**
 
 ```bash
+export ADMIN_API_KEY=your-admin-api-key   # must match the server's value
 ./scripts/update_models.sh
 ```
 

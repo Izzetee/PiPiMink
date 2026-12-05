@@ -2,26 +2,15 @@
 
 set -e
 
-if [ -f .env ]; then
-  # shellcheck disable=SC1091
-  source .env
-fi
+# Triggers POST /models/update on a local PiPiMink instance.
+# ADMIN_API_KEY must be exported in your shell and match the value the server was started with.
+# This script does not read .env.
+: "${ADMIN_API_KEY:?ADMIN_API_KEY is not set; export it in your shell}"
 
-# This script tests the PiPiMink's model selection functionality
-
-# Define the API endpoint
 API_ENDPOINT="http://localhost:8080/models/update"
-# API key for the /models/update endpoint.
-# Set ADMIN_API_KEY in your .env file (or export it) — this must match the ADMIN_API_KEY
-# value the server was started with.
-# The fallback "admin-key-12345" is a local development placeholder only;
-# never use it in a networked or production environment.
-API_KEY="${ADMIN_API_KEY:-admin-key-12345}"
 
-curl -X POST \
+# The key goes to curl on stdin (-H @-), never as a command-line argument.
+printf 'X-API-Key: %s\n' "$ADMIN_API_KEY" | curl -X POST \
   -H "Content-Type: application/json" \
-  -H "X-API-Key: ${API_KEY}" \
-  $API_ENDPOINT
-
-# List all Models
-# curl http://localhost:8080/models
+  -H @- \
+  "$API_ENDPOINT"

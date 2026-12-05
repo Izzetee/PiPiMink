@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"PiPiMink/web"
+	"github.com/Izzetee/pipimink/web"
 )
 
 // setupConsoleRoutes registers the React console UI routes.

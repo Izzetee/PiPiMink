@@ -5,7 +5,7 @@ import (
 	"log"
 	"net/http"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 // settingResponse is the JSON shape for a single setting in the API response.

@@ -4,7 +4,7 @@ This guide walks you through configuring and running PiPiMink. For an overview o
 
 ## Prerequisites
 
-- Go 1.25+
+- Go (the version named in the `go` line of `go.mod`)
 - Docker and Docker Compose v2
 - At least one LLM provider API key (OpenAI, Anthropic, Gemini, or a local server)
 
@@ -478,5 +478,5 @@ npm run test:watch    # watch mode
 | `scripts/start-stack.sh` | Starts the database and application; use `--with-authentik` to also start the Authentik identity provider |
 | `scripts/generate-swagger.sh` | Regenerates OpenAPI docs after API changes |
 | `scripts/test_chat_request.sh` | Quick end-to-end smoke test |
-| `scripts/cleanup.sh` | Local maintenance and lint helper |
-| `scripts/release-check.sh` | Pre-release validation (formatting, tests, secret scan) |
+| `scripts/update_models.sh` | Triggers a model refresh; needs `ADMIN_API_KEY` exported in your shell (it does not read `.env`) |
+| `scripts/release-check.sh` | Local helper, not tracked in the repository: pre-release validation (formatting, tests, secret scan) |

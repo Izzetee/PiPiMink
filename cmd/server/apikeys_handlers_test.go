@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 func (s *ServerTestSuite) TestHandleListApiKeys_Unauthorized() {

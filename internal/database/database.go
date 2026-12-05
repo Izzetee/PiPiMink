@@ -10,9 +10,9 @@ import (
 	"log"
 	"time"
 
-	"PiPiMink/internal/benchmark"
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/models"
 
 	_ "github.com/lib/pq"
 )

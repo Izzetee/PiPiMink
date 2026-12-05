@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"PiPiMink/internal/benchmark"
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/database"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/database"
+	"github.com/Izzetee/pipimink/internal/models"
 
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"

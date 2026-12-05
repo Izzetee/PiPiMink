@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 // Client is an LLM client that communicates with configured providers.

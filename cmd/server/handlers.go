@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"PiPiMink/internal/benchmark"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/models"
 
 	"github.com/gorilla/mux"
 )

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"PiPiMink/internal/api"
+	"github.com/Izzetee/pipimink/internal/api"
 )
 
 // Ollama API response types
