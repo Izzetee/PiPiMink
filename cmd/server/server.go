@@ -373,7 +373,7 @@ func (s *Server) serve(ctx context.Context, ln net.Listener, schedulerDone <-cha
 		log.Printf("Shutdown timeout reached: closing %d active connection(s)", cut)
 		_ = srv.Close()
 	}
-	<-errCh
+	_ = <-errCh // ListenAndServe's ErrServerClosed after Shutdown/Close
 	if schedulerDone != nil {
 		select {
 		case <-schedulerDone:

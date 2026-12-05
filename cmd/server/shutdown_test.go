@@ -71,8 +71,8 @@ func TestServeInFlightCompletesAndNewConnectionsRefused(t *testing.T) {
 		return true
 	}, 3*time.Second, 20*time.Millisecond)
 	select {
-	case <-done:
-		t.Fatal("serve returned before the in-flight request finished")
+	case err := <-done:
+		t.Fatalf("serve returned before the in-flight request finished: %v", err)
 	default:
 	}
 
@@ -119,7 +119,7 @@ func TestServeClosesSlowHeaderClient(t *testing.T) {
 	defer func() { readHeaderTimeout = old }()
 
 	addr, _, release, cancel, done := startTestServe(t, time.Second)
-	defer func() { close(release); cancel(); <-done }()
+	defer func() { close(release); cancel(); _ = <-done }()
 
 	c, err := net.Dial("tcp", addr)
 	require.NoError(t, err)
