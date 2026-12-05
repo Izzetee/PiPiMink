@@ -119,7 +119,13 @@ func TestServeClosesSlowHeaderClient(t *testing.T) {
 	defer func() { readHeaderTimeout = old }()
 
 	addr, _, release, cancel, done := startTestServe(t, time.Second)
-	defer func() { close(release); cancel(); _ = <-done }()
+	defer func() {
+		close(release)
+		cancel()
+		if err := <-done; err != nil {
+			t.Logf("serve: %v", err)
+		}
+	}()
 
 	c, err := net.Dial("tcp", addr)
 	require.NoError(t, err)

@@ -3,6 +3,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -373,7 +374,9 @@ func (s *Server) serve(ctx context.Context, ln net.Listener, schedulerDone <-cha
 		log.Printf("Shutdown timeout reached: closing %d active connection(s)", cut)
 		_ = srv.Close()
 	}
-	_ = <-errCh // ListenAndServe's ErrServerClosed after Shutdown/Close
+	if err := <-errCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Printf("HTTP server stopped: %v", err)
+	}
 	if schedulerDone != nil {
 		select {
 		case <-schedulerDone:
