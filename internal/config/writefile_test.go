@@ -35,7 +35,7 @@ func TestWriteFileReplacing_ReadOnlyDirectory(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(dir, 0755) })
 	t.Chdir(dir)
 
-	require.NoError(t, SaveProviders(dir, []ProviderConfig{{Name: "x"}}))
+	require.NoError(t, SaveProviders(filepath.Join(dir, "providers.json"), []ProviderConfig{{Name: "x"}}))
 	require.NoError(t, PatchDotEnv(map[string]string{"B": "2"}))
 
 	got, err := os.ReadFile(filepath.Join(dir, "providers.json"))

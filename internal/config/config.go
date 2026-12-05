@@ -275,27 +275,37 @@ func Load() (*Config, error) {
 		RequireAuthForChat:             getEnvBool("REQUIRE_AUTH_FOR_CHAT", false),
 	}
 
-	// Load providers from providers.json (optional — fall back to built-in defaults)
-	cfg.Providers = loadProviders(execDir)
+	// Load providers (PROVIDERS_FILE, else providers.json; the default path is optional)
+	providers, err := loadProviders(ProvidersPath(), os.Getenv("PROVIDERS_FILE") != "")
+	if err != nil {
+		return nil, err
+	}
+	cfg.Providers = providers
 
 	return cfg, nil
 }
 
-// loadProviders reads providers.json and resolves API keys from environment variables.
-// If the file does not exist, a minimal default OpenAI provider is returned so the
-// application still starts without configuration.
-func loadProviders(dir string) []ProviderConfig {
-	path := filepath.Join(dir, "providers.json")
+// loadProviders reads the providers file and resolves API keys from environment variables.
+// If the default file does not exist or is invalid, a minimal default OpenAI provider is
+// returned so the application still starts without configuration. An explicit path
+// (PROVIDERS_FILE) that is missing or invalid is an error.
+func loadProviders(path string, explicit bool) ([]ProviderConfig, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
+		if explicit {
+			return nil, fmt.Errorf("PROVIDERS_FILE: cannot read %s: %w", path, err)
+		}
 		log.Printf("providers.json not found at %s — using built-in default (OpenAI only). Copy providers.example.json to providers.json to configure.", path)
-		return defaultProviders()
+		return defaultProviders(), nil
 	}
 
 	var providers []ProviderConfig
 	if err := json.Unmarshal(data, &providers); err != nil {
+		if explicit {
+			return nil, fmt.Errorf("PROVIDERS_FILE: %s is not valid JSON: %w", path, err)
+		}
 		log.Printf("Warning: Could not parse providers.json: %v — using built-in default", err)
-		return defaultProviders()
+		return defaultProviders(), nil
 	}
 
 	// Detect which providers/model configs have an explicit "enabled" field set.
@@ -328,8 +338,8 @@ func loadProviders(dir string) []ProviderConfig {
 		ResolveProviderKeys(&providers[i])
 	}
 
-	log.Printf("Loaded %d provider(s) from providers.json", len(providers))
-	return providers
+	log.Printf("Loaded %d provider(s) from %s", len(providers), path)
+	return providers, nil
 }
 
 // jsonHasKey checks whether a JSON object contains a given top-level key.
@@ -382,19 +392,18 @@ func ResolveProviderKeys(p *ProviderConfig) {
 	}
 }
 
-// SaveProviders writes the provider list to providers.json in the given directory.
+// SaveProviders writes the provider list to the providers file at path (see ProvidersPath).
 // It first attempts an atomic write (temp file + rename). If that is impossible —
 // a single-file bind mount in Docker (rename returns EBUSY) or a directory the
 // container user cannot write to — it writes the file in place, which updates the
 // mounted inode and therefore persists to the host file.
-func SaveProviders(dir string, providers []ProviderConfig) error {
+func SaveProviders(path string, providers []ProviderConfig) error {
 	data, err := json.MarshalIndent(providers, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal providers: %w", err)
 	}
 	data = append(data, '\n')
 
-	path := filepath.Join(dir, "providers.json")
 	return writeFileReplacing(path, data, 0644, false)
 }
 

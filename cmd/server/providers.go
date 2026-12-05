@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/Izzetee/pipimink/internal/config"
@@ -104,20 +103,10 @@ func (s *Server) countModelsForProvider(providerName string) int {
 	return count
 }
 
-// workingDir returns the current working directory for provider persistence.
-func workingDir() string {
-	dir, err := os.Getwd()
-	if err != nil {
-		log.Printf("Warning: could not determine working directory: %v", err)
-		return "."
-	}
-	return dir
-}
-
-// saveProvidersToDisk persists the current s.config.Providers to providers.json.
+// saveProvidersToDisk persists the current s.config.Providers to the providers file (PROVIDERS_FILE or providers.json).
 // Must be called while holding s.providerMutex (at least RLock).
 func (s *Server) saveProvidersToDisk() error {
-	return config.SaveProviders(workingDir(), s.config.Providers)
+	return config.SaveProviders(config.ProvidersPath(), s.config.Providers)
 }
 
 // findProviderIndex returns the index of the provider with the given name, or -1.
@@ -168,6 +157,11 @@ func (s *Server) handleAddProvider(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Name == "" || req.BaseURL == "" {
 		http.Error(w, `{"error":"name and base_url are required"}`, http.StatusBadRequest)
+		return
+	}
+
+	if err := config.ValidateProviderKeyNames(req.APIKeyEnv, req.ModelConfigs); err != nil {
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -231,6 +225,11 @@ func (s *Server) handleUpdateProvider(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Name != "" && req.Name != name {
 		http.Error(w, `{"error":"provider name cannot be changed; delete and re-add instead"}`, http.StatusBadRequest)
+		return
+	}
+
+	if err := config.ValidateProviderKeyNames(req.APIKeyEnv, nil); err != nil {
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -411,6 +410,11 @@ func (s *Server) handleUpdateModelConfigs(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if err := config.ValidateModelConfigKeyNames(req.ModelConfigs); err != nil {
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
 	s.providerMutex.Lock()
 	defer s.providerMutex.Unlock()
 
@@ -432,6 +436,12 @@ func (s *Server) handleUpdateModelConfigs(w http.ResponseWriter, r *http.Request
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "updated"})
+}
+
+// writeJSONError writes {"error": msg} with the given status.
+func writeJSONError(w http.ResponseWriter, msg string, status int) {
+	b, _ := json.Marshal(map[string]string{"error": msg})
+	http.Error(w, string(b), status)
 }
 
 // decodeMuxVar extracts and URL-decodes a mux route variable.

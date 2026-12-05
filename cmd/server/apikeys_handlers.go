@@ -40,8 +40,8 @@ type setApiKeyRequest struct {
 // Auth: admin (enforced by middleware)
 func (s *Server) handleSetApiKey(w http.ResponseWriter, r *http.Request) {
 	envVarName := mux.Vars(r)["envVarName"]
-	if envVarName == "" {
-		http.Error(w, "Missing env var name", http.StatusBadRequest)
+	if err := config.ValidateKeyName(envVarName); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -76,8 +76,8 @@ func (s *Server) handleSetApiKey(w http.ResponseWriter, r *http.Request) {
 // Auth: admin (enforced by middleware)
 func (s *Server) handleDeleteApiKey(w http.ResponseWriter, r *http.Request) {
 	envVarName := mux.Vars(r)["envVarName"]
-	if envVarName == "" {
-		http.Error(w, "Missing env var name", http.StatusBadRequest)
+	if err := config.ValidateKeyName(envVarName); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 

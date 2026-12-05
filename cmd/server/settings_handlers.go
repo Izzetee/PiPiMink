@@ -216,10 +216,12 @@ func (s *Server) buildProviderOptions() []providerOptionResponse {
 	return out
 }
 
-// maskValue returns a masked version of a secret string.
+// maskValue returns a masked version of a secret string: a fixed mask for values shorter
+// than 16 characters, the mask plus the last 4 characters otherwise.
 func maskValue(s string) string {
-	if len(s) <= 8 {
-		return "••••••••"
+	const mask = "••••••••••••••"
+	if len(s) < 16 {
+		return mask
 	}
-	return s[:4] + "••••••••••••••" + s[len(s)-4:]
+	return mask + s[len(s)-4:]
 }
