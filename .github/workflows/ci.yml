@@ -273,7 +273,8 @@ jobs:
       # Official image pinned by digest (zizmor 1.33.1).
       - name: Run zizmor
         run: |
-          docker run --rm -e ZIZMOR_OFFLINE -e GH_TOKEN -v "$PWD":/w:ro -w /w \
+          # shellcheck disable=SC2086 # the token flag is empty on pull requests (zizmor rejects an empty token)
+          docker run --rm -e ZIZMOR_OFFLINE ${GH_TOKEN:+-e GH_TOKEN} -v "$PWD":/w:ro -w /w \
             ghcr.io/zizmorcore/zizmor@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 \
             --min-severity medium .github/workflows
 
