@@ -18,9 +18,11 @@
   refuses" assert `409`, the exact text, unchanged in-memory state and byte-identical files in a temp working directory
 - [x] 2.2 Reads and database-backed changes in read-only mode; check: tests for "Reads keep working" and
   "Database-backed changes unaffected"
-- [ ] 2.3 Read-only container run; check: the image started with `docker run --read-only`, `CONFIG_READONLY=true`,
+- [x] 2.3 Read-only container run; check: the image started with `docker run --read-only`, `CONFIG_READONLY=true`,
   `PROVIDERS_FILE=/etc/pipimink/providers.json` and a read-only directory mount at `/etc/pipimink` against the dev
   database starts, `/readyz` prints `200`, a settings PATCH prints `409`
+  - Orchestrator run 2026-12-05 (Dockerfile test step skipped locally, see ci-hardening): `/readyz` 200, settings
+    PATCH 409, vault PUT 409, `GET /providers` 200 from the read-only mount
 
 ## 3. Names and masking
 
@@ -33,7 +35,7 @@
 
 ## 4. Docs and final checks
 
-- [ ] 4.1 `.env.example` (the two new names with comments, no values beyond defaults), `README.md` configuration table,
+- [x] 4.1 `.env.example` (the two new names with comments, no values beyond defaults), `README.md` configuration table,
   `SETUP.md` section "Running on a container platform" (generic: environment and secrets, mounted providers file,
   read-only root file system, probes, scheduled benchmarks on one replica only, the name rule), `CHANGELOG.md` (new
   names, `400` on reserved names called out); check: markdownlint passes and
