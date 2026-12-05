@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import type { Setting, ProviderOption } from '@/types/settings'
 import { Eye, EyeOff, ChevronDown, Search, Check } from 'lucide-react'
 
@@ -19,13 +19,14 @@ export function SettingField({
   isModified = false,
 }: SettingFieldProps) {
   const [showSecret, setShowSecret] = useState(false)
+  const labelId = useId()
 
   const baseLabel = (
     <div className="flex items-center gap-2 mb-1.5">
-      <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+      <label id={labelId} className="text-sm font-medium text-slate-700 dark:text-slate-300">
         {setting.label}
         {setting.required && (
-          <span className="text-red-500 ml-0.5">*</span>
+          <span className="text-red-700 dark:text-red-400 ml-0.5">*</span>
         )}
       </label>
       {isModified && (
@@ -37,13 +38,13 @@ export function SettingField({
   )
 
   const description = (
-    <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
       {setting.description}
     </p>
   )
 
   const envKey = (
-    <span className="mt-0.5 block text-[10px] font-mono text-slate-400 dark:text-slate-600">
+    <span className="mt-0.5 block text-[10px] font-mono text-slate-500 dark:text-slate-400">
       {setting.key}
     </span>
   )
@@ -53,17 +54,20 @@ export function SettingField({
       <div className="flex items-start justify-between gap-4 py-3">
         <div className="flex-1 min-w-0">
           {baseLabel}
-          <p className="text-xs text-slate-400 dark:text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {setting.description}
           </p>
           {envKey}
         </div>
         <button
+          role="switch"
+          aria-checked={Boolean(setting.value)}
+          aria-labelledby={labelId}
           onClick={() => onChange?.(setting.key, !setting.value)}
           className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
             setting.value
-              ? 'bg-indigo-600 dark:bg-indigo-500'
-              : 'bg-slate-200 dark:bg-slate-600'
+              ? 'bg-indigo-500 dark:bg-indigo-400'
+              : 'bg-slate-500 dark:bg-slate-500'
           }`}
         >
           <span
@@ -122,11 +126,11 @@ export function SettingField({
             type={showSecret ? 'text' : 'password'}
             value={String(setting.value)}
             onChange={(e) => onChange?.(setting.key, e.target.value)}
-            className="w-full px-3 py-2 pr-10 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-colors"
+            className="w-full px-3 py-2 pr-10 text-sm font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500 transition-colors"
           />
           <button
             onClick={() => setShowSecret(!showSecret)}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
           >
             {showSecret ? (
               <EyeOff className="w-4 h-4" strokeWidth={1.5} />
@@ -152,7 +156,7 @@ export function SettingField({
           max={setting.validation?.max}
           step={setting.validation?.step}
           onChange={(e) => onChange?.(setting.key, Number(e.target.value))}
-          className="w-full max-w-xs px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-colors"
+          className="w-full max-w-xs px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500 transition-colors"
         />
         {description}
         {envKey}
@@ -168,7 +172,7 @@ export function SettingField({
         type="text"
         value={String(setting.value)}
         onChange={(e) => onChange?.(setting.key, e.target.value)}
-        className={`w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-colors ${
+        className={`w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500 transition-colors ${
           setting.type === 'duration' || setting.type === 'url'
             ? 'font-mono'
             : ''
@@ -234,15 +238,16 @@ function SearchableSelect({
         disabled={disabled}
         className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border transition-colors ${
           disabled
-            ? 'border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
-            : 'border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-500'
+            ? 'border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+            : 'border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-600 dark:hover:border-slate-300'
         } ${open ? 'ring-2 ring-indigo-500/40 border-indigo-500' : ''}`}
       >
-        <span className={selectedLabel ? '' : 'text-slate-400 dark:text-slate-500'}>
+        <span className={selectedLabel ? '' : 'text-slate-500 dark:text-slate-300'}>
           {selectedLabel || placeholder}
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+          className={`w-4 h-4 text-slate-500 dark:text-slate-300 transition-transform ${open ? 'rotate-180' : ''}`}
           strokeWidth={1.5}
         />
       </button>
@@ -253,7 +258,8 @@ function SearchableSelect({
             <div className="p-2 border-b border-slate-100 dark:border-slate-600">
               <div className="relative">
                 <Search
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"
+                  aria-hidden="true"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-300"
                   strokeWidth={1.5}
                 />
                 <input
@@ -261,14 +267,14 @@ function SearchableSelect({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search..."
-                  className="w-full pl-8 pr-3 py-1.5 text-sm rounded-md bg-slate-50 dark:bg-slate-600 border-0 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none"
+                  className="w-full pl-8 pr-3 py-1.5 text-sm rounded-md bg-slate-50 dark:bg-slate-600 border border-slate-500 dark:border-slate-400 text-slate-800 dark:text-slate-200"
                 />
               </div>
             </div>
           )}
           <div className="max-h-48 overflow-y-auto py-1">
             {filtered.length === 0 ? (
-              <div className="px-3 py-2 text-sm text-slate-400 dark:text-slate-500">
+              <div className="px-3 py-2 text-sm text-slate-500 dark:text-slate-300">
                 No results
               </div>
             ) : (
@@ -280,7 +286,7 @@ function SearchableSelect({
                     setOpen(false)
                     setSearch('')
                   }}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left -outline-offset-2 transition-colors ${
                     opt.id === value
                       ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
                       : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600'

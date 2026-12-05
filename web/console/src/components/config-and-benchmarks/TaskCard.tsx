@@ -64,7 +64,7 @@ function ResponseBlock({ response }: { response: string }) {
 
   return (
     <div className="mt-1.5 ml-[calc(12rem+0.75rem)]">
-      <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium mb-1">
+      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mb-1">
         Model Response
       </p>
       <div className="max-h-[400px] overflow-auto rounded-lg bg-slate-50 dark:bg-slate-900/40 p-3">
@@ -74,7 +74,7 @@ function ResponseBlock({ response }: { response: string }) {
         {lines.length > 10 && (
           <button
             onClick={() => setShowAll(!showAll)}
-            className="mt-1.5 text-[10px] text-indigo-500 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium transition-colors"
+            className="mt-1.5 text-[10px] text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium transition-colors"
           >
             {showAll ? 'Show less' : `Show all ${lines.length} lines`}
           </button>
@@ -111,7 +111,7 @@ export function TaskCard({
       <div className="flex items-center gap-3 px-4 py-3">
         <button
           onClick={onExpand}
-          className="flex-shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
+          className="flex-shrink-0 text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300 transition-colors"
         >
           {isExpanded ? (
             <ChevronDown className="w-4 h-4" strokeWidth={2} />
@@ -122,11 +122,14 @@ export function TaskCard({
 
         {/* Toggle */}
         <button
+          role="switch"
+          aria-checked={task.enabled}
+          aria-label={`Enable ${task.name}`}
           onClick={() => onToggle?.(!task.enabled)}
           className={`relative inline-flex flex-shrink-0 w-9 h-5 rounded-full transition-colors ${
             task.enabled
               ? 'bg-indigo-500 dark:bg-indigo-400'
-              : 'bg-slate-300 dark:bg-slate-600'
+              : 'bg-slate-500 dark:bg-slate-500'
           }`}
         >
           <span
@@ -143,13 +146,13 @@ export function TaskCard({
               className={`text-sm font-medium truncate ${
                 task.enabled
                   ? 'text-slate-800 dark:text-slate-200'
-                  : 'text-slate-400 dark:text-slate-500'
+                  : 'text-slate-500 dark:text-slate-400'
               }`}
             >
               {task.name}
             </span>
             {task.builtin && (
-              <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400">
+              <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                 Builtin
               </span>
             )}
@@ -162,16 +165,16 @@ export function TaskCard({
             >
               {task.category}
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+            <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
               <ScoringIcon className="w-3 h-3" strokeWidth={2} />
               {task.scoringMethod}
             </span>
             {task.scoringMethod === 'llm-judge' && (
-              <span className="text-[10px] text-slate-400 dark:text-slate-500">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">
                 Strictness {task.judgeStrictness}/5
               </span>
             )}
-            <span className="text-[10px] text-slate-400 dark:text-slate-500">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400">
               {task.resultCount} result{task.resultCount !== 1 ? 's' : ''}
             </span>
           </div>
@@ -181,7 +184,7 @@ export function TaskCard({
         <div className="flex items-center gap-1 flex-shrink-0">
           <button
             onClick={onEdit}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
           >
             <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
           </button>
@@ -194,13 +197,13 @@ export function TaskCard({
                       onDelete?.()
                       setConfirmDelete(false)
                     }}
-                    className="px-2 py-1 text-[10px] font-medium rounded-md bg-red-500 text-white hover:bg-red-600 transition-colors"
+                    className="px-2 py-1 text-[10px] font-medium rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors"
                   >
                     Confirm
                   </button>
                   <button
                     onClick={() => setConfirmDelete(false)}
-                    className="px-2 py-1 text-[10px] font-medium rounded-md text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition-colors"
+                    className="px-2 py-1 text-[10px] font-medium rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                   >
                     Cancel
                   </button>
@@ -208,7 +211,7 @@ export function TaskCard({
               ) : (
                 <button
                   onClick={() => setConfirmDelete(true)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:text-slate-500 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
                 </button>
@@ -283,7 +286,7 @@ export function TaskCard({
                           {hasResponse ? (
                             <button
                               onClick={() => setExpandedResultId(isResponseExpanded ? null : r.id)}
-                              className="flex-shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
+                              className="flex-shrink-0 text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300 transition-colors"
                             >
                               {isResponseExpanded ? (
                                 <ChevronDown className="w-3 h-3" strokeWidth={2} />
@@ -308,11 +311,11 @@ export function TaskCard({
                               {Math.round(r.score * 100)}%
                             </span>
                           </div>
-                          <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500 w-16 justify-end flex-shrink-0">
+                          <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 w-16 justify-end flex-shrink-0">
                             <Clock className="w-3 h-3" strokeWidth={2} />
                             {formatLatency(r.latencyMs)}
                           </span>
-                          <span className="text-slate-400 dark:text-slate-500 w-28 text-right flex-shrink-0 hidden sm:block">
+                          <span className="text-slate-500 dark:text-slate-400 w-28 text-right flex-shrink-0 hidden sm:block">
                             {formatTimestamp(r.timestamp)}
                           </span>
                         </div>
@@ -324,7 +327,7 @@ export function TaskCard({
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 dark:text-slate-500 italic">
+                <p className="text-xs text-slate-500 dark:text-slate-400 italic">
                   No results yet. Run benchmarks to see model scores.
                 </p>
               )

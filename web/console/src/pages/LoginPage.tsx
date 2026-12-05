@@ -45,7 +45,7 @@ export function LoginPage({ oauthEnabled }: LoginPageProps) {
 
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-                <span className="text-xs text-slate-400 dark:text-slate-500">or</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">or</span>
                 <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
               </div>
             </>
@@ -61,7 +61,7 @@ export function LoginPage({ oauthEnabled }: LoginPageProps) {
                 value={apiKeyValue}
                 onChange={(e) => setApiKeyValue(e.target.value)}
                 placeholder="Enter your API key"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-500"
               />
             </div>
             <button

@@ -22,6 +22,7 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
   if (minimized) {
     return (
       <button
+        data-inverse
         onClick={() => setMinimized(false)}
         className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 dark:bg-slate-950/90 text-slate-300 text-xs font-mono shadow-lg backdrop-blur-sm border border-slate-700/50 hover:bg-slate-800/90 dark:hover:bg-slate-900/90 transition-colors"
       >
@@ -33,7 +34,7 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-80 rounded-lg shadow-xl border border-slate-700/50 overflow-hidden backdrop-blur-sm">
+    <div data-inverse className="fixed bottom-4 right-4 z-50 w-80 rounded-lg shadow-xl border border-slate-700/50 overflow-hidden backdrop-blur-sm">
       {/* Title bar */}
       <div className="flex items-center justify-between px-3 py-1.5 bg-slate-800/95 dark:bg-slate-900/95 border-b border-slate-700/50">
         <div className="flex items-center gap-2">
@@ -44,7 +45,7 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
         </div>
         <button
           onClick={() => setMinimized(true)}
-          className="p-0.5 rounded text-slate-500 hover:text-slate-300 hover:bg-slate-700/50 transition-colors"
+          className="p-0.5 rounded text-slate-400 hover:text-slate-300 hover:bg-slate-700/50 transition-colors"
         >
           <Minus className="w-3 h-3" strokeWidth={2} />
         </button>
@@ -66,11 +67,11 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
             <span className="text-slate-400 truncate max-w-[7rem]" title={entry.model}>
               {entry.model}
             </span>
-            <span className="text-slate-600">&rsaquo;</span>
+            <span aria-hidden="true" className="text-slate-600">&rsaquo;</span>
             <span className="text-slate-300 truncate flex-1" title={entry.task}>
               {entry.task}
             </span>
-            <span className="text-slate-500 tabular-nums shrink-0 ml-auto">
+            <span className="text-slate-400 tabular-nums shrink-0 ml-auto">
               {entry.score.toFixed(2)}
             </span>
           </div>

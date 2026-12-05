@@ -7,10 +7,10 @@ interface ModelUsageChartsProps {
 
 const MODEL_COLORS = [
   { bar: 'bg-indigo-500', ring: '#6366f1', label: 'text-indigo-600 dark:text-indigo-400' },
-  { bar: 'bg-amber-500', ring: '#f59e0b', label: 'text-amber-600 dark:text-amber-400' },
-  { bar: 'bg-emerald-500', ring: '#10b981', label: 'text-emerald-600 dark:text-emerald-400' },
-  { bar: 'bg-rose-500', ring: '#f43f5e', label: 'text-rose-600 dark:text-rose-400' },
-  { bar: 'bg-cyan-500', ring: '#06b6d4', label: 'text-cyan-600 dark:text-cyan-400' },
+  { bar: 'bg-amber-500', ring: '#f59e0b', label: 'text-amber-700 dark:text-amber-400' },
+  { bar: 'bg-emerald-500', ring: '#10b981', label: 'text-emerald-700 dark:text-emerald-400' },
+  { bar: 'bg-rose-500', ring: '#f43f5e', label: 'text-rose-700 dark:text-rose-400' },
+  { bar: 'bg-cyan-500', ring: '#06b6d4', label: 'text-cyan-700 dark:text-cyan-400' },
   { bar: 'bg-violet-500', ring: '#8b5cf6', label: 'text-violet-600 dark:text-violet-400' },
 ]
 

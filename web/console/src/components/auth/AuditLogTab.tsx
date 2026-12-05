@@ -23,32 +23,32 @@ const ACTION_CONFIG: Record<
   provider_configured: {
     icon: Settings,
     label: 'Provider Configured',
-    color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30',
+    color: 'text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30',
   },
   provider_verified: {
     icon: CheckCircle2,
     label: 'Provider Verified',
-    color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30',
+    color: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30',
   },
   user_created: {
     icon: UserPlus,
     label: 'User Created',
-    color: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-900/30',
+    color: 'text-sky-700 dark:text-sky-400 bg-sky-50 dark:bg-sky-900/30',
   },
   user_deleted: {
     icon: UserMinus,
     label: 'User Deleted',
-    color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30',
+    color: 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30',
   },
   role_changed: {
     icon: ArrowRightLeft,
     label: 'Role Changed',
-    color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30',
+    color: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30',
   },
   group_role_changed: {
     icon: Shield,
     label: 'Group Role Changed',
-    color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30',
+    color: 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30',
   },
   group_routing_updated: {
     icon: Wifi,
@@ -71,13 +71,13 @@ export function AuditLogTab({ entries }: AuditLogTabProps) {
       {/* Toolbar */}
       <div className="px-4 sm:px-6 py-3 flex items-center justify-between border-b border-slate-100 dark:border-slate-700/50">
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400" />
+          <Filter className="w-4 h-4 text-slate-500 dark:text-slate-400" />
           <select
             value={filterAction}
             onChange={(e) =>
               setFilterAction(e.target.value as typeof filterAction)
             }
-            className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+            className="px-3 py-1.5 text-xs rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
           >
             <option value="all">All Actions</option>
             {uniqueActions.map((action) => (
@@ -87,7 +87,7 @@ export function AuditLogTab({ entries }: AuditLogTabProps) {
             ))}
           </select>
         </div>
-        <span className="text-xs text-slate-400 dark:text-slate-500">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           {filtered.length} entr{filtered.length !== 1 ? 'ies' : 'y'}
         </span>
       </div>
@@ -97,7 +97,7 @@ export function AuditLogTab({ entries }: AuditLogTabProps) {
         {filtered.map((entry) => {
           const config = ACTION_CONFIG[entry.action]
           const Icon = config?.icon ?? Settings
-          const color = config?.color ?? 'text-slate-500 bg-slate-100'
+          const color = config?.color ?? 'text-slate-600 bg-slate-100'
 
           return (
             <div
@@ -128,7 +128,7 @@ export function AuditLogTab({ entries }: AuditLogTabProps) {
                         {entry.target}
                       </span>
                     </div>
-                    <time className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                    <time className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {new Date(entry.timestamp).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',

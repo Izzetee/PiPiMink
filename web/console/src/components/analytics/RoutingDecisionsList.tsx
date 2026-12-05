@@ -34,9 +34,9 @@ function formatDate(ts: string): string {
 }
 
 function latencyColor(ms: number): string {
-  if (ms < 200) return 'text-emerald-600 dark:text-emerald-400'
-  if (ms < 500) return 'text-amber-600 dark:text-amber-400'
-  return 'text-red-600 dark:text-red-400'
+  if (ms < 200) return 'text-emerald-700 dark:text-emerald-400'
+  if (ms < 500) return 'text-amber-700 dark:text-amber-400'
+  return 'text-red-700 dark:text-red-400'
 }
 
 export function RoutingDecisionsList({
@@ -67,13 +67,13 @@ export function RoutingDecisionsList({
         <div className="flex items-center gap-1">
           <button
             onClick={onPrevPage}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <ChevronLeft className="w-4 h-4" strokeWidth={2} />
           </button>
           <button
             onClick={onNextPage}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <ChevronRight className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -87,16 +87,16 @@ export function RoutingDecisionsList({
             <button
               key={d.id}
               onClick={() => handleSelect(d.id)}
-              className={`w-full text-left px-4 py-3 hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors ${
+              className={`w-full text-left px-4 py-3 -outline-offset-2 hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors ${
                 selectedId === d.id ? 'bg-indigo-50/60 dark:bg-indigo-950/20 border-l-2 border-indigo-500' : 'border-l-2 border-transparent'
               }`}
             >
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0 mt-0.5">
                   {d.status === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" strokeWidth={2} />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" strokeWidth={2} />
                   ) : (
-                    <XCircle className="w-4 h-4 text-red-500" strokeWidth={2} />
+                    <XCircle className="w-4 h-4 text-red-700 dark:text-red-400" strokeWidth={2} />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -118,7 +118,7 @@ export function RoutingDecisionsList({
                     {d.cacheHit && (
                       <>
                         <span className="inline-block w-px h-3 bg-slate-200 dark:bg-slate-600" />
-                        <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
                           cached
                         </span>
                       </>
@@ -149,7 +149,7 @@ export function RoutingDecisionsList({
               </h4>
               <button
                 onClick={() => setSelectedId(null)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors"
+                className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors"
               >
                 <X className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
@@ -158,25 +158,25 @@ export function RoutingDecisionsList({
               {/* Status + Timestamp + Cache */}
               <div className="flex flex-wrap items-center gap-2">
                 {selected.status === 'success' ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
                     Success
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-red-600 dark:text-red-400">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700 dark:text-red-400">
                     <XCircle className="w-3.5 h-3.5" strokeWidth={2} />
                     Error
                   </span>
                 )}
-                <span className="text-xs text-slate-300 dark:text-slate-600">|</span>
+                <span aria-hidden="true" className="text-xs text-slate-300 dark:text-slate-600">|</span>
                 <span className="text-xs font-mono text-slate-600 dark:text-slate-300">
                   {formatDate(selected.timestamp)} {formatTime(selected.timestamp)}
                 </span>
-                <span className="text-xs text-slate-300 dark:text-slate-600">|</span>
+                <span aria-hidden="true" className="text-xs text-slate-300 dark:text-slate-600">|</span>
                 <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded ${
                   selected.cacheHit
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                 }`}>
                   <Zap className="w-3 h-3" strokeWidth={2} />
                   {selected.cacheHit ? 'Cache hit' : 'Cache miss'}
@@ -220,7 +220,7 @@ export function RoutingDecisionsList({
               {/* Routing Reason — highlighted */}
               <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 p-3">
                 <div className="flex items-center gap-1.5 mb-1.5">
-                  <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" strokeWidth={2} />
+                  <Lightbulb className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" strokeWidth={2} />
                   <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">Routing Reason</span>
                 </div>
                 <p className="text-sm text-amber-900 dark:text-amber-100 leading-relaxed font-medium">

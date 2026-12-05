@@ -32,14 +32,14 @@ export function OperationProgress({ operation }: OperationProgressProps) {
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <Loader2
-            className="w-4 h-4 text-indigo-500 dark:text-indigo-400 animate-spin"
+            className="w-4 h-4 text-indigo-600 dark:text-indigo-400 animate-spin"
             strokeWidth={2}
           />
           <span className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
             {label}
           </span>
         </div>
-        <div className="flex items-center gap-3 text-xs text-indigo-600/70 dark:text-indigo-400/60">
+        <div className="flex items-center gap-3 text-xs text-indigo-600 dark:text-indigo-400">
           <span className="font-mono tabular-nums">
             {operation.completedModels}/{operation.totalModels} models
           </span>
@@ -57,7 +57,7 @@ export function OperationProgress({ operation }: OperationProgressProps) {
       </div>
 
       {operation.currentModel && (
-        <p className="mt-1.5 text-xs text-indigo-500/70 dark:text-indigo-400/50 font-mono truncate">
+        <p className="mt-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-mono truncate">
           {operation.currentModel}
         </p>
       )}
@@ -66,10 +66,10 @@ export function OperationProgress({ operation }: OperationProgressProps) {
       {showTaskBar && (
         <div className="mt-2.5">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] text-indigo-500/60 dark:text-indigo-400/40">
+            <span className="text-[11px] text-indigo-600 dark:text-indigo-400">
               Tasks
             </span>
-            <div className="flex items-center gap-3 text-[11px] text-indigo-500/60 dark:text-indigo-400/40">
+            <div className="flex items-center gap-3 text-[11px] text-indigo-600 dark:text-indigo-400">
               <span className="font-mono tabular-nums">
                 {operation.completedTasks ?? 0}/{operation.totalTasks ?? 0} tasks
               </span>
@@ -87,7 +87,7 @@ export function OperationProgress({ operation }: OperationProgressProps) {
           </div>
 
           {operation.currentTask && (
-            <p className="mt-1 text-[11px] text-indigo-400/50 dark:text-indigo-500/40 font-mono truncate">
+            <p className="mt-1 text-[11px] text-indigo-600 dark:text-indigo-400 font-mono truncate">
               {operation.currentTask}
             </p>
           )}

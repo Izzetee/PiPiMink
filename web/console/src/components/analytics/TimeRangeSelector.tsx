@@ -76,14 +76,14 @@ export function TimeRangeSelector({ onTimeRangeChange, onCustomDateRange }: Time
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="px-2 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+            className="px-2 py-1.5 text-xs rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
           />
-          <span className="text-xs text-slate-400">to</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">to</span>
           <input
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="px-2 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+            className="px-2 py-1.5 text-xs rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
           />
           <button
             onClick={handleApplyCustom}

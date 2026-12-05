@@ -53,7 +53,7 @@ export function RunBenchmarksDialog({
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+            className="p-1 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -75,7 +75,7 @@ export function RunBenchmarksDialog({
                 <button
                   key={name}
                   onClick={() => toggle(name)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left -outline-offset-2 transition-colors ${
                     isSelected
                       ? 'bg-indigo-50 dark:bg-indigo-900/20'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-700/30'
@@ -107,7 +107,7 @@ export function RunBenchmarksDialog({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-3 py-2 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition-colors"
+              className="px-3 py-2 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
             >
               Cancel
             </button>

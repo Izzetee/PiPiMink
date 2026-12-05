@@ -102,13 +102,14 @@ export function ProviderManagement({
           {providers.length === 0 ? (
             <div className="py-16 text-center px-4">
               <Server
+                aria-hidden="true"
                 className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3"
                 strokeWidth={1}
               />
               <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
                 No providers configured
               </p>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Add a provider to get started
               </p>
             </div>
@@ -154,6 +155,7 @@ export function ProviderManagement({
           <div className="h-full flex items-center justify-center">
             <div className="text-center">
               <Server
+                aria-hidden="true"
                 className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3"
                 strokeWidth={1}
               />

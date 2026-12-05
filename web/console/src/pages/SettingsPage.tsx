@@ -211,7 +211,7 @@ export function SettingsPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2
-          className="w-6 h-6 text-indigo-500 animate-spin"
+          className="w-6 h-6 text-indigo-600 dark:text-indigo-400 animate-spin"
           strokeWidth={2}
         />
       </div>
@@ -225,14 +225,14 @@ export function SettingsPage() {
         <div className="mx-5 mt-5 lg:mx-6 lg:mt-6 rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-500/20 dark:bg-amber-950/30 px-4 py-3">
           <div className="flex items-start gap-3">
             <Key
-              className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0"
+              className="w-4 h-4 text-amber-700 dark:text-amber-400 mt-0.5 shrink-0"
               strokeWidth={1.75}
             />
             <div className="flex-1">
               <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
                 Admin API key required
               </p>
-              <p className="text-xs text-amber-600/80 dark:text-amber-400/60 mt-0.5 mb-2">
+              <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5 mb-2">
                 Set your ADMIN_API_KEY to manage settings and API keys.
               </p>
               <div className="flex gap-2">
@@ -242,11 +242,11 @@ export function SettingsPage() {
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSaveApiKey()}
-                  className="flex-1 max-w-xs px-3 py-1.5 text-sm rounded-lg border border-amber-200 bg-white dark:border-amber-600/30 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                  className="flex-1 max-w-xs px-3 py-1.5 text-sm rounded-lg border border-slate-500 bg-white dark:border-slate-400 dark:bg-slate-800 dark:text-slate-200"
                 />
                 <button
                   onClick={handleSaveApiKey}
-                  className="px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 transition-colors"
+                  className="px-3 py-1.5 text-sm font-medium rounded-lg bg-amber-700 text-white hover:bg-amber-800 dark:bg-amber-700 dark:hover:bg-amber-800 transition-colors"
                 >
                   Save
                 </button>
@@ -267,13 +267,13 @@ export function SettingsPage() {
         <div className="mx-5 mt-5 lg:mx-6 lg:mt-6 rounded-xl border border-red-200 bg-red-50/60 dark:border-red-500/20 dark:bg-red-950/30 px-4 py-3">
           <div className="flex items-center gap-2">
             <AlertCircle
-              className="w-4 h-4 text-red-500 dark:text-red-400 shrink-0"
+              className="w-4 h-4 text-red-700 dark:text-red-400 shrink-0"
               strokeWidth={1.75}
             />
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
             <button
               onClick={() => setError(null)}
-              className="ml-auto text-xs text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+              className="ml-auto text-xs text-red-700 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
             >
               Dismiss
             </button>

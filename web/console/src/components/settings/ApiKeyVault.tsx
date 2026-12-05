@@ -70,7 +70,7 @@ export function ApiKeyVault({
           </p>
         </div>
         {totalMissing > 0 && (
-          <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+          <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">
             {totalMissing} key{totalMissing !== 1 ? 's' : ''} missing
           </span>
         )}
@@ -79,13 +79,14 @@ export function ApiKeyVault({
       {visibleProviders.length === 0 ? (
         <div className="py-16 text-center rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700">
           <Shield
+            aria-hidden="true"
             className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3"
             strokeWidth={1}
           />
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
             No providers configured
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Add providers first, then store their API keys here
           </p>
         </div>
@@ -94,7 +95,7 @@ export function ApiKeyVault({
           {visibleProviders.map(({ provider, stored, missing }) => (
             <div key={provider.id}>
               <div className="flex items-center gap-2 mb-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {provider.name}
                 </h4>
                 {missing.length > 0 && stored.length > 0 && (
@@ -120,7 +121,7 @@ export function ApiKeyVault({
                       <div className="flex items-center gap-2">
                         <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center">
                           <KeyRound
-                            className="w-4 h-4 text-amber-600 dark:text-amber-400"
+                            className="w-4 h-4 text-amber-700 dark:text-amber-400"
                             strokeWidth={1.5}
                           />
                         </div>
@@ -134,7 +135,7 @@ export function ApiKeyVault({
                             e.stopPropagation()
                             setEditingKey(apiKey)
                           }}
-                          className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -143,18 +144,18 @@ export function ApiKeyVault({
                             e.stopPropagation()
                             setDeleteTarget(apiKey)
                           }}
-                          className="p-1 rounded-md text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
 
-                    <div className="font-mono text-xs text-slate-400 dark:text-slate-500 tracking-wider mb-3">
+                    <div className="font-mono text-xs text-slate-500 dark:text-slate-400 tracking-wider mb-3">
                       {apiKey.maskedValue}
                     </div>
 
-                    <div className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+                    <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
                       <Clock className="w-3 h-3" strokeWidth={1.5} />
                       Updated{' '}
                       {new Date(apiKey.lastUpdatedAt).toLocaleDateString('en-US', {
@@ -179,16 +180,17 @@ export function ApiKeyVault({
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/30 transition-colors">
                         <KeyRound
-                          className="w-4 h-4 text-slate-300 dark:text-slate-500 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors"
+                          aria-hidden="true"
+                          className="w-4 h-4 text-slate-500 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors"
                           strokeWidth={1.5}
                         />
                       </div>
-                      <span className="text-xs font-mono font-medium text-slate-400 dark:text-slate-500 break-all">
+                      <span className="text-xs font-mono font-medium text-slate-500 dark:text-slate-400 break-all">
                         {envVarName}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                       <Plus className="w-3.5 h-3.5" strokeWidth={2} />
                       Add key
                     </div>
@@ -272,7 +274,7 @@ function AddKeyModal({
           </h3>
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -286,12 +288,12 @@ function AddKeyModal({
             <div className="relative">
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-500 transition-colors"
+                className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-500 transition-colors"
               >
-                <span className={selectedEnv ? 'font-mono text-xs' : 'text-slate-400 dark:text-slate-500'}>
+                <span className={selectedEnv ? 'font-mono text-xs' : 'text-slate-500 dark:text-slate-300'}>
                   {selectedEnv || 'Select env var...'}
                 </span>
-                <ChevronDown className="w-4 h-4 text-slate-400" strokeWidth={1.5} />
+                <ChevronDown aria-hidden="true" className="w-4 h-4 text-slate-500 dark:text-slate-300" strokeWidth={1.5} />
               </button>
               {dropdownOpen && (
                 <div className="absolute z-10 mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 shadow-lg overflow-hidden">
@@ -303,12 +305,12 @@ function AddKeyModal({
                           setSelectedEnv(env.envVarName)
                           setDropdownOpen(false)
                         }}
-                        className="w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+                        className="w-full px-3 py-2 text-left -outline-offset-2 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
                       >
                         <span className="block text-xs font-mono font-medium text-slate-700 dark:text-slate-200">
                           {env.envVarName}
                         </span>
-                        <span className="block text-[10px] text-slate-400 dark:text-slate-500">
+                        <span className="block text-[10px] text-slate-500 dark:text-slate-300">
                           {env.providerName}
                         </span>
                       </button>
@@ -318,7 +320,7 @@ function AddKeyModal({
               )}
             </div>
             {selected && (
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Provider: {selected.providerName}
               </p>
             )}
@@ -333,7 +335,7 @@ function AddKeyModal({
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder="Paste your API key..."
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-colors"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500 transition-colors"
             />
           </div>
         </div>
@@ -341,7 +343,7 @@ function AddKeyModal({
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 rounded-b-xl">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
           >
             Cancel
           </button>
@@ -380,13 +382,13 @@ function EditKeyModal({
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Update API Key
             </h3>
-            <p className="text-xs font-mono text-slate-400 dark:text-slate-500 mt-0.5">
+            <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
               {apiKey.envVarName}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -397,7 +399,7 @@ function EditKeyModal({
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               Current Value
             </label>
-            <div className="px-3 py-2 text-sm font-mono text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-100 dark:border-slate-700">
+            <div className="px-3 py-2 text-sm font-mono text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-100 dark:border-slate-700">
               {apiKey.maskedValue}
             </div>
           </div>
@@ -412,11 +414,11 @@ function EditKeyModal({
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 placeholder="Paste new API key..."
-                className="w-full px-3 py-2 pr-10 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-colors"
+                className="w-full px-3 py-2 pr-10 text-sm font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500 transition-colors"
               />
               <button
                 onClick={() => setShowValue(!showValue)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
               >
                 {showValue ? (
                   <EyeOff className="w-4 h-4" strokeWidth={1.5} />
@@ -431,7 +433,7 @@ function EditKeyModal({
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 rounded-b-xl">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
           >
             Cancel
           </button>
@@ -465,7 +467,7 @@ function DeleteKeyDialog({
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center">
             <Trash2
-              className="w-5 h-5 text-red-600 dark:text-red-400"
+              className="w-5 h-5 text-red-700 dark:text-red-400"
               strokeWidth={1.5}
             />
           </div>
@@ -473,7 +475,7 @@ function DeleteKeyDialog({
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Delete API Key
             </h3>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               This cannot be undone
             </p>
           </div>
@@ -488,13 +490,13 @@ function DeleteKeyDialog({
         <div className="flex items-center justify-end gap-2">
           <button
             onClick={onCancel}
-            className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
-            className="px-4 py-1.5 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 transition-colors shadow-sm"
+            className="px-4 py-1.5 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700 transition-colors shadow-sm"
           >
             Delete
           </button>

@@ -123,7 +123,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 mb-3">
-            <Sparkles className="w-6 h-6 text-indigo-500" strokeWidth={1.75} />
+            <Sparkles className="w-6 h-6 text-indigo-600 dark:text-indigo-400" strokeWidth={1.75} />
             <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
               Welcome to PiPiMink
             </h1>
@@ -146,15 +146,15 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                     done
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'
                       : active
-                        ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400'
-                        : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
+                        ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
                   {done ? <Check className="w-3 h-3" /> : <Icon className="w-3 h-3" />}
                   {s.label}
                 </div>
                 {i < steps.length - 1 && (
-                  <ArrowRight className="w-3 h-3 text-slate-300 dark:text-slate-600" />
+                  <ArrowRight aria-hidden="true" className="w-3 h-3 text-slate-300 dark:text-slate-600" />
                 )}
               </div>
             )
@@ -181,7 +181,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                     value={adminKey}
                     onChange={(e) => setAdminKey(e.target.value)}
                     placeholder="Enter or generate a key..."
-                    className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono"
+                    className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-500 bg-slate-50 dark:border-slate-400 dark:bg-slate-700 dark:text-slate-200 font-mono"
                   />
                   <button
                     onClick={handleGenerateKey}
@@ -193,13 +193,13 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 </div>
 
                 {keyError && (
-                  <p className="text-xs text-red-600 dark:text-red-400">{keyError}</p>
+                  <p className="text-xs text-red-700 dark:text-red-400">{keyError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">
                   <button
                     onClick={() => setStep(1)}
-                    className="text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                    className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                   >
                     Skip for now
                   </button>
@@ -255,19 +255,19 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                       value={providerApiKey}
                       onChange={(e) => setProviderApiKey(e.target.value)}
                       placeholder="Paste your API key..."
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 bg-slate-50 dark:border-slate-400 dark:bg-slate-700 dark:text-slate-200 font-mono"
                     />
                   </div>
                 )}
 
                 {providerError && (
-                  <p className="text-xs text-red-600 dark:text-red-400">{providerError}</p>
+                  <p className="text-xs text-red-700 dark:text-red-400">{providerError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">
                   <button
                     onClick={() => setStep(2)}
-                    className="text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                    className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                   >
                     Skip for now
                   </button>
@@ -307,7 +307,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
 
                 {discovering && (
                   <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500 dark:text-slate-400">
-                    <Loader2 className="w-5 h-5 animate-spin text-indigo-500" />
+                    <Loader2 className="w-5 h-5 animate-spin text-indigo-600 dark:text-indigo-400" />
                     Querying providers...
                   </div>
                 )}
@@ -315,7 +315,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 {discoverResult && (
                   <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/20 dark:bg-emerald-950/30 px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                       <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
                         Found {discoverResult.discovered} model{discoverResult.discovered !== 1 ? 's' : ''} from{' '}
                         {discoverResult.providers} provider{discoverResult.providers !== 1 ? 's' : ''}
@@ -325,13 +325,13 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 )}
 
                 {discoverError && (
-                  <p className="text-xs text-red-600 dark:text-red-400">{discoverError}</p>
+                  <p className="text-xs text-red-700 dark:text-red-400">{discoverError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">
                   <button
                     onClick={onComplete}
-                    className="text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                    className="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                   >
                     {discoverResult ? '' : 'Skip for now'}
                   </button>
@@ -349,7 +349,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
         </div>
 
         {/* Footer */}
-        <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-4">
+        <p className="text-center text-xs text-slate-500 dark:text-slate-400 mt-4">
           You can change all of these settings later in the Console.
         </p>
       </div>

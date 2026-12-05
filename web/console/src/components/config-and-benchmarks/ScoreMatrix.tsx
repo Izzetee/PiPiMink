@@ -36,18 +36,18 @@ export function ScoreMatrix({ entries }: ScoreMatrixProps) {
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-slate-100 dark:border-slate-700/50">
-            <th className="px-3 py-2.5 text-left font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 min-w-[180px]">
+            <th className="px-3 py-2.5 text-left font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 min-w-[180px]">
               Model
             </th>
             {categories.map((cat) => (
               <th
                 key={cat}
-                className="px-2 py-2.5 text-center font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 w-20"
+                className="px-2 py-2.5 text-center font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-20"
               >
                 {cat.length > 8 ? cat.slice(0, 7) + '\u2026' : cat}
               </th>
             ))}
-            <th className="px-2 py-2.5 text-center font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 w-16">
+            <th className="px-2 py-2.5 text-center font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-16">
               Avg
             </th>
           </tr>
@@ -74,7 +74,7 @@ export function ScoreMatrix({ entries }: ScoreMatrixProps) {
                           {Math.round(score * 100)}%
                         </span>
                       ) : (
-                        <span className="text-slate-300 dark:text-slate-600">—</span>
+                        <span className="text-slate-500 dark:text-slate-400">—</span>
                       )}
                     </td>
                   )

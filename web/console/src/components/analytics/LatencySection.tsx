@@ -206,7 +206,7 @@ export function LatencySection({
             {/* X-axis labels */}
             <div className="flex justify-between mt-1 px-1">
               {timeSeries.filter((_, i) => i % 2 === 0 || i === timeSeries.length - 1).map((p) => (
-                <span key={p.timestamp} className="text-[10px] font-mono text-slate-400">
+                <span key={p.timestamp} className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                   {formatHour(p.timestamp)}
                 </span>
               ))}
@@ -251,13 +251,13 @@ export function LatencySection({
                     <td className="py-2.5 pr-4 text-xs font-mono font-medium text-slate-800 dark:text-slate-200 truncate max-w-[200px]">
                       {row.modelName}
                     </td>
-                    <td className="py-2.5 px-4 text-xs font-mono text-right text-emerald-600 dark:text-emerald-400">
+                    <td className="py-2.5 px-4 text-xs font-mono text-right text-emerald-700 dark:text-emerald-400">
                       {row.p50Ms}ms
                     </td>
-                    <td className="py-2.5 px-4 text-xs font-mono text-right text-amber-600 dark:text-amber-400">
+                    <td className="py-2.5 px-4 text-xs font-mono text-right text-amber-700 dark:text-amber-400">
                       {row.p95Ms}ms
                     </td>
-                    <td className="py-2.5 pl-4 text-xs font-mono text-right text-red-600 dark:text-red-400">
+                    <td className="py-2.5 pl-4 text-xs font-mono text-right text-red-700 dark:text-red-400">
                       {row.p99Ms}ms
                     </td>
                   </tr>

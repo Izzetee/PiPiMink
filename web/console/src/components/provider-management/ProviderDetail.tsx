@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { Provider, ModelConfig } from '@/types/provider-management'
 import { ModelConfigTable } from './ModelConfigTable'
 import {
@@ -62,11 +62,11 @@ function Field({
   return (
     <div className="flex items-start gap-3 py-2.5">
       <Icon
-        className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0"
+        className="w-4 h-4 text-slate-500 dark:text-slate-400 mt-0.5 shrink-0"
         strokeWidth={1.75}
       />
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
+        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
           {label}
         </p>
         {masked && !isEmpty ? (
@@ -81,7 +81,7 @@ function Field({
             >
               {revealed ? display : '••••••••••••'}
             </span>
-            <span className="text-[10px] text-indigo-500 dark:text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">
+            <span className="text-[10px] text-indigo-600 dark:text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity">
               {revealed ? 'hide' : 'show'}
             </span>
           </button>
@@ -91,7 +91,7 @@ function Field({
               mono ? 'font-mono' : ''
             } ${
               isEmpty
-                ? 'text-slate-400 dark:text-slate-500 italic'
+                ? 'text-slate-500 dark:text-slate-400 italic'
                 : 'text-slate-800 dark:text-slate-200'
             }`}
           >
@@ -117,6 +117,7 @@ export function ProviderDetail({
   onDeleteModelConfig,
 }: ProviderDetailProps) {
   const [testing, setTesting] = useState(false)
+  const modelConfigsLabelId = useId()
 
   const handleTest = () => {
     setTesting(true)
@@ -157,11 +158,14 @@ export function ProviderDetail({
         <div className="flex items-center gap-2 shrink-0">
           {/* Enable/disable toggle */}
           <button
+            role="switch"
+            aria-checked={provider.enabled}
+            aria-label="Enable provider"
             onClick={() => onToggle(!provider.enabled)}
             className={`relative w-9 h-5 rounded-full transition-colors ${
               provider.enabled
                 ? 'bg-indigo-500 dark:bg-indigo-400'
-                : 'bg-slate-200 dark:bg-slate-600'
+                : 'bg-slate-500 dark:bg-slate-500'
             }`}
             title={provider.enabled ? 'Disable provider' : 'Enable provider'}
           >
@@ -176,21 +180,21 @@ export function ProviderDetail({
 
           <button
             onClick={onEdit}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
             title="Edit provider"
           >
             <Pencil className="w-4 h-4" strokeWidth={1.75} />
           </button>
           <button
             onClick={onDuplicate}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
             title="Duplicate provider"
           >
             <Copy className="w-4 h-4" strokeWidth={1.75} />
           </button>
           <button
             onClick={onDelete}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:text-slate-500 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-colors"
             title="Delete provider"
           >
             <Trash2 className="w-4 h-4" strokeWidth={1.75} />
@@ -205,21 +209,21 @@ export function ProviderDetail({
             {provider.lastTestResult === 'success' ? (
               <div className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
                 <CheckCircle2
-                  className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+                  className="w-4 h-4 text-emerald-700 dark:text-emerald-400"
                   strokeWidth={2}
                 />
               </div>
             ) : provider.lastTestResult === 'error' ? (
               <div className="w-8 h-8 rounded-full bg-red-50 dark:bg-red-900/30 flex items-center justify-center">
                 <XCircle
-                  className="w-4 h-4 text-red-500 dark:text-red-400"
+                  className="w-4 h-4 text-red-700 dark:text-red-400"
                   strokeWidth={2}
                 />
               </div>
             ) : (
               <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
                 <Zap
-                  className="w-4 h-4 text-slate-400 dark:text-slate-500"
+                  className="w-4 h-4 text-slate-600 dark:text-slate-300"
                   strokeWidth={2}
                 />
               </div>
@@ -233,16 +237,16 @@ export function ProviderDetail({
                     : 'Not tested'}
               </p>
               {provider.lastTestedAt ? (
-                <p className="text-xs text-slate-400 dark:text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Last tested {formatDate(provider.lastTestedAt)}
                   {provider.lastTestLatencyMs !== null && (
-                    <span className="ml-1.5 font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <span className="ml-1.5 font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                       {provider.lastTestLatencyMs}ms
                     </span>
                   )}
                 </p>
               ) : (
-                <p className="text-xs text-slate-400 dark:text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   No tests run yet
                 </p>
               )}
@@ -252,7 +256,7 @@ export function ProviderDetail({
           <button
             onClick={handleTest}
             disabled={testing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
           >
             {testing ? (
               <>
@@ -272,7 +276,7 @@ export function ProviderDetail({
       {/* Configuration fields */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700/50">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Configuration
           </h3>
         </div>
@@ -297,11 +301,11 @@ export function ProviderDetail({
           {provider.models.length > 0 && (
             <div className="flex items-start gap-3 py-2.5">
               <Hash
-                className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0"
+                className="w-4 h-4 text-slate-500 dark:text-slate-400 mt-0.5 shrink-0"
                 strokeWidth={1.75}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                   Pinned Models
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -324,19 +328,22 @@ export function ProviderDetail({
       <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
         <div className="px-4 py-3 flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+            <p id={modelConfigsLabelId} className="text-sm font-medium text-slate-800 dark:text-slate-200">
               Model Configurations
             </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Enable for providers where each model has its own endpoint, API key, or type override
             </p>
           </div>
           <button
+            role="switch"
+            aria-checked={provider.hasModelConfigs}
+            aria-labelledby={modelConfigsLabelId}
             onClick={() => onToggleModelConfigs(!provider.hasModelConfigs)}
             className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${
               provider.hasModelConfigs
                 ? 'bg-indigo-500 dark:bg-indigo-400'
-                : 'bg-slate-200 dark:bg-slate-600'
+                : 'bg-slate-500 dark:bg-slate-500'
             }`}
           >
             <span
