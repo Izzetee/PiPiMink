@@ -113,7 +113,7 @@ func TestReadOnly_EveryConfigRouteRejected(t *testing.T) {
 		if merr != nil {
 			return nil
 		}
-		if !(strings.HasPrefix(path, "/admin/settings") || strings.HasPrefix(path, "/admin/api-keys") || strings.HasPrefix(path, "/providers")) {
+		if !strings.HasPrefix(path, "/admin/settings") && !strings.HasPrefix(path, "/admin/api-keys") && !strings.HasPrefix(path, "/providers") {
 			return nil
 		}
 		for _, m := range methods {
