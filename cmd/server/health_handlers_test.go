@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 
 	"github.com/stretchr/testify/mock"
 )
