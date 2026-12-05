@@ -24,7 +24,7 @@ is a later, separately planned autonomous build project.
 - **Pull model**: the gateway side fetches the export; PiPiMink pushes nothing and holds no gateway credentials. No
   conditional requests in v1 (the document is small; see design D3).
 - **Auth**: the export always requires a caller with at least user level (a `ppm_` bearer token of a dedicated service
-  user, or the admin key), independent of `REQUIRE_AUTH_FOR_CHAT` (design D2, decided-provisional).
+  user, or the admin key), independent of `REQUIRE_AUTH_FOR_CHAT` (design D2, decided 2026-12-05).
 - **Freshness**: `BENCHMARK_EXPORT_MAX_AGE` (default `168h`) marks category results older than the window as
   `stale: true`; consumers must ignore stale scores and fall back to their static default route.
 - **Consumption, described generically** in `SETUP.md`: a small sync job in the operator's own deployment pulls the

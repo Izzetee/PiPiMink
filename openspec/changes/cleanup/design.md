@@ -16,16 +16,14 @@ deprecated and has no caller. `scripts/cleanup.sh` calls `golint` (archived upst
 
 ## Decisions
 
-- **D1 Module path `github.com/Izzetee/pipimink`** (owner decision Q1; decided-provisional: the recommended default,
-  the owner confirms at the plan gate). Lower-case path: Go module paths are
+- **D1 Module path `github.com/Izzetee/pipimink`** (owner decision Q1; decided 2026-12-05). Lower-case path: Go module paths are
   case-sensitive and the module proxy escapes capitals (`!i!pi!mink`), lower case avoids that while GitHub resolves the
   repository case-insensitively. Benefits: `go install github.com/Izzetee/pipimink@<tag>` works, pkg.go.dev and
   `govulncheck` report the real module, `goimports -local` and `golangci-lint` work with the default prefix rules.
   Alternative kept as option: stay on `PiPiMink` (no churn, but the module stays un-importable and tools treat it as a
   non-domain path). Done with `go mod edit -module github.com/Izzetee/pipimink` and a mechanical replace of `"PiPiMink/`
   by `"github.com/Izzetee/pipimink/`, then `gofmt -l .` and `goimports` ordering.
-- **D2 Legacy `docker-compose.yml`: remove** (owner decision Q2; decided-provisional: the recommended default, the owner
-  confirms at the plan gate). It duplicates `docker-compose-db.yml` plus
+- **D2 Legacy `docker-compose.yml`: remove** (owner decision Q2; decided 2026-12-05). It duplicates `docker-compose-db.yml` plus
   `docker-compose-app.yml`, its header says it was split, and no doc or script uses it. Removing it halves the Compose
   files that `container-hardening` must edit. Alternative: keep it and edit three files later.
 - **D3 Keep `gorilla/mux` and `lib/pq`** (decided). `gorilla/mux` v1.8.1 is maintained again and every route and

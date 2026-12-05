@@ -10,7 +10,7 @@ changes split from the former `k8s-readiness` plan.
 ## What Changes
 
 - **Versioned migrations**: the schema moves to numbered migrations embedded in the binary (design D1: goose,
-  decided-provisional). Migration 1 is a baseline equal to today's schema that runs in one transaction, so existing
+  decided 2026-12-05). Migration 1 is a baseline equal to today's schema that runs in one transaction, so existing
   databases upgrade in place and a failure leaves neither schema changes nor a version row. Migrations run under a
   PostgreSQL advisory lock.
 - **Errors surface**: the baseline body returns every error of a column probe, `ALTER TABLE` or the reasoning backfill

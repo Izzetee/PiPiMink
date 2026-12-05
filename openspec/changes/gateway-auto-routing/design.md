@@ -24,8 +24,7 @@ least exposure; strings safe to hand to a configuration renderer.
   contract with its own version. Path `/benchmarks/export` (not under `/v1/`, which belongs to the OpenAI-compatible
   API). A breaking change creates `schema_version` `"2"` served with `?version=2`, while v1 stays for at least one
   release.
-- **D2 Authentication always required** (owner decision Q10; decided-provisional: the recommended default, the owner
-  confirms at the plan gate). The export is for machines and reveals the model inventory; a dedicated service user with
+- **D2 Authentication always required** (owner decision Q10; decided 2026-12-05). The export is for machines and reveals the model inventory; a dedicated service user with
   a `ppm_` token (revocable, audited) is the intended caller. `requiredLevel` gets an exact-path rule
   `path == "/benchmarks/export"` → `AuthUser` placed before the `/benchmarks/` prefix rule, otherwise the prefix rule
   would make it public. The leaderboard keeps following `REQUIRE_AUTH_FOR_CHAT` and shows a similar model inventory

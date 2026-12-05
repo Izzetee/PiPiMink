@@ -12,7 +12,7 @@ change `penpot-enable`.
 
 ## What Changes
 
-- New directory `product/` in the Design OS layout (design D1, decided-provisional):
+- New directory `product/` in the Design OS layout (design D1, decided 2026-12-05):
   - `product-overview.md` (what PiPiMink is, who uses the console, the problems it solves, the main flows);
   - `product-roadmap.md` (one entry per section, current state; no dates);
   - `data-model/data-model.md` (console-facing entities: model, provider, model config, benchmark task, benchmark

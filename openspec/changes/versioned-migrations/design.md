@@ -17,8 +17,7 @@ done; zero change for today's Compose users.
 
 ## Decisions
 
-- **D1 Migration tool: goose** (owner decision Q8; decided-provisional: the recommended default, the owner confirms at
-  the plan gate). `github.com/pressly/goose/v3` with its `Provider` API, migrations embedded via `embed.FS`,
+- **D1 Migration tool: goose** (owner decision Q8; decided 2026-12-05). `github.com/pressly/goose/v3` with its `Provider` API, migrations embedded via `embed.FS`,
   `lock.NewPostgresSessionLocker()` (advisory lock) for concurrent replicas, works on `database/sql` with `lib/pq` today
   and `pgx` later, and supports Go migrations with a transaction, which the baseline needs (D2). Alternative:
   `golang-migrate/migrate/v4` (also advisory-locked, SQL-only up/down pairs, a dirty-state flag that needs manual repair

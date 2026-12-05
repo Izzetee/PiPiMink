@@ -19,8 +19,7 @@ change for an operator who runs the documented Compose stack beyond the optional
 
 ## Decisions
 
-- **D1 Runtime base: distroless static `nonroot`** (owner decision Q3; decided-provisional: the recommended default, the
-  owner confirms at the plan gate). `gcr.io/distroless/static-debian<N>:nonroot`
+- **D1 Runtime base: distroless static `nonroot`** (owner decision Q3; decided 2026-12-05). `gcr.io/distroless/static-debian<N>:nonroot`
   (current Debian release at implementation time) carries CA certificates, tzdata and `/etc/passwd` with UID 65532, no
   shell and no package manager: fewer scanner findings and a smaller attack surface; the binary is static
   (`CGO_ENABLED=0`). Alternative: `alpine:<version>@digest` with `adduser -u 65532` (keeps a shell for

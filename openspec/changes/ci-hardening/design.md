@@ -41,8 +41,7 @@ fork PRs cannot reach write tokens or secrets.
   (`trivy config`), `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`. Running the image avoids a third-party
   action with a mutable tag; Renovate maintains the digest through a custom manager (`renovate` change, D7 there). QEMU is still set up for the arm64 `RUN` steps of the final
   stage (none in a distroless stage, so the cost is small).
-- **D6 Remove `.github/copilot-instructions.md`** (owner decision Q7; decided-provisional: the recommended default, the
-  owner confirms at the plan gate). It is a second, older copy of
+- **D6 Remove `.github/copilot-instructions.md`** (owner decision Q7; decided 2026-12-05). It is a second, older copy of
   `AGENTS.md` (which Copilot reads as well) and already disagrees with it. Alternatives: keep; replace with a one-line
   pointer to `AGENTS.md`.
 - **D7 gitleaks container image** (decided). Run the official gitleaks image pinned by digest (the same pattern as Trivy

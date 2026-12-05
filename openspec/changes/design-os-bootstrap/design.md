@@ -20,8 +20,7 @@ Design OS app and the team can cite them; a drift test.
 
 ## Decisions
 
-- **D1 Location `product/` at the repository root** (owner decision Q9; decided-provisional: the recommended default,
-  the owner confirms at the plan gate). Design OS keeps its product files in
+- **D1 Location `product/` at the repository root** (owner decision Q9; decided 2026-12-05). Design OS keeps its product files in
   `product/` (overview, roadmap, `data-model/`, `design-system/`, `shell/`, `sections/<id>/`), so copying the folder into a
   Design OS workspace and back needs no mapping. Alternative: `design/product/` or `docs/design-os/` (groups design
   material, but breaks the one-to-one copy). The export folder `product-plan/` stays ignored.

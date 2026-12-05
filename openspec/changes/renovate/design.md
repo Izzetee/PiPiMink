@@ -17,13 +17,11 @@ maintained.
 
 ## Decisions
 
-- **D1 Runner: the hosted Renovate GitHub App** (owner decision Q4; decided-provisional: the recommended default, the
-  owner confirms at the plan gate). No token or Actions secret in this repository, no workflow to maintain.
+- **D1 Runner: the hosted Renovate GitHub App** (owner decision Q4; decided 2026-12-05). No token or Actions secret in this repository, no workflow to maintain.
   Alternatives: a self-hosted Renovate workflow (needs a fine-grained token stored as an Actions secret, i.e. a new
   secret and more attack surface); stay on Dependabot and add npm, Docker and SHA pinning there (no Dependency Dashboard
   approvals and weaker grouping).
-- **D2 Automerge class A: yes** (owner decision Q5; decided-provisional: the recommended default, the owner confirms at
-  the plan gate). `automerge: true` with `platformAutomerge: true` uses GitHub's native auto-merge, so the merge happens only when branch protection is satisfied; if branch protection
+- **D2 Automerge class A: yes** (owner decision Q5; decided 2026-12-05). `automerge: true` with `platformAutomerge: true` uses GitHub's native auto-merge, so the merge happens only when branch protection is satisfied; if branch protection
   requires an approving review, the owner's approval is the trigger. The owner approves this policy by merging this
   guardrail PR. Alternative: no automerge, everything through batch mode.
 - **D3 Config at `.github/renovate.json`** (decided). Keeping it under `.github/` makes every change to the merge policy a
@@ -55,8 +53,7 @@ maintained.
      `minimumReleaseAge: null` (a fix must not wait), `automerge: false`.
   Labels are replaced, not added, per rule (`labels` overrides), so each PR has exactly one class label plus
   `dependencies`.
-- **D5 Dependabot security update PRs off, alerts on** (owner decision Q6; decided-provisional: the recommended default,
-  the owner confirms at the plan gate). Renovate opens the fix PRs; the Dependabot alerts stay as a second signal in the Security tab. Keeping both doubles the PRs.
+- **D5 Dependabot security update PRs off, alerts on** (owner decision Q6; decided 2026-12-05). Renovate opens the fix PRs; the Dependabot alerts stay as a second signal in the Security tab. Keeping both doubles the PRs.
 - **D6 Batch mode text** (decided). The skill keeps its classes; only the tool name and the rebase instruction change
   (Renovate's "rebase/retry" checkbox in the PR body instead of `@dependabot rebase`).
 - **D7 Custom managers for workflow tool pins** (decided). The default managers do not see pins inside `run:` steps or

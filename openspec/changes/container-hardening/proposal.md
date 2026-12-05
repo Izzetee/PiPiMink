@@ -17,7 +17,7 @@ is older than the `go 1.26.0` line of `go.mod`; there is no `.dockerignore` and 
   from the environment and mounted files at run time (as the Compose files already do).
 - New `.dockerignore`: `.git`, `.env*`, `providers*.json*` (also `.tmp` and backup copies), `.plans/`, `.pi/`, `openspec/`, `node_modules/`,
   `web/console/dist/`, `pgdata/`, `*.local.*` and other non-build files.
-- Runtime stage: distroless static `nonroot` image (design D1, decided-provisional) running as UID/GID `65532`; only the
+- Runtime stage: distroless static `nonroot` image (design D1, decided 2026-12-05) running as UID/GID `65532`; only the
   binary is copied (the console and Swagger are embedded); `/app` is owned by the runtime user so the existing
   write-back to bind-mounted files keeps working. The unused `assets/` copy is dropped (README images only).
 - Configuration write-back works when the container runs under another UID (`/app` then not writable): `.env` and the
