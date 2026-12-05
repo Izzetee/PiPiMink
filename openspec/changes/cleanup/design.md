@@ -1,0 +1,85 @@
+# Design: cleanup
+
+## Context
+
+See proposal.md. Facts from the code: `go.mod` declares `module PiPiMink` and `go 1.26.0`; imports use `PiPiMink/...`
+in `main.go`, `cmd/server/`, `internal/`, `tests/` and `web/embed.go` users. CI already runs `go mod tidy` plus
+`git diff --exit-code`, so the blocks are tidy in content but split by hand-written comments. `update_models.sh` uses
+`${ADMIN_API_KEY:-<placeholder>}` and passes the key with `-H` on the command line. `config.LoadConfig()` is marked
+deprecated and has no caller. `scripts/cleanup.sh` calls `golint` (archived upstream) and repeats checks CI runs.
+
+## Goals / Non-Goals
+
+**Goals:** one mechanical, reviewable diff that later changes can rebase onto; no behaviour change of the service.
+
+**Non-Goals:** dependency swaps, Dockerfile or CI edits, guardrail paths.
+
+## Decisions
+
+- **D1 Module path `github.com/Izzetee/pipimink`** (owner decision, recommended). Lower-case path: Go module paths are
+  case-sensitive and the module proxy escapes capitals (`!i!pi!mink`), lower case avoids that while GitHub resolves the
+  repository case-insensitively. Benefits: `go install github.com/Izzetee/pipimink@<tag>` works, pkg.go.dev and
+  `govulncheck` report the real module, `goimports -local` and `golangci-lint` work with the default prefix rules.
+  Alternative kept as option: stay on `PiPiMink` (no churn, but the module stays un-importable and tools treat it as a
+  non-domain path). Done with `go mod edit -module github.com/Izzetee/pipimink` and a mechanical replace of `"PiPiMink/`
+  by `"github.com/Izzetee/pipimink/`, then `gofmt -l .` and `goimports` ordering.
+- **D2 Legacy `docker-compose.yml`** (owner decision, recommended: remove). It duplicates `docker-compose-db.yml` plus
+  `docker-compose-app.yml`, its header says it was split, and no doc or script uses it. Removing it halves the Compose
+  files that `container-hardening` must edit. Alternative: keep it and edit three files later.
+- **D3 Keep `gorilla/mux` and `lib/pq`** (decided). `gorilla/mux` v1.8.1 is maintained again and every route and
+  `mux.Vars` call depends on it; the standard router since Go 1.22 can replace it, but that is a wide diff with no user
+  value now. `lib/pq` is used only as a `database/sql` driver (no `pq.` symbol in the code), so a later move to
+  `github.com/jackc/pgx/v5/stdlib` is a small driver swap; it goes to the backlog together with the migration tool
+  choice in `k8s-readiness`, which must work with either driver.
+- **D4 Credential via standard input** (decided). `printf 'X-API-Key: %s\n' "$ADMIN_API_KEY" | curl -H @- ...` keeps the
+  key out of `ps` output and shell traces; `curl` has supported `-H @file` since 7.55.
+- **D5 `go.mod` layout** (decided). Delete the comment lines and hand-made blocks, let `go mod tidy` write one direct and
+  one indirect block.
+
+## Risks / Trade-offs
+
+- [Open branches and forks break on the rename] → this change goes first in the roadmap; the PR text gives the two-line
+  migration (`go mod edit -module ...` and the replace).
+- [Swagger output changes because of the import path] → regenerate with `./scripts/generate-swagger.sh`; the diff in
+  `docs/` is expected to be empty, any difference is reviewed.
+- [Someone relies on `docker compose up` with the root file] → named in the PR text and `CHANGELOG.md`; `start-stack.sh`
+  is the documented path.
+
+## Migration Plan
+
+Merge, then rebase other branches. Rollback: revert the PR (no data, schema or image impact).
+
+## PR text
+
+Title: `chore: canonical module path, tidy go.mod, fail-closed admin script`
+
+Body:
+
+```markdown
+## Description
+
+Phase-2 cleanup (OpenSpec change `cleanup`): the Go module path becomes `github.com/Izzetee/pipimink`, `go.mod` is
+tidied into one direct and one indirect block, `scripts/update_models.sh` fails closed without `ADMIN_API_KEY` and passes
+credentials to curl on stdin, stale files are removed (`scripts/cleanup.sh`, `config.LoadConfig()`, the legacy combined
+`docker-compose.yml` if approved) and the docs name the Go version from `go.mod`.
+
+Migration for forks and open branches: `go mod edit -module github.com/Izzetee/pipimink` and replace `"PiPiMink/` with
+`"github.com/Izzetee/pipimink/` in Go imports.
+
+## Type of Change
+
+- [x] Refactor (no behaviour change)
+- [x] CI / tooling
+
+## Impact
+
+- Database schema: none
+- HTTP API: none (Swagger regenerated, unchanged)
+- Environment variable names: none (`update_models.sh` now requires `ADMIN_API_KEY`)
+- `providers.json` fields: none
+- Docker image: none
+
+## How Was This Tested?
+
+go test -short ./..., go vet ./..., gofmt -l ., go mod tidy (no diff), script tests with a stub curl.
+```
