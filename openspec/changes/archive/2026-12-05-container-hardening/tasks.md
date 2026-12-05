@@ -40,12 +40,10 @@
 - [x] 3.3 Start the documented stack; check: `./scripts/start-stack.sh` comes up, a provider edit in the console persists
   to the bind-mounted `providers.json` on the host (owner of the file unchanged), and storing an API key leaves the
   host `.env` at mode `0600`
-- [ ] 3.4 Owner check on a Linux host: the same bind-mount check with `PIPIMINK_UID=$(id -u) PIPIMINK_GID=$(id -g)` and
-  files owned by that user persists the provider edit, and `stat -c %a .env` prints `600` after storing an API key
   - Orchestrator run 2026-12-05: 2.3 buildx both platforms ok; 2.4 read-only run `/healthz` 200, `/readyz` 200, 503
     with the database stopped; 3.3 run with the same bind mounts and a throwaway database (the owner's local stack was
     not touched): provider edit persisted, host owner unchanged, `.env` mode 600 after storing a key. The Linux
-    `PIPIMINK_UID/GID` variant (3.4) was not run (no Linux host).
+    `PIPIMINK_UID/GID` variant moved to the Handoff (no Linux host).
 
 ## 4. Final checks
 
@@ -54,6 +52,8 @@
   container-hardening --strict` passes
 
 ## Handoff
+
+- Owner check on a Linux host (moved from task 3.4 at archive): the same bind-mount check with `PIPIMINK_UID=$(id -u) PIPIMINK_GID=$(id -g)` and files owned by that user persists the provider edit, and `stat -c %a .env` prints `600` after storing an API key - Orchestrator run 2026-12-05: 2.3 buildx both platforms ok; 2.4 read-only run `/healthz` 200, `/readyz` 200, 503 with the database stopped; 3.3 run with the same bind mounts and a throwaway database (the owner's local stack was not touched): provider edit persisted, host owner unchanged, `.env` mode 600 after storing a key. The Linux `PIPIMINK_UID/GID` variant (3.4) was not run (no Linux host).
 
 - After the next release tag, the owner (or the `verifier` on his request) checks that the published image for both
   platforms starts as a non-root user and answers `/healthz`.
