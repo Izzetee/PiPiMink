@@ -4,14 +4,14 @@ Use these settings on your default branch (`main` or `master`) to align with thi
 
 ## Required status checks
 
-Require all of the following checks to pass before merging:
+Require this one check to pass before merging:
 
-- `Quality And Tests`
-- `Markdown Lint`
-- `Secret Scan`
-- `Go Lint`
-- `Go Vulnerability Check`
-- `CodeQL Analysis`
+- `ci-ok`
+
+`ci-ok` is the aggregate job of `.github/workflows/ci.yml`. It succeeds only when every other job of the workflow
+succeeded: `Quality And Tests`, `Frontend`, `Markdown Lint`, `Go Lint`, `Go Vulnerability Check`, `Secret Scan`,
+`CodeQL Analysis`, `Workflow Lint` and `Image Build And Scan`. Do not list the single jobs: a new job is covered by
+`ci-ok` without a settings change.
 
 ## Pull request protections
 
@@ -46,12 +46,7 @@ Enable under Settings > Code security and analysis:
 - **Secret scanning** — detects leaked credentials in commits
 - **Push protection** — blocks pushes containing secrets before they enter the repo
 
-## Why these map correctly
+## Why this maps correctly
 
-These check names correspond exactly to the configured GitHub Actions jobs in:
-
-- `.github/workflows/ci.yml` — `Quality And Tests`, `Markdown Lint`
-- `.github/workflows/security.yml` — `Secret Scan`
-- `.github/workflows/lint.yml` — `Go Lint`
-- `.github/workflows/govulncheck.yml` — `Go Vulnerability Check`
-- `.github/workflows/codeql.yml` — `CodeQL Analysis`
+The check name corresponds to the job `ci-ok` in `.github/workflows/ci.yml`, the only workflow that runs on pull
+requests. `.github/workflows/release.yml` runs on version tags only.

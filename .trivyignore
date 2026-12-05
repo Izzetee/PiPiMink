@@ -1,0 +1,3 @@
+# Accepted Trivy findings. Every entry needs a comment line above it with the reason and an expiry date, e.g.
+#   # no fix upstream, not reachable from the service; revisit by 2027-01-31
+#   CVE-YYYY-NNNNN

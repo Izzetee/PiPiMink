@@ -229,7 +229,7 @@ npm run test:watch    # vitest in watch mode
 
 - Frontend tests use Vitest + React Testing Library with jsdom environment.
 - Test files are co-located with source: `src/**/*.test.ts(x)`.
-- CI runs both `tsc --noEmit` and `vitest run` in the `frontend` job (`.github/workflows/ci.yml`).
+- CI runs `npm run lint` (ESLint, zero warnings), `tsc --noEmit` and `vitest run` in the `frontend` job (`.github/workflows/ci.yml`).
 
 ## Helper scripts
 
@@ -239,8 +239,7 @@ npm run test:watch    # vitest in watch mode
 | `scripts/update_models.sh` | Calls `POST /models/update` to refresh the model registry |
 | `scripts/generate-swagger.sh` | Regenerates `docs/` after API changes |
 | `scripts/test_chat_request.sh` | Quick end-to-end smoke test |
-| `scripts/cleanup.sh` | Local maintenance helper |
-| `scripts/release-check.sh` | Pre-release validation (formatting, tests, secret scan) |
+| `scripts/release-check.sh` | Local helper, not tracked in the repository (git-ignored): pre-release validation |
 
 ## Conventions
 
@@ -258,7 +257,7 @@ npm run test:watch    # vitest in watch mode
 ## Pitfalls
 
 - `scripts/start-stack.sh` boot order matters: the DB network must exist before the app container starts. Starting Compose fragments out of order will fail.
-- `scripts/update_models.sh` contains a hardcoded `X-API-Key` value — it must match `ADMIN_API_KEY` in your `.env` when testing locally.
+- `scripts/update_models.sh` needs `ADMIN_API_KEY` exported in your shell (the same value the server runs with); it has no fallback key and does not read `.env`.
 - Provider base URLs and timeouts come from `providers.json`, not env vars — check that file first when debugging connectivity.
 - Ollama-compatible endpoints intentionally advertise a single model named `PiPiMink v1` to clients, regardless of what models are loaded.
 - OAuth login requires Authentik to be running and configured. OIDC discovery retries up to 6 times (30s total) in the background at startup, so Authentik can take up to 30 seconds to become ready after PiPiMink starts. Use `--with-authentik` flag for `start-stack.sh`.
@@ -281,7 +280,7 @@ Apache License 2.0. See `LICENSE` for the full text, `NOTICE` for attribution, a
 | `openspec/` | OpenSpec: `project.md`, `config.yaml`, `changes/<slug>/`, `specs/` |
 | `.pi/agents/`, `.pi/skills/`, `.pi/prompts/` | The agent team and its procedures (`docs/agents.md`). Its MCP servers (`wiki`, `penpot`) come only from the maintainer's user-level Pi config, never from this repository |
 | `.plans/<slug>/` | Private working files of a run (ledger, design work); git-ignored, never committed |
-| `.github/workflows/` | CI on pull requests and `main`: `ci.yml` (`Quality And Tests`, `Frontend`, `Markdown Lint`), `lint.yml` (`Go Lint`), `security.yml` (`Secret Scan`), `govulncheck.yml` (`Go Vulnerability Check`), `codeql.yml` (`CodeQL Analysis`). `release.yml` runs on a `v*.*.*` tag: it builds and pushes `ghcr.io/izzetee/pipimink` (`linux/amd64`, `linux/arm64`) and creates the GitHub Release from `CHANGELOG.md` |
+| `.github/workflows/` | `ci.yml` runs on pull requests, pushes to `main` and weekly; its jobs are `Quality And Tests`, `Frontend` (with ESLint), `Markdown Lint`, `Go Lint`, `Go Vulnerability Check`, `Secret Scan`, `CodeQL Analysis`, `Workflow Lint` and `Image Build And Scan`, and the aggregate job `ci-ok`, the only required check of `main` (`.github/BRANCH_PROTECTION.md`). `release.yml` runs only on a `v*.*.*` tag ref: it builds and pushes `ghcr.io/izzetee/pipimink` (`linux/amd64`, `linux/arm64`) with SBOM and provenance, signs it with cosign (keyless) and creates the GitHub Release from `CHANGELOG.md` |
 | `.env.example`, `providers.example.json` | Names and placeholders only, never values |
 
 **A merge here never releases or deploys.** A release is a `v*.*.*` tag that only the owner pushes; running a PiPiMink
@@ -442,7 +441,7 @@ Run what the change touches and report each as ok, fail or n/a:
   `gofmt -l .` (prints nothing), `go vet ./...`, `go test -short ./...` (`go test ./...` with a live PostgreSQL), and
   `go mod tidy` leaves `go.mod` and `go.sum` unchanged
 - `golangci-lint run` when installed
-- `cd web/console && npx tsc --noEmit && npm test`
+- `cd web/console && npm run lint && npx tsc --noEmit && npm test`
 - `./scripts/generate-swagger.sh` after an API change, and the regenerated `docs/` committed
 - `npx markdownlint-cli2 "**/*.md" "#node_modules"` when Markdown changed
 - `gitleaks git --no-banner --redact` (or `gitleaks detect --no-banner --redact`) when gitleaks is installed
