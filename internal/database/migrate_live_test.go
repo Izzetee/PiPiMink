@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	_ "embed"
 	"fmt"
 	"net/url"
 	"os"
@@ -13,6 +14,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
+
+// previousReleaseSchema is pg_dump --schema-only of a database the previous release's start-up
+// code (the old InitSchema) initialised, frozen so the test does not depend on current code.
+//
+//go:embed testdata/previous_release_schema.sql
+var previousReleaseSchema string
 
 // newLiveDB creates a throwaway database on the server named by DATABASE_URL and drops it
 // afterwards. Skipped with -short or without DATABASE_URL.
@@ -26,7 +33,9 @@ func newLiveDB(t *testing.T) *DB {
 		t.Skip("DATABASE_URL not set")
 	}
 	u, err := url.Parse(raw)
-	require.NoError(t, err)
+	if err != nil {
+		t.Fatal("DATABASE_URL does not parse as a URL") // the parse error would echo the URL
+	}
 	admin, err := sql.Open("postgres", raw)
 	require.NoError(t, err)
 	name := "pipimink_mig_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12]
@@ -43,8 +52,8 @@ func newLiveDB(t *testing.T) *DB {
 	return &DB{DB: sdb}
 }
 
-// schemaDump lists columns, indexes and constraints (ordered by name, not position) apart from
-// the version table.
+// schemaDump is the normalized schema form: columns, indexes and constraints ordered by name, not
+// position, apart from the version table.
 func schemaDump(t *testing.T, db *DB) []string {
 	t.Helper()
 	var out []string
@@ -108,14 +117,16 @@ func TestLiveMigrate_DatabaseAhead(t *testing.T) {
 func TestLiveMigrate_UpgradeFromPreviousRelease(t *testing.T) {
 	ctx := context.Background()
 	old := newLiveDB(t)
-	// The previous release ran initSchema at start. Build that schema, then strip the columns
-	// that older releases added later, so the oldest upgrade path is exercised too.
-	require.NoError(t, initSchema(old.DB))
+	// The frozen dump sets an empty search_path on its session; reset it before the connection
+	// goes back to the pool.
+	conn, err := old.Conn(ctx)
+	require.NoError(t, err)
+	_, err = conn.ExecContext(ctx, previousReleaseSchema)
+	require.NoError(t, err)
+	_, err = conn.ExecContext(ctx, `SET search_path TO public`)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
 	for _, stmt := range []string{
-		`ALTER TABLE models DROP COLUMN enabled, DROP COLUMN updated_at, DROP COLUMN has_reasoning`,
-		`ALTER TABLE benchmark_results DROP COLUMN judge_model, DROP COLUMN response`,
-		`ALTER TABLE routing_decisions DROP COLUMN user_id`,
-		`ALTER TABLE benchmark_task_configs DROP COLUMN judge_strictness`,
 		`INSERT INTO models (name, source) VALUES ('o1-mini','openai'), ('gpt-4o','openai')`,
 		`INSERT INTO benchmark_results (model_name, source, category, task_id, score) VALUES ('gpt-4o','openai','coding','t1',0.5)`,
 		`INSERT INTO routing_decisions (prompt_snippet, full_prompt, selected_model) VALUES ('p','p','gpt-4o')`,

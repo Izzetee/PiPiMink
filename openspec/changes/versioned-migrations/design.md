@@ -37,8 +37,8 @@ done; zero change for today's Compose users.
 
 ## Risks / Trade-offs
 
-- [Baseline misses an old schema variant] → the upgrade test starts from a database created by the previous release's
-  code with sample rows; `pg_dump --schema-only` comparison (task 2.3).
+- [Baseline misses an old schema variant] → the upgrade test starts from a frozen `pg_dump --schema-only` fixture of a
+  database created by the previous release's code, with sample rows; normalized catalog comparison (task 2.3).
 - [A start that tolerated an error before now fails] → intended: the error was hidden data damage; the log names the
   statement, and the transaction leaves the database as it was.
 - [Long transaction on a large `models` table during the backfill] → the backfill touches only rows of the `models`

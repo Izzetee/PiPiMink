@@ -18,17 +18,17 @@
   (`docker compose -f docker-compose-db.yml up -d`), `go run . migrate` prints old and new version and exits `0`, a
   second run applies nothing
 - [x] 2.3 Live-database tests in `internal/database` (skipped with `-short`): fresh database, upgrade of a database built
-  by the previous release's start-up code with sample rows (rows kept, `pg_dump --schema-only` equal apart from the
-  version table), two concurrent runners; check: `go test ./internal/database/...` with `DATABASE_URL` to the dev
-  database passes
+  from a frozen `pg_dump --schema-only` fixture of the previous release's database (`testdata/`) with sample rows (rows
+  kept, normalized catalog comparison equal apart from the version table), two concurrent runners; check:
+  `go test ./internal/database/...` with `DATABASE_URL` to the dev database passes
   - Orchestrator run 2026-12-05 against a throwaway PostgreSQL 16: the four live tests pass; `go run . migrate`
     moved 0 to 1, a second run applied nothing; with `DATABASE_MIGRATE_ON_START=false` on an empty database the
     server exits 1 naming `pipimink migrate`
 
 ## 3. Docs and final checks
 
-- [x] 3.1 `.env.example` (`DATABASE_MIGRATE_ON_START` with a comment), `README.md` configuration table, `SETUP.md`
-  (migrate job per release, `DATABASE_MIGRATE_ON_START=false` for replicas), `openspec/project.md` Database row,
+- [x] 3.1 `.env.example` (`DATABASE_MIGRATE_ON_START` with a comment), `README.md` pointer to the SETUP.md
+  section (the README has no configuration table), `SETUP.md` (migrate job per release, `DATABASE_MIGRATE_ON_START=false` for replicas), `openspec/project.md` Database row,
   `CHANGELOG.md` (new table and name called out); check: markdownlint passes and
   `grep -c 'DATABASE_MIGRATE_ON_START' .env.example` prints `1`
 - [x] 3.2 `cd web/console && npm ci && npm run build`, `gofmt -l .` (empty), `go vet ./...`, `go test -short ./...`,

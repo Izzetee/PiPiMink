@@ -194,6 +194,7 @@ Open `http://localhost:8080` — the setup wizard will guide you through configu
 For file-based configuration or advanced setups (Azure AI Foundry, Authentik OAuth, local development), see **[SETUP.md](SETUP.md)**.
 
 On a container platform, `CONFIG_READONLY=true` stops all writes to `.env` and the providers file and `PROVIDERS_FILE` points to a mounted providers file; see [Running on a container platform](SETUP.md#running-on-a-container-platform).
+The schema is migrated automatically at start; to migrate once per release instead, see [SETUP.md](SETUP.md#database-migrations).
 
 ### Container image
 

@@ -7,8 +7,10 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"time"
 
 	"github.com/Izzetee/pipimink/internal/benchmark"
@@ -32,14 +34,23 @@ func (db *DB) Ping(ctx context.Context) error {
 func New(cfg *config.Config) (*DB, error) {
 	db, err := sql.Open("postgres", cfg.DatabaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect to database: %w", err)
+		return nil, fmt.Errorf("failed to connect to database: %w", redactURLError(err))
 	}
 
 	if err := db.Ping(); err != nil {
-		return nil, fmt.Errorf("failed to ping database: %w", err)
+		return nil, fmt.Errorf("failed to ping database: %w", redactURLError(err))
 	}
 
 	return &DB{db}, nil
+}
+
+// redactURLError drops the URL of a *url.Error: it can carry the DATABASE_URL, password included.
+func redactURLError(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return fmt.Errorf("%s: %v", ue.Op, ue.Err)
+	}
+	return err
 }
 
 // execQuerier is the part of *sql.DB and *sql.Tx the schema code uses, so the same code runs on a
