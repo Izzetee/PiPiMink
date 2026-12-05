@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
-	"path/filepath"
+
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 // adminStatusResponse is the JSON shape returned by GET /admin/status.
@@ -27,10 +28,8 @@ func (s *Server) handleAdminStatus(w http.ResponseWriter, r *http.Request) {
 	// Check whether a providers.json file actually exists on disk (as opposed
 	// to the built-in default that loadProviders returns when the file is absent).
 	providersConfigured := false
-	if dir, err := os.Getwd(); err == nil {
-		if _, err := os.Stat(filepath.Join(dir, "providers.json")); err == nil {
-			providersConfigured = true
-		}
+	if _, err := os.Stat(config.ProvidersPath()); err == nil {
+		providersConfigured = true
 	}
 
 	resp := adminStatusResponse{

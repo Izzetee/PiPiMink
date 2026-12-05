@@ -347,6 +347,26 @@ Scoring methods:
 | --- | --- | --- |
 | `ANTHROPIC_MAX_TOKENS` | `12800` | Max output tokens for Anthropic (Messages API) chat, judge, and routing requests. Extended-thinking models count thinking tokens toward this budget, so keep it generous — too low truncates the response before any answer text is produced. |
 
+### Configuration source
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PROVIDERS_FILE` | `providers.json` in the working directory | Path of the providers file. When set explicitly, a missing or invalid file stops the start instead of falling back to the built-in OpenAI default. |
+| `CONFIG_READONLY` | `false` | `true` = never write `.env` or the providers file. Settings, API key vault and provider changes through the API answer `409 Conflict` (`configuration is read-only (CONFIG_READONLY=true)`); reads and database-backed changes (for example enabling a model) keep working. |
+
+Variable names managed through the API (API key vault, `api_key_env` of a provider and of a model config) must match `^[A-Z][A-Z0-9_]*$` and must not be a name PiPiMink reads for its own configuration (settings registry keys, `CONFIG_READONLY`, `PROVIDERS_FILE`, ...), a platform name (`HOME`, `HOSTNAME`, `PATH`) or start with `OAUTH_`, `SESSION_`, `PG` or `KUBERNETES_`; otherwise the API answers `400`. An empty `api_key_env` stays allowed for keyless local providers. Reserved names are changed through `PATCH /admin/settings`. Masked values show a fixed mask, plus the last 4 characters for values of 16 or more characters.
+
+## Running on a container platform
+
+PiPiMink needs no writable configuration on a container platform:
+
+- **Environment and secrets**: pass settings as environment variables and provider keys from the platform's secret mechanism, as variables named by `api_key_env`. No `.env` file is required.
+- **Providers file**: mount `providers.json` read-only and point `PROVIDERS_FILE` to it (for example `/etc/pipimink/providers.json`).
+- **Read-only root file system**: set `CONFIG_READONLY=true` so nothing tries to write `.env` or the providers file; configuration changes then happen in the platform, not in the console.
+- **Probes**: `GET /healthz` (liveness) and `GET /readyz` (readiness, checks the database).
+- **Replicas**: enable `BENCHMARK_SCHEDULE_ENABLED` on one replica only; scheduled runs have no lock between replicas.
+- **Key names**: provider key variables must follow the name rule in "Configuration source" above.
+
 ## Observability
 
 - Prometheus metrics: `GET /metrics`

@@ -42,6 +42,183 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/api-keys/{envVarName}": {
+            "put": {
+                "description": "Creates or updates a vault entry in .env. The name must match ^[A-Z][A-Z0-9_]*$ and must not be a reserved PiPiMink name. Answers 409 when CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Set an API key",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Variable name",
+                        "name": "envVarName",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Key value",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.setApiKeyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.apiKeyResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid or reserved variable name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Removes a vault entry from .env. The name rules of the PUT route apply. Answers 409 when CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Delete an API key",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Variable name",
+                        "name": "envVarName",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Invalid or reserved variable name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/settings": {
+            "patch": {
+                "description": "Writes the changes to .env and the in-memory configuration. Answers 409 when CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Update settings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Settings changes",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.patchSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.getSettingsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Unknown key or invalid body",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/benchmarks/leaderboard": {
             "get": {
                 "description": "Returns all models with benchmark scores, sorted by average score descending. Optional ?category filter.",
@@ -479,6 +656,353 @@ const docTemplate = `{
                 }
             }
         },
+        "/providers": {
+            "post": {
+                "description": "Creates a provider in the providers file. api_key_env (also in model_configs), when set, must be a valid, non-reserved variable name. Answers 409 when the name exists or CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "providers",
+                    "admin"
+                ],
+                "summary": "Add a provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Provider definition",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/server.providerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid body, type or variable name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Provider name exists, or configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/providers/{name}": {
+            "put": {
+                "description": "Updates a provider in the providers file. A non-empty api_key_env must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "providers",
+                    "admin"
+                ],
+                "summary": "Update a provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Provider name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Provider fields",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.providerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid body or variable name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Provider not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Removes a provider from the providers file. Answers 409 when CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "providers",
+                    "admin"
+                ],
+                "summary": "Delete a provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Provider name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid provider name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Provider not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/providers/{name}/enable": {
+            "patch": {
+                "description": "Sets the enabled flag in the providers file. Answers 409 when CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "providers",
+                    "admin"
+                ],
+                "summary": "Enable or disable a provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Provider name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "{\\",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.providerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid body or provider name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Provider not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/providers/{name}/model-configs": {
+            "put": {
+                "description": "Replaces the model configs of a provider. A non-empty api_key_env must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY is set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "providers",
+                    "admin"
+                ],
+                "summary": "Replace model configs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Provider name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "{\\",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid body or variable name",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Provider not found",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/readyz": {
             "get": {
                 "description": "Returns 200 when the database answers a ping within 2 seconds, otherwise 503.",
@@ -589,6 +1113,46 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "config.SettingType": {
+            "type": "string",
+            "enum": [
+                "text",
+                "number",
+                "toggle",
+                "duration",
+                "url",
+                "secret",
+                "provider-select",
+                "model-select"
+            ],
+            "x-enum-varnames": [
+                "SettingTypeText",
+                "SettingTypeNumber",
+                "SettingTypeToggle",
+                "SettingTypeDuration",
+                "SettingTypeURL",
+                "SettingTypeSecret",
+                "SettingTypeProviderSelect",
+                "SettingTypeModelSelect"
+            ]
+        },
+        "config.SettingValidation": {
+            "type": "object",
+            "properties": {
+                "max": {
+                    "type": "number"
+                },
+                "min": {
+                    "type": "number"
+                },
+                "pattern": {
+                    "type": "string"
+                },
+                "step": {
+                    "type": "number"
+                }
+            }
+        },
         "models.ChatRequest": {
             "type": "object",
             "properties": {
@@ -612,6 +1176,246 @@ const docTemplate = `{
                 },
                 "response": {
                     "type": "string"
+                }
+            }
+        },
+        "server.apiKeyResponse": {
+            "type": "object",
+            "properties": {
+                "envVarName": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastUpdatedAt": {
+                    "type": "string"
+                },
+                "maskedValue": {
+                    "type": "string"
+                },
+                "providerId": {
+                    "type": "string"
+                },
+                "providerName": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.getSettingsResponse": {
+            "type": "object",
+            "properties": {
+                "providerOptions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.providerOptionResponse"
+                    }
+                },
+                "settings": {
+                    "$ref": "#/definitions/server.settingsMapResponse"
+                }
+            }
+        },
+        "server.modelConfigResponse": {
+            "type": "object",
+            "properties": {
+                "api_key_env": {
+                    "type": "string"
+                },
+                "base_url": {
+                    "type": "string"
+                },
+                "chat_path": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.modelOptionResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.patchSettingsRequest": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.settingChange"
+                    }
+                }
+            }
+        },
+        "server.providerOptionResponse": {
+            "type": "object",
+            "properties": {
+                "apiKeyEnvVars": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "models": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.modelOptionResponse"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.providerResponse": {
+            "type": "object",
+            "properties": {
+                "api_key_env": {
+                    "type": "string"
+                },
+                "base_url": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "last_test_latency_ms": {
+                    "type": "integer"
+                },
+                "last_test_result": {
+                    "type": "string"
+                },
+                "last_tested_at": {
+                    "type": "string"
+                },
+                "model_configs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.modelConfigResponse"
+                    }
+                },
+                "model_count": {
+                    "type": "integer"
+                },
+                "models": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rate_limit_seconds": {
+                    "type": "integer"
+                },
+                "timeout": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.setApiKeyRequest": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.settingChange": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "value": {}
+            }
+        },
+        "server.settingResponse": {
+            "type": "object",
+            "properties": {
+                "dependsOn": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "type": {
+                    "$ref": "#/definitions/config.SettingType"
+                },
+                "validation": {
+                    "$ref": "#/definitions/config.SettingValidation"
+                },
+                "value": {}
+            }
+        },
+        "server.settingsMapResponse": {
+            "type": "object",
+            "properties": {
+                "benchmarking": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.settingResponse"
+                    }
+                },
+                "cache": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.settingResponse"
+                    }
+                },
+                "database": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.settingResponse"
+                    }
+                },
+                "observability": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.settingResponse"
+                    }
+                },
+                "routing": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.settingResponse"
+                    }
+                },
+                "server": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.settingResponse"
+                    }
                 }
             }
         }

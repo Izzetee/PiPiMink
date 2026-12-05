@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Configuration write-back (`.env`, `providers.json`) falls back to an in-place write when the container user cannot create files in the working directory; `.env` is always kept at mode `0600` and a write that cannot set that mode is refused.
 - The `X-API-Key` admin key is compared in constant time.
 
+- **BREAKING (API):** vault names (`PUT`/`DELETE /admin/api-keys/{envVarName}`) and `api_key_env` of providers and model configs must match `^[A-Z][A-Z0-9_]*$` and must not be a reserved name (PiPiMink settings, `PG*`, `OAUTH_*`, `SESSION_*`, `KUBERNETES_*`, `HOME`, `HOSTNAME`, `PATH`, proxy and TLS variables such as `HTTPS_PROXY` and `SSL_CERT_FILE`, Go runtime variables such as `GODEBUG`, `OTEL_*`); otherwise `400`. An empty `api_key_env` stays allowed. Masked secret values show at most the last 4 characters, none below 16 characters. `GET /admin/settings` shows `DATABASE_URL` with the password replaced by `****`.
+
 ### Removed
 
 - The separate `lint.yml`, `security.yml`, `govulncheck.yml` and `codeql.yml` workflows (their jobs now run in `ci.yml`) and `.github/copilot-instructions.md` (`AGENTS.md` is the single source for agent instructions).
@@ -24,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `CONFIG_READONLY=true` stops all writes to `.env` and the providers file: the settings, API key vault and provider write endpoints answer `409 Conflict`, reads keep working. `PROVIDERS_FILE` sets the providers file path (an explicit path that is missing or invalid stops the start). New `SETUP.md` section "Running on a container platform".
 - `GET /healthz` (liveness) and `GET /readyz` (readiness, database ping with a 2 s timeout): public, not access-logged.
 
 - CI: one required check `ci-ok` (aggregate of all CI jobs), console ESLint (`npm run lint`), an image build for `linux/amd64` and `linux/arm64` with a Trivy scan on every pull request, a workflow lint (zizmor), blocking and pinned `govulncheck` and `golangci-lint`, a redacted full-history gitleaks scan without report artifact, all actions pinned to commit SHAs and least-privilege job permissions. Releases carry SBOM and provenance attestations and a keyless cosign signature (see `SECURITY.md`), run only on a `vX.Y.Z` tag ref and no longer accept a tag input.

@@ -35,6 +35,9 @@ func cannotCreateHere(err error) bool {
 // target is chmodded to mode before the in-place write and a failing chmod aborts the
 // write, leaving the file untouched; without it the existing mode is kept.
 func writeFileReplacing(path string, data []byte, mode os.FileMode, strictMode bool) error {
+	if ReadOnly() {
+		return ErrConfigReadOnly
+	}
 	tmpErr := writeViaTemp(path, data, mode)
 	if tmpErr == nil {
 		return nil

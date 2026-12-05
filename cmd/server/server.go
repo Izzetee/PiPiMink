@@ -97,6 +97,18 @@ func (s *Server) GetRouter() *mux.Router {
 	return s.router
 }
 
+// requireWritableConfig answers 409 before any change when CONFIG_READONLY is set.
+// Wrap every route that changes .env or the providers file.
+func (s *Server) requireWritableConfig(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if config.ReadOnly() {
+			http.Error(w, config.ErrConfigReadOnly.Error(), http.StatusConflict)
+			return
+		}
+		h(w, r)
+	}
+}
+
 // setupRoutes sets up the API routes
 func (s *Server) setupRoutes() {
 	// Redirect root to console UI
@@ -124,7 +136,7 @@ func (s *Server) setupRoutes() {
 	// Admin config API — settings & status
 	s.router.HandleFunc("/admin/status", s.handleAdminStatus).Methods("GET")
 	s.router.HandleFunc("/admin/settings", s.handleGetSettings).Methods("GET")
-	s.router.HandleFunc("/admin/settings", s.handlePatchSettings).Methods("PATCH")
+	s.router.HandleFunc("/admin/settings", s.requireWritableConfig(s.handlePatchSettings)).Methods("PATCH")
 
 	// Auth routes
 	s.router.HandleFunc("/auth/login", s.handleAuthLogin).Methods("GET")
@@ -157,8 +169,8 @@ func (s *Server) setupRoutes() {
 
 	// Admin config API — API keys
 	s.router.HandleFunc("/admin/api-keys", s.handleListApiKeys).Methods("GET")
-	s.router.HandleFunc("/admin/api-keys/{envVarName}", s.handleSetApiKey).Methods("PUT")
-	s.router.HandleFunc("/admin/api-keys/{envVarName}", s.handleDeleteApiKey).Methods("DELETE")
+	s.router.HandleFunc("/admin/api-keys/{envVarName}", s.requireWritableConfig(s.handleSetApiKey)).Methods("PUT")
+	s.router.HandleFunc("/admin/api-keys/{envVarName}", s.requireWritableConfig(s.handleDeleteApiKey)).Methods("DELETE")
 
 	// Original PiPiMink routes
 	s.router.HandleFunc("/chat", s.handleChat).Methods("POST")
@@ -181,12 +193,12 @@ func (s *Server) setupRoutes() {
 
 	// Provider management
 	s.router.HandleFunc("/providers", s.handleListProviders).Methods("GET")
-	s.router.HandleFunc("/providers", s.handleAddProvider).Methods("POST")
-	s.router.HandleFunc("/providers/{name}", s.handleUpdateProvider).Methods("PUT")
-	s.router.HandleFunc("/providers/{name}", s.handleDeleteProvider).Methods("DELETE")
+	s.router.HandleFunc("/providers", s.requireWritableConfig(s.handleAddProvider)).Methods("POST")
+	s.router.HandleFunc("/providers/{name}", s.requireWritableConfig(s.handleUpdateProvider)).Methods("PUT")
+	s.router.HandleFunc("/providers/{name}", s.requireWritableConfig(s.handleDeleteProvider)).Methods("DELETE")
 	s.router.HandleFunc("/providers/{name}/test", s.handleTestProvider).Methods("POST")
-	s.router.HandleFunc("/providers/{name}/enable", s.handleToggleProvider).Methods("PATCH")
-	s.router.HandleFunc("/providers/{name}/model-configs", s.handleUpdateModelConfigs).Methods("PUT")
+	s.router.HandleFunc("/providers/{name}/enable", s.requireWritableConfig(s.handleToggleProvider)).Methods("PATCH")
+	s.router.HandleFunc("/providers/{name}/model-configs", s.requireWritableConfig(s.handleUpdateModelConfigs)).Methods("PUT")
 
 	// OpenAI-compatible routes
 	s.router.HandleFunc("/v1/chat/completions", s.handleOpenAIChatCompletions).Methods("POST")

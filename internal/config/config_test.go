@@ -1,6 +1,7 @@
 package config
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -86,9 +87,10 @@ func TestSaveProvidersRoundTripAndOverwrite(t *testing.T) {
 	first := []ProviderConfig{
 		{Name: "openai", Type: ProviderTypeOpenAICompatible, BaseURL: "https://api.openai.com"},
 	}
-	assert.NoError(t, SaveProviders(dir, first))
+	assert.NoError(t, SaveProviders(filepath.Join(dir, "providers.json"), first))
 
-	got := loadProviders(dir)
+	got, err := loadProviders(filepath.Join(dir, "providers.json"), false)
+	assert.NoError(t, err)
 	assert.Len(t, got, 1)
 	assert.Equal(t, "openai", got[0].Name)
 
@@ -104,9 +106,10 @@ func TestSaveProvidersRoundTripAndOverwrite(t *testing.T) {
 			},
 		},
 	}
-	assert.NoError(t, SaveProviders(dir, second))
+	assert.NoError(t, SaveProviders(filepath.Join(dir, "providers.json"), second))
 
-	got = loadProviders(dir)
+	got, err = loadProviders(filepath.Join(dir, "providers.json"), false)
+	assert.NoError(t, err)
 	assert.Len(t, got, 2)
 	assert.Equal(t, "az-foundry", got[1].Name)
 	assert.Len(t, got[1].ModelConfigs, 1)

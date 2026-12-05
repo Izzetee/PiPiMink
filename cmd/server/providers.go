@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/Izzetee/pipimink/internal/config"
@@ -104,20 +103,10 @@ func (s *Server) countModelsForProvider(providerName string) int {
 	return count
 }
 
-// workingDir returns the current working directory for provider persistence.
-func workingDir() string {
-	dir, err := os.Getwd()
-	if err != nil {
-		log.Printf("Warning: could not determine working directory: %v", err)
-		return "."
-	}
-	return dir
-}
-
-// saveProvidersToDisk persists the current s.config.Providers to providers.json.
+// saveProvidersToDisk persists the current s.config.Providers to the providers file (PROVIDERS_FILE or providers.json).
 // Must be called while holding s.providerMutex (at least RLock).
 func (s *Server) saveProvidersToDisk() error {
-	return config.SaveProviders(workingDir(), s.config.Providers)
+	return config.SaveProviders(config.ProvidersPath(), s.config.Providers)
 }
 
 // findProviderIndex returns the index of the provider with the given name, or -1.
@@ -148,6 +137,19 @@ func (s *Server) handleListProviders(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleAddProvider creates a new provider.
+//
+// @Summary      Add a provider
+// @Description  Creates a provider in the providers file. api_key_env (also in model_configs), when set, must be a valid, non-reserved variable name. Answers 409 when the name exists or CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        request  body  object  true  "Provider definition"
+// @Success      201  {object}  providerResponse
+// @Failure      400  {string}  string  "Invalid body, type or variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      409  {string}  string  "Provider name exists, or configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers [post]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleAddProvider(w http.ResponseWriter, r *http.Request) {
 
@@ -168,6 +170,11 @@ func (s *Server) handleAddProvider(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Name == "" || req.BaseURL == "" {
 		http.Error(w, `{"error":"name and base_url are required"}`, http.StatusBadRequest)
+		return
+	}
+
+	if err := config.ValidateProviderKeyNames(req.APIKeyEnv, req.ModelConfigs); err != nil {
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -208,6 +215,21 @@ func (s *Server) handleAddProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleUpdateProvider updates an existing provider (name change not allowed).
+//
+// @Summary      Update a provider
+// @Description  Updates a provider in the providers file. A non-empty api_key_env must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Param        request  body  object  true  "Provider fields"
+// @Success      200  {object}  providerResponse
+// @Failure      400  {string}  string  "Invalid body or variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name} [put]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleUpdateProvider(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")
@@ -231,6 +253,11 @@ func (s *Server) handleUpdateProvider(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Name != "" && req.Name != name {
 		http.Error(w, `{"error":"provider name cannot be changed; delete and re-add instead"}`, http.StatusBadRequest)
+		return
+	}
+
+	if err := config.ValidateProviderKeyNames(req.APIKeyEnv, nil); err != nil {
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -268,6 +295,20 @@ func (s *Server) handleUpdateProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleDeleteProvider removes a provider.
+//
+// @Summary      Delete a provider
+// @Description  Removes a provider from the providers file. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Success      200  {object}  map[string]string
+// @Failure      400  {string}  string  "Invalid provider name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name} [delete]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleDeleteProvider(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")
@@ -300,6 +341,21 @@ func (s *Server) handleDeleteProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleToggleProvider enables or disables a provider.
+//
+// @Summary      Enable or disable a provider
+// @Description  Sets the enabled flag in the providers file. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Param        request  body  object  true  "{\"enabled\":true}"
+// @Success      200  {object}  providerResponse
+// @Failure      400  {string}  string  "Invalid body or provider name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name}/enable [patch]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleToggleProvider(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")
@@ -395,6 +451,21 @@ func (s *Server) handleTestProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleUpdateModelConfigs bulk-replaces the model configs for a provider.
+//
+// @Summary      Replace model configs
+// @Description  Replaces the model configs of a provider. A non-empty api_key_env must be a valid, non-reserved variable name. Answers 409 when CONFIG_READONLY is set.
+// @Tags         providers,admin
+// @Accept       json
+// @Produce      json
+// @Param        X-API-Key  header  string  true  "Admin API key"
+// @Param        name  path  string  true  "Provider name"
+// @Param        request  body  object  true  "{\"model_configs\":[]}"
+// @Success      200  {object}  map[string]string
+// @Failure      400  {string}  string  "Invalid body or variable name"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Provider not found"
+// @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
+// @Router       /providers/{name}/model-configs [put]
 // Auth: admin (enforced by middleware)
 func (s *Server) handleUpdateModelConfigs(w http.ResponseWriter, r *http.Request) {
 	name, err := decodeMuxVar(r, "name")
@@ -408,6 +479,11 @@ func (s *Server) handleUpdateModelConfigs(w http.ResponseWriter, r *http.Request
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, `{"error":"invalid JSON"}`, http.StatusBadRequest)
+		return
+	}
+
+	if err := config.ValidateModelConfigKeyNames(req.ModelConfigs); err != nil {
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -432,6 +508,12 @@ func (s *Server) handleUpdateModelConfigs(w http.ResponseWriter, r *http.Request
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "updated"})
+}
+
+// writeJSONError writes {"error": msg} with the given status.
+func writeJSONError(w http.ResponseWriter, msg string, status int) {
+	b, _ := json.Marshal(map[string]string{"error": msg})
+	http.Error(w, string(b), status)
 }
 
 // decodeMuxVar extracts and URL-decodes a mux route variable.
