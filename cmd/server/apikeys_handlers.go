@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 
 	"github.com/gorilla/mux"
 )

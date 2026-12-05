@@ -12,21 +12,31 @@
 API_ENDPOINT="http://localhost:8080/chat"
 OPENAI_ENDPOINT="http://localhost:8080/v1/chat/completions"
 
-# Build auth header from PIPIMINK_API_KEY env var
-AUTH_HEADER=()
+# Build the auth header line from PIPIMINK_API_KEY. It reaches curl on stdin (-H @-), never as an argument.
+AUTH_LINE=""
 if [ -n "${PIPIMINK_API_KEY:-}" ]; then
   if [[ "$PIPIMINK_API_KEY" == ppm_* ]]; then
     # Bearer token (user API token)
-    AUTH_HEADER=(-H "Authorization: Bearer $PIPIMINK_API_KEY")
+    AUTH_LINE="Authorization: Bearer $PIPIMINK_API_KEY"
     echo "Using Bearer token authentication"
   else
     # Admin API key
-    AUTH_HEADER=(-H "X-API-Key: $PIPIMINK_API_KEY")
+    AUTH_LINE="X-API-Key: $PIPIMINK_API_KEY"
     echo "Using X-API-Key authentication"
   fi
 else
   echo "No authentication configured (anonymous mode)"
 fi
+
+# post_json <endpoint> <body_file> <response_file>: stdin carries the auth header, so the body comes from a file.
+post_json() {
+  if [ -n "$AUTH_LINE" ]; then
+    printf '%s\n' "$AUTH_LINE" | curl -sS -X POST -H "Content-Type: application/json" -H @- \
+      --data-binary @"$2" "$1" >"$3"
+  else
+    curl -sS -X POST -H "Content-Type: application/json" --data-binary @"$2" "$1" >"$3"
+  fi
+}
 
 print_response() {
   local response_file="$1"
@@ -41,46 +51,42 @@ print_response() {
 
 run_native_test() {
   local title="$1"
-  local response_file
+  local body_file response_file
 
   echo ""
   echo "=== $title ==="
 
+  body_file=$(mktemp "${TMPDIR:-/tmp}/pipimink-chat-body.XXXXXX")
+  cat >"$body_file"
   response_file=$(mktemp "${TMPDIR:-/tmp}/pipimink-chat-test.XXXXXX")
-  if ! curl -sS -X POST \
-    -H "Content-Type: application/json" \
-    "${AUTH_HEADER[@]}" \
-    --data-binary @- \
-    "$API_ENDPOINT" >"$response_file"; then
+  if ! post_json "$API_ENDPOINT" "$body_file" "$response_file"; then
     echo "Request failed"
-    rm -f "$response_file"
+    rm -f "$body_file" "$response_file"
     return 1
   fi
 
   print_response "$response_file"
-  rm -f "$response_file"
+  rm -f "$body_file" "$response_file"
 }
 
 run_openai_test() {
   local title="$1"
-  local response_file
+  local body_file response_file
 
   echo ""
   echo "=== $title ==="
 
+  body_file=$(mktemp "${TMPDIR:-/tmp}/pipimink-openai-body.XXXXXX")
+  cat >"$body_file"
   response_file=$(mktemp "${TMPDIR:-/tmp}/pipimink-openai-test.XXXXXX")
-  if ! curl -sS -X POST \
-    -H "Content-Type: application/json" \
-    "${AUTH_HEADER[@]}" \
-    --data-binary @- \
-    "$OPENAI_ENDPOINT" >"$response_file"; then
+  if ! post_json "$OPENAI_ENDPOINT" "$body_file" "$response_file"; then
     echo "Request failed"
-    rm -f "$response_file"
+    rm -f "$body_file" "$response_file"
     return 1
   fi
 
   print_response "$response_file"
-  rm -f "$response_file"
+  rm -f "$body_file" "$response_file"
 }
 
 run_native_test "Single-turn: technical question" <<'JSON'

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 // GetModelsByProvider returns the list of model names available from a provider.

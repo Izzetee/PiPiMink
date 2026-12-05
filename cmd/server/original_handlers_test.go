@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // TestHandleUpdateModels tests the models/update endpoint

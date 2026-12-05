@@ -4,10 +4,10 @@ package server
 import (
 	"time"
 
-	"PiPiMink/internal/benchmark"
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/database"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/database"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // DatabaseInterface defines the database operations needed by the server

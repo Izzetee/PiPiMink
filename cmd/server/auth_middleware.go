@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"PiPiMink/internal/database"
+	"github.com/Izzetee/pipimink/internal/database"
 )
 
 type contextKey string

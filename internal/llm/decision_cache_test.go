@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/models"
 
 	"github.com/stretchr/testify/assert"
 )

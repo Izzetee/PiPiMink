@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"PiPiMink/internal/database"
+	"github.com/Izzetee/pipimink/internal/database"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/google/uuid"

@@ -7,9 +7,9 @@ import (
 	"log"
 	"os"
 
-	"PiPiMink/cmd/server"
-	_ "PiPiMink/docs" // Import generated Swagger docs
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/cmd/server"
+	_ "github.com/Izzetee/pipimink/docs" // Import generated Swagger docs
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 // @title PiPiMink API

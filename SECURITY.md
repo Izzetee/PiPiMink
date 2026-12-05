@@ -62,7 +62,7 @@ ADMIN_API_KEY=<strong-random-value>
 SESSION_SECRET=<64-byte-hex-string>
 ```
 
-The default fallback in `scripts/update_models.sh` (`admin-key-12345`) is for **local development only** — never use it in a networked or production environment.
+`scripts/update_models.sh` needs `ADMIN_API_KEY` exported in the shell. It has no fallback key and does not read `.env`.
 
 ### Session Security
 
@@ -73,7 +73,7 @@ The default fallback in `scripts/update_models.sh` (`admin-key-12345`) is for **
 
 ### Docker / Database Credentials
 
-- The `docker-compose.yml` files ship with example credentials (`user:password`, `admin:admin`) intended for local development only.
+- The `docker-compose-db.yml` and `docker-compose-app.yml` files ship with example credentials (`user:password`, `admin:admin`) intended for local development only.
 - The `docker-compose-authentik.yml` ships with default credentials (`AUTHENTIK_SECRET_KEY`, PostgreSQL password) that must be changed for any networked deployment.
 - For any internet-facing deployment, replace all database, pgAdmin, and Authentik credentials with strong, unique values — ideally passed via environment variables or Docker secrets.
 

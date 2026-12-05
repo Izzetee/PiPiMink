@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 
-	"PiPiMink/internal/benchmark"
-	"PiPiMink/internal/database"
+	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/database"
 
 	"github.com/gorilla/securecookie"
 	"github.com/stretchr/testify/mock"

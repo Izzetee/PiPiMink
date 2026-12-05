@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 func TestMetricsEndpointIsExposed(t *testing.T) {

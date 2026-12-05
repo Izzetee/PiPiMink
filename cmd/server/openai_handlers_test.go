@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // TestHandleOpenAIChatCompletions tests the OpenAI-compatible chat completions endpoint

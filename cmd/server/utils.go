@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // generateRandomID creates a secure random ID for OpenAI compatibility

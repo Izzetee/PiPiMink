@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"PiPiMink/internal/database"
+	"github.com/Izzetee/pipimink/internal/database"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"

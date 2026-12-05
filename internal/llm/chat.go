@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"strings"
 
-	"PiPiMink/internal/config"
-	"PiPiMink/internal/models"
+	"github.com/Izzetee/pipimink/internal/config"
+	"github.com/Izzetee/pipimink/internal/models"
 )
 
 // ChatWithModel sends a conversation to the specified model and returns the response.

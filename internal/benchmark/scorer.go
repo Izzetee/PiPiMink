@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	"PiPiMink/internal/config"
+	"github.com/Izzetee/pipimink/internal/config"
 )
 
 // Scorer evaluates model responses. Deterministic and format-check tasks are scored locally;
