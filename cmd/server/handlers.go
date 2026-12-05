@@ -2,7 +2,6 @@
 package server
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -598,7 +597,7 @@ func (s *Server) handleRunBenchmarks(w http.ResponseWriter, r *http.Request) {
 					s.benchmarkOperation.CurrentTask = ""
 					s.benchmarkOpMutex.Unlock()
 
-					s.runBenchmarks(context.Background(), t.Name, categoryFilter)
+					s.runBenchmarks(s.backgroundContext(), t.Name, categoryFilter)
 
 					s.benchmarkOpMutex.Lock()
 					s.benchmarkOperation.Completed = i + 1
@@ -621,7 +620,7 @@ func (s *Server) handleRunBenchmarks(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	go s.runBenchmarks(context.Background(), modelFilter, categoryFilter)
+	go s.runBenchmarks(s.backgroundContext(), modelFilter, categoryFilter)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)

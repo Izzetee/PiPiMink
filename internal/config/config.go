@@ -179,6 +179,7 @@ type Config struct {
 	// Server
 	AdminAPIKey      string
 	Port             string
+	ShutdownTimeout  time.Duration // SHUTDOWN_TIMEOUT: drain time after SIGTERM/SIGINT
 	Environment      string
 	LogLevel         string
 	EnableCORS       bool
@@ -258,6 +259,7 @@ func Load() (*Config, error) {
 		DatabaseURL:                    getEnv("DATABASE_URL", "postgres://pipimink_user:change_me@pipimink-postgres:5432/pipimink_db?sslmode=require"),
 		AdminAPIKey:                    getEnv("ADMIN_API_KEY", ""),
 		Port:                           getEnv("PORT", "8080"),
+		ShutdownTimeout:                parseDurationEnv("SHUTDOWN_TIMEOUT", 25*time.Second),
 		Environment:                    getEnv("ENVIRONMENT", "development"),
 		LogLevel:                       getEnv("LOG_LEVEL", "info"),
 		EnableCORS:                     getEnvBool("ENABLE_CORS", true),

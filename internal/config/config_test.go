@@ -169,3 +169,14 @@ func TestForModelAppliesResponsesTypeOverride(t *testing.T) {
 	assert.True(t, resolved.UsesResponsesAPI())
 	assert.Equal(t, "https://x.services.ai.azure.com/openai/v1/responses", resolved.ResponsesURL())
 }
+
+func TestLoadShutdownTimeout(t *testing.T) {
+	cfg, err := Load()
+	assert.NoError(t, err)
+	assert.Equal(t, 25*time.Second, cfg.ShutdownTimeout)
+
+	t.Setenv("SHUTDOWN_TIMEOUT", "7s")
+	cfg, err = Load()
+	assert.NoError(t, err)
+	assert.Equal(t, 7*time.Second, cfg.ShutdownTimeout)
+}
