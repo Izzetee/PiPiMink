@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/subtle"
 	"net/http"
 	"strings"
 
@@ -115,6 +116,8 @@ func isPublicPath(path string) bool {
 	if strings.HasPrefix(path, "/swagger/") ||
 		strings.HasPrefix(path, "/assets/") ||
 		path == "/admin/status" ||
+		path == "/healthz" ||
+		path == "/readyz" ||
 		path == "/metrics" ||
 		path == "/favicon.ico" {
 		return true
@@ -129,7 +132,7 @@ func isPublicPath(path string) bool {
 func (s *Server) identifyCaller(r *http.Request) (authLevel, string, *database.UserRow) {
 	// 1. Check X-API-Key header (global admin key)
 	if apiKey := r.Header.Get("X-API-Key"); apiKey != "" {
-		if s.config.AdminAPIKey != "" && apiKey == s.config.AdminAPIKey {
+		if s.config.AdminAPIKey != "" && subtle.ConstantTimeCompare([]byte(apiKey), []byte(s.config.AdminAPIKey)) == 1 {
 			return AuthAdmin, "admin:api-key", nil
 		}
 		// Invalid key — still return Public so the middleware can 401

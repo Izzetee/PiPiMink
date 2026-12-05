@@ -2,6 +2,7 @@
 package server
 
 import (
+	"context"
 	"time"
 
 	"github.com/Izzetee/pipimink/internal/benchmark"
@@ -22,6 +23,8 @@ type DatabaseInterface interface {
 	ResetModel(name, source string) error
 	DeleteModelFull(name, source string) error
 	Close() error
+	// Ping checks database connectivity (readiness probe).
+	Ping(ctx context.Context) error
 
 	// Benchmark result methods
 	SaveBenchmarkResult(modelName, source, category, taskID string, score float64, latencyMs int64, judgeModel, response string) error

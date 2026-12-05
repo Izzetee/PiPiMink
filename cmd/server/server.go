@@ -200,6 +200,10 @@ func (s *Server) setupRoutes() {
 	s.router.HandleFunc("/api/show", s.handleOllamaShow).Methods("POST")
 	s.router.HandleFunc("/api/pull", s.handleOllamaPull).Methods("POST")
 
+	// Probes (public, exact paths; see isPublicPath)
+	s.router.HandleFunc("/healthz", s.handleHealthz).Methods("GET")
+	s.router.HandleFunc("/readyz", s.handleReadyz).Methods("GET")
+
 	// Swagger documentation
 	s.router.PathPrefix("/swagger/").Handler(httpSwagger.Handler(
 		httpSwagger.URL("/swagger/doc.json"), // The URL pointing to generated swagger API JSON
@@ -231,6 +235,10 @@ func (s *Server) otelServiceName() string {
 // loggingMiddleware logs all API requests
 func (s *Server) loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+			next.ServeHTTP(w, r)
+			return
+		}
 		start := time.Now()
 		next.ServeHTTP(w, r)
 		log.Printf(

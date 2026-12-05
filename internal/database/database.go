@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -20,6 +21,11 @@ import (
 // DB represents a database connection
 type DB struct {
 	*sql.DB
+}
+
+// Ping checks that the database answers within ctx.
+func (db *DB) Ping(ctx context.Context) error {
+	return db.PingContext(ctx)
 }
 
 // New creates a new database connection
