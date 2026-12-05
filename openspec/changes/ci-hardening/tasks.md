@@ -2,10 +2,10 @@
 
 ## 1. Console lint
 
-- [ ] 1.1 Add ESLint, `@eslint/js`, `typescript-eslint` and `eslint-plugin-react-hooks` as dev dependencies (lockfile
+- [x] 1.1 Add ESLint, `@eslint/js`, `typescript-eslint` and `eslint-plugin-react-hooks` as dev dependencies (lockfile
   updated with `npm install`, then `npm ci` reproduces it), `web/console/eslint.config.js` and the `lint` script (design
   D4); check: `npm ci && npm run lint` runs
-- [ ] 1.2 Fix the existing findings without changing behaviour or look; check: `npm run lint` exits `0`, `npx tsc
+- [x] 1.2 Fix the existing findings without changing behaviour or look; check: `npm run lint` exits `0`, `npx tsc
   --noEmit` and `npm test` pass, `npm run build` passes
 
 ## 2. Workflows
