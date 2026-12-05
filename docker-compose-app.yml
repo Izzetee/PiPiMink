@@ -2,6 +2,11 @@ services:
   app:
     container_name: pipimink-app
     build: .
+    # The image runs as a non-root user (UID/GID 65532). On a Linux host set
+    # PIPIMINK_UID/PIPIMINK_GID to the owner of the bind-mounted files below
+    # (e.g. PIPIMINK_UID=$(id -u) PIPIMINK_GID=$(id -g)).
+    # Docker Desktop ignores this.
+    user: "${PIPIMINK_UID:-65532}:${PIPIMINK_GID:-65532}"
     env_file:
       - .env
     ports:

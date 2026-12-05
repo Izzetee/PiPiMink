@@ -1,0 +1,31 @@
+# Keep secrets and non-build files out of the build context (and so out of every image layer).
+.git
+.gitignore
+.github
+.plans
+.pi
+openspec
+
+# Configuration and secrets, including temporary and backup copies
+**/.env*
+**/providers*.json*
+**/*.local.*
+
+# Dependencies and build output
+node_modules
+web/console/node_modules
+web/console/dist
+pgdata
+pgadmin_data
+/pipimink
+*.test
+*.out
+
+# Not needed by the build
+docker-compose*.yml
+*.md
+assets
+scripts
+.DS_Store
+.idea
+.vscode

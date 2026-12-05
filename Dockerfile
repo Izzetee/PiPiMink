@@ -1,5 +1,8 @@
+# Build and test stages run on the build platform and cross-compile for the target
+# platform (linux/amd64, linux/arm64); no emulation is needed for the Go build.
+
 # ── Stage 1: Build React console ──
-FROM node:22-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS frontend
 
 WORKDIR /app/web/console
 COPY web/console/package.json web/console/package-lock.json* ./
@@ -7,56 +10,41 @@ RUN npm ci
 COPY web/console/ .
 RUN npm run build
 
-# ── Stage 2: Build Go binary ──
-FROM golang:1.25-alpine AS builder
+# ── Stage 2: Test and build the Go binary ──
+# Keep the minor version in step with the `go` line of go.mod.
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS builder
 
-# Install dependencies
-RUN apk add --no-cache git
+ARG TARGETOS
+ARG TARGETARCH
 
-# Set working directory
-WORKDIR /app
+WORKDIR /src
 
-# Copy Go module files and download dependencies
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy the rest of the code
 COPY . .
 
 # Copy built frontend into the source tree so go:embed picks it up
 COPY --from=frontend /app/web/console/dist ./web/console/dist
 
-# Run tests (the build will fail if tests fail)
-RUN go test -v ./...
+# Run tests (the build fails if tests fail)
+RUN go test ./...
 
-# Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -o /app/pipimink ./main.go
+# Static binary for the target platform; an empty /out/app becomes the writable working directory
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -buildvcs=false -trimpath -o /out/pipimink ./main.go \
+ && mkdir /out/app
 
-# ── Stage 3: Final image ──
-FROM alpine:latest
+# ── Stage 3: Final image (distroless static, non-root) ──
+# No configuration is baked in: .env and providers.json are mounted or passed as environment variables.
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
-# Install ca-certificates for secure connections
-RUN apk --no-cache add ca-certificates
+# /app belongs to the runtime user so the console can write config files there
+COPY --from=builder --chown=65532:65532 /out/app /app
+COPY --from=builder /out/pipimink /app/pipimink
 
-# Set working directory
 WORKDIR /app
+USER 65532:65532
 
-# Copy the binary from the builder stage
-COPY --from=builder /app/pipimink .
-
-# Copy any required configuration files
-# .env.example / providers.example.json are always tracked; real .env and
-# providers.json are optional (gitignored) and normally supplied at runtime via
-# bind mounts. Listing a guaranteed-present file keeps the COPY from failing in CI
-# builds where the real files are absent.
-COPY --from=builder /app/.env* ./
-COPY --from=builder /app/providers.example.json /app/providers.json* ./
-
-# Copy static assets for serving
-COPY --from=builder /app/assets ./assets
-
-# Expose the port the app runs on
 EXPOSE 8080
 
-# Command to run
 CMD ["./pipimink"]
