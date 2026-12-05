@@ -1,6 +1,7 @@
 package database
 
 import (
+	"net/url"
 	"testing"
 
 	"github.com/Izzetee/pipimink/internal/config"
@@ -19,6 +20,15 @@ func TestNew(t *testing.T) {
 	db, err := New(cfg)
 	assert.NoError(t, err)
 	assert.NotNil(t, db)
+}
+
+func TestNew_ErrorHidesPassword(t *testing.T) {
+	const fakePassword = "fake-pw-0000"
+	_, err := New(&config.Config{DatabaseURL: "postgres://user:" + fakePassword + "@localhost:bad/db"})
+	assert.Error(t, err)
+	assert.NotContains(t, err.Error(), fakePassword)
+	var ue *url.Error
+	assert.NotErrorAs(t, err, &ue)
 }
 
 func TestInitSchema(t *testing.T) {

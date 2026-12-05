@@ -35,6 +35,13 @@ func main() {
 	}
 	log.Printf("Configuration loaded successfully. Using port: %s", cfg.Port)
 
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		if err := server.Migrate(cfg); err != nil {
+			log.Fatalf("Migration error: %v", err)
+		}
+		return
+	}
+
 	// Start the HTTP server with the loaded configuration
 	if err := server.Start(cfg); err != nil {
 		log.Fatalf("Server error: %v", err)

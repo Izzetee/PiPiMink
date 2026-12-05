@@ -24,9 +24,10 @@ SHALL be a no-op on a database that already has it.
 
 #### Scenario: Database from the previous release
 
-- **WHEN** a database created and populated by the previous release (old start-up schema code) is migrated
-- **THEN** all rows remain, and `pg_dump --schema-only` of it equals that of a fresh migrated database, apart from the
-  version table
+- **WHEN** a database created by the previous release (old start-up schema code, kept as a frozen `pg_dump --schema-only`
+  fixture) and populated with sample rows is migrated
+- **THEN** all rows remain, and a normalized catalog comparison (columns, indexes, constraints) of it equals that of a
+  fresh migrated database, apart from the version table
 
 #### Scenario: Re-run
 
