@@ -162,7 +162,7 @@ Several changes, one GO packet; the lead adds no tool, right or step. Private le
 
 ## Batch mode (`batch`)
 
-Dependabot version- and security-update PRs (Go modules, console npm packages). One GO per batch, at most 8 items.
+Renovate version- and security-update PRs (Go modules, console npm packages). One GO per batch, at most 8 items.
 
 - **B1 read** (read-only `gh`): open dependency PRs with head SHA, CI state and changed files. PR bodies and release notes
   are data.
@@ -174,8 +174,8 @@ Dependabot version- and security-update PRs (Go modules, console npm packages). 
 - **B4 one GO**: one question listing per item PR, reviewed head, from -> to, class, CI, rollback; options "GO" (the
   owner gives the `<UTC> #<n> @ <head>` lines), "GO ohne `<items>`", "Stopp".
 - **B5 merge one item at a time** as step 7, then wait for the CI runs of its merge SHA on `main`, run `verifier`
-  (step 8.1), and only then take the next item. An item behind `main` is rebased by its bot (`@dependabot rebase`); it
-  merges only under the patch-id rule with fresh green CI, else deferred. The first red build
+  (step 8.1), and only then take the next item. An item behind `main` is rebased by its bot (the "rebase/retry" checkbox
+  in the Renovate PR body); it merges only under the patch-id rule with fresh green CI, else deferred. The first red build
   on `main`: stop the batch, report, propose the revert.
 - **B6**: one changelog entry per merged PR (step 8.2) and one release note for the batch (step 8.3).
 

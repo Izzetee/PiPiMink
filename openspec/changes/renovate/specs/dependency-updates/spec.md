@@ -14,7 +14,7 @@ images and GitHub Actions; Dependabot version updates SHALL be disabled.
 
 #### Scenario: Configuration valid
 
-- **WHEN** `npx --yes --package renovate@<pinned version> -- renovate-config-validator --strict .github/renovate.json`
+- **WHEN** `npx --yes --package renovate@45.15.4 -- renovate-config-validator --strict .github/renovate.json`
   runs
 - **THEN** it exits `0`
 

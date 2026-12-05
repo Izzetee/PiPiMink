@@ -1,0 +1,154 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests",
+    ":semanticCommits"
+  ],
+  "schedule": ["before 6am on monday"],
+  "timezone": "Etc/UTC",
+  "labels": ["dependencies"],
+  "dependencyDashboard": { "enabled": true },
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "platformAutomerge": true,
+  "postUpdateOptions": ["gomodTidy"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on the first day of the month"],
+    "labels": ["dependencies", "deps:class-b"],
+    "automerge": false
+  },
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"],
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "automerge": false
+  },
+  "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Container images pinned by digest inside workflow steps (Trivy, zizmor, gitleaks)",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "(?:\\s|[\"'=])(?<depName>[a-z0-9][a-z0-9._/-]*)(?::(?<currentValue>[A-Za-z0-9_][A-Za-z0-9._-]*))?@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "govulncheck pinned with go run/go install inside workflow steps",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["golang\\.org/x/vuln/cmd/govulncheck@(?<currentValue>v[0-9][A-Za-z0-9.+-]*)"],
+      "depNameTemplate": "golang.org/x/vuln",
+      "datasourceTemplate": "go"
+    },
+    {
+      "customType": "regex",
+      "description": "golangci-lint version input of golangci-lint-action",
+      "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["uses: golangci/golangci-lint-action@[^\\n]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+version: [\"']?(?<currentValue>v[0-9][A-Za-z0-9.+-]*)"],
+      "depNameTemplate": "golangci/golangci-lint",
+      "datasourceTemplate": "github-releases"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Release age: npm and Go module releases are proposed only after 3 days (security fixes exempt)",
+      "matchManagers": ["npm", "gomod"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Class B default: every update is class B unless a later class rule matches",
+      "matchPackageNames": ["*"],
+      "labels": ["dependencies", "deps:class-b"],
+      "automerge": false
+    },
+    {
+      "description": "Class B: Go module patch and minor updates in one group",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "go modules"
+    },
+    {
+      "description": "Class B: console npm patch and minor updates in one group (runtime packages and build tools such as vite, @vitejs/plugin-react, tailwindcss, @tailwindcss/vite, typescript)",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "console packages"
+    },
+    {
+      "description": "Class B: Dockerfile and Compose image digests and non-major tags in one group",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "docker digests"
+    },
+    {
+      "description": "Class A: allowlist of test and lint tooling that never reaches web/console/dist or the binary, patch and minor only, automerge after the required checks",
+      "matchPackageNames": [
+        "/^vitest$/",
+        "@vitest/*",
+        "@testing-library/*",
+        "jsdom",
+        "@types/*",
+        "eslint",
+        "@eslint/*",
+        "typescript-eslint",
+        "eslint-plugin-*",
+        "globals",
+        "github.com/stretchr/testify",
+        "github.com/DATA-DOG/go-sqlmock"
+      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "labels": ["dependencies", "deps:class-a"],
+      "groupName": "test and lint tooling",
+      "automerge": true
+    },
+    {
+      "description": "Class C: every major update, one PR each after Dependency Dashboard approval",
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "deps:class-c"],
+      "groupName": null,
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Class C: database driver and auth libraries, any update, one PR each after Dependency Dashboard approval",
+      "matchPackageNames": [
+        "github.com/lib/pq",
+        "github.com/coreos/go-oidc/v3",
+        "golang.org/x/oauth2",
+        "github.com/gorilla/securecookie"
+      ],
+      "labels": ["dependencies", "deps:class-c"],
+      "groupName": null,
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Class C: the go directive and the golang builder image together, after Dependency Dashboard approval",
+      "matchPackageNames": ["go", "golang"],
+      "labels": ["dependencies", "deps:class-c"],
+      "groupName": "go toolchain",
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Class C: the node image and node-version, after Dependency Dashboard approval",
+      "matchPackageNames": ["node"],
+      "labels": ["dependencies", "deps:class-c"],
+      "groupName": null,
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Guardrail: GitHub Actions and workflow tool pins edit .github/, owner merge only",
+      "matchManagers": ["github-actions", "custom.regex"],
+      "labels": ["dependencies", "deps:guardrail"],
+      "groupName": "github-actions",
+      "automerge": false
+    }
+  ]
+}

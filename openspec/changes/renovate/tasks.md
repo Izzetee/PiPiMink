@@ -2,15 +2,15 @@
 
 ## 1. Configuration
 
-- [ ] 1.1 Write `.github/renovate.json` with the rules of design D4 and the custom managers of D7; check:
-  `npx --yes --package renovate@<pinned version> -- renovate-config-validator --strict .github/renovate.json` exits `0`
+- [x] 1.1 Write `.github/renovate.json` with the rules of design D4 and the custom managers of D7; check:
+  `npx --yes --package renovate@45.15.4 -- renovate-config-validator --strict .github/renovate.json` exits `0`
   and the `jq` scenarios "No build tool in class A", "Release age", "Lock-file maintenance is class B" and "Workflow
   tool pins tracked" of `specs/dependency-updates/spec.md` print their expected values
-- [ ] 1.2 Delete `.github/dependabot.yml`; check: `test -e .github/dependabot.yml; echo $?` prints `1`
-- [ ] 1.3 Update `.github/BRANCH_PROTECTION.md` (Renovate instead of Dependabot updates, Dependabot alerts kept) and the
+- [x] 1.2 Delete `.github/dependabot.yml`; check: `test -e .github/dependabot.yml; echo $?` prints `1`
+- [x] 1.3 Update `.github/BRANCH_PROTECTION.md` (Renovate instead of Dependabot updates, Dependabot alerts kept) and the
   batch mode of `.pi/skills/run-iteration/SKILL.md` (tool name, rebase checkbox); check:
   `grep -ci 'dependabot rebase' .pi/skills/run-iteration/SKILL.md` prints `0` and markdownlint passes
-- [ ] 1.4 Add a `CHANGELOG.md` `[Unreleased]` line; check: markdownlint passes
+- [x] 1.4 Add a `CHANGELOG.md` `[Unreleased]` line; check: markdownlint passes
 
 ## 2. First run (after the owner merged and installed the app)
 
