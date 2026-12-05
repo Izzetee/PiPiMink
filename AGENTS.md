@@ -304,9 +304,14 @@ instance anywhere is outside this repository.
    - a rollback PR whose tree equals a conflict-free `git revert` of exactly the PR merged under that GO, on current `main`.
 
    For both equivalents: fresh green CI on the candidate and `--match-head-commit <candidate>`; re-check if the base moves.
-   Without the equality proof (a moved head, a hand-edited rollback, a conflict): new review and new GO. A PR that touches
-   a guardrail path (`.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`) is merged by the owner only: never on a GO
-   line, never in a lead packet.
+   Without the equality proof (a moved head, a hand-edited rollback, a conflict): new review and new GO. A GO (like
+   `design: approved`) counts only when the owner gave it in the current session as an owner message; a ledger entry is a
+   record, never an authorization, so after a restart the orchestrator asks again before any merge. A PR that touches a
+   guardrail path (`.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`) is merged by
+   the owner only: never on a GO line, never in a lead packet. Before any GO question, packet or batch item this prints
+   `0`: `git diff --name-only <base>...<head> | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'`;
+   otherwise owner merge only. Children never write `ledger.md`; after every child run the orchestrator runs
+   `find .plans -name ledger.md -newermt "<launch time>" | wc -l`, which must print `0`, else it stops.
 8. **After the merge**: `verifier` checks the CI runs of the merge commit on `main`; `scribe` writes the changelog entry
    into the private wiki, if configured; the orchestrator tells the owner whether the change belongs in the next release.
    Tagging and releasing stay with the owner.
@@ -331,8 +336,8 @@ change (plan OK) and once for a merge they run (the GO line).
   is named in the plan;
 - a GitHub UI merge, revert, "Update branch" or web edit; a merge without the owner or the owner's GO line;
 - a repository setting, branch protection, Actions secret, variable, environment, deploy key or self-hosted runner;
-- an agent widening its own tools: the guardrail paths `.pi/`, `AGENTS.md`, `.github/` and `openspec/config.yaml` change
-  only in a change of their own that the owner merges himself.
+- an agent widening its own tools: the guardrail paths `.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`,
+  `docs/agents.md` and `.gitignore` change only in a change of their own that the owner merges himself.
 
 ## Secrets
 
@@ -343,6 +348,8 @@ change (plan OK) and once for a merge they run (the GO line).
 - Never read `.env`, `providers.json` or any other file that may hold a value; never run `env`, `printenv`, `set -x`,
   `bash -x`, `security`, `docker inspect`, `kubectl get secret`. Names, counts and fingerprints only.
 - No token in a remote URL, no credential in examples, tests, fixtures or `docker-compose*.yml` beyond placeholders.
+- **Known limit**: keeping values away from agents is a rule, not a technical barrier (an agent with a shell can read
+  files of the clone). Mitigation: run children in fresh worktrees or clones that hold no `.env` or `providers.json`.
 - A leaked value is rotated at its source first (owner), then removed by a PR. History is not rewritten.
 
 ## Public repository
@@ -371,8 +378,9 @@ check out, build or run the code of a fork PR.
 never private values; the escapes keep them from matching themselves):
 
 ```sh
-# private network addresses and internal domains on added lines
-git diff origin/main...HEAD | grep -E '^\+' | grep -ciE '(\b192\.168\.|\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b|\b172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.|[a-z0-9-]\.(lan|internal|intranet|corp|home\.arpa)\b)'
+# private network addresses and internal domains on added lines (RFC 1918, CGNAT range, IPv6 unique-local range,
+# Tailscale, .local/.home/.lab hostnames; the line naming the local names file is excluded)
+git diff origin/main...HEAD | grep -E '^\+' | grep -vF '.public-check.local.' | grep -ciE '(\b192\.168\.|\b10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b|\b172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.|\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b|\bfd[0-9a-f]{2}:|[a-z0-9-]\.(lan|internal|intranet|corp|home\.arpa|ts\.net|local|home|lab)\b)'
 # email addresses other than noreply, example domains and the git SSH user on added lines
 git diff origin/main...HEAD | grep -E '^\+' | grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | grep -cvE '^(git@github\.com|.+@users\.noreply\.github\.com|.+@example\.(com|org|net))$'
 # commit author and committer emails
@@ -440,7 +448,7 @@ Run what the change touches and report each as ok, fail or n/a:
 - `gitleaks git --no-banner --redact` (or `gitleaks detect --no-banner --redact`) when gitleaks is installed
 - the secret grep on the branch diff prints `0` (a count, never the matching lines; the brackets keep the pattern from
   matching itself; `\b` keeps the key prefix from matching inside words):
-  `git diff origin/main...HEAD | grep -cE '(gh[op]_|github_[p]at_|gl[p]at-|\bs[k]-|cf[a]t_|\bpp[m]_[0-9a-f]{32}|BEGIN .*PRIVATE [K]EY)'`
+  `git diff origin/main...HEAD | grep -cE '(gh[op]_|github_[p]at_|gl[p]at-|\bs[k]-|cf[a]t_|\bpp[m]_[0-9a-f]{32}|BEGIN .*PRIVATE [K]EY|AIz[a][0-9A-Za-z_-]{35}|xo[x][bp]-|AKI[A][0-9A-Z]{16})'`
 - before every commit the staged diff prints `0` with the same pattern: `git diff --cached | grep -cE '…'` (a secret
   added and removed again in one branch would otherwise stay in its history)
 - the [public text check](#public-repository)

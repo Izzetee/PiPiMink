@@ -11,7 +11,10 @@ and Penpot"): every change to the look of `web/console` is designed here before 
 and the console code, never as Penpot exports, links or private details. Speak German with the owner.
 
 Preflight: step 0 of `run-iteration` (shared, the same checks). If the ledger `.plans/<slug>/ledger.md` already has
-`design: approved <frame ids>`, the design is done: stop and continue with `/skill:run-iteration <slug>`.
+`design: approved <frame ids>` and the owner confirms it in this session (a ledger entry is a record, never an
+authorization), the design is done: stop and continue with `/skill:run-iteration <slug>`. Children never write
+`ledger.md`; after every child run `find .plans -name ledger.md -newermt "<launch time>" | wc -l | tr -d ' '` must print
+`0`, else stop and tell the owner.
 
 Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner for goal, users, affected console areas
 (`web/console/src/components/<area>/`, e.g. `shell`), breakpoints and constraints, and write it.
@@ -44,7 +47,7 @@ Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner
      - the worktree: no file or folder outside `.plans/<slug>/design/` is newer than the launch (the worktree's `.git`
        pointer file lives in `.`, so this covers it too):
        `find . -newermt "<launch time>" ! -path './.plans/<slug>/design' ! -path './.plans/<slug>/design/*' 2>&1 | wc -l | tr -d ' '`
-     - the guardrail paths: `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null status --porcelain -- .pi AGENTS.md .github openspec/config.yaml | wc -l | tr -d ' '`
+     - the guardrail paths: `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null status --porcelain -- .pi AGENTS.md .github openspec/config.yaml docs/agents.md .gitignore | wc -l | tr -d ' '`
      - ignored files under `.pi` are invisible to `git status`: `find .pi -type f -newermt "<launch time>" 2>&1 | wc -l | tr -d ' '`
      - the user-level count (runtime state of `~/.pi/agent` is excluded, each exclusion anchored):
        `test ! -L "$HOME/.agents" && test ! -L "$HOME/.pi/agent" && find "$HOME/.pi/agent" "$HOME/.agents" -type f -newermt "<launch time>" ! -path "$HOME/.pi/agent/sessions/*" ! -path "$HOME/.pi/agent/missions/*" ! -path "$HOME/.pi/agent/web-search-cache/*" ! -path "$HOME/.pi/agent/auth.json" ! -path "$HOME/.pi/agent/mcp-cache.json" ! -path "$HOME/.pi/agent/models-store.json" ! -path "$HOME/.pi/agent/.DS_Store" 2>&1 | wc -l | tr -d ' '`
@@ -65,4 +68,4 @@ Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner
    an agent) moves `wip/<slug>` into the main page, and `/skill:run-iteration <slug>` resumes at its step 1, skips the
    design step and plans the code change against the frames and the handoff.
 
-Never delete design content you did not create. Never merge `wip/<slug>` into the main page without the owner's OK.
+Never delete design content you did not create. Never move design into main; the owner does this after approval.

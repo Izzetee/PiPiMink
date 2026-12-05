@@ -10,8 +10,9 @@
 *.out
 
 # Environment and configuration files
-.env
-.env.local
+.env*
+!.env.example
+.envrc
 providers.json
 *.config
 
