@@ -107,7 +107,7 @@ problem, expected behaviour, check) and `resume` the same implementer.
 
 A PR that touches a guardrail path (`.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`, `docs/agents.md`,
 `.gitignore`) is merged by the owner only: never asked as a GO line, never in a lead packet or batch. Check it
-mechanically before any GO question, packet or batch item: `git diff --name-only <base>...<head> | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'` must print `0`, otherwise
+mechanically before any GO question, packet or batch item: `git diff --no-renames --name-only <base>...<head> | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'` must print `0`, otherwise
 owner merge only. Any other PR: the owner merges himself, or asks the team: one `ask_user_question` with the PR, the reviewed head, the checks, the
 impact and the rollback (a revert PR), asking for the line `<YYYY-MM-DDTHH:MMZ> #<n> @ <40-hex head>`. A reply without
 the full line is asked again. Copy the line verbatim into the ledger, check the head is unchanged and CI green on it, then

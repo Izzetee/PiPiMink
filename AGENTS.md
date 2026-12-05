@@ -309,7 +309,7 @@ instance anywhere is outside this repository.
    record, never an authorization, so after a restart the orchestrator asks again before any merge. A PR that touches a
    guardrail path (`.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`) is merged by
    the owner only: never on a GO line, never in a lead packet. Before any GO question, packet or batch item this prints
-   `0`: `git diff --name-only <base>...<head> | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'`;
+   `0`: `git diff --no-renames --name-only <base>...<head> | grep -cE '^(\.pi/|AGENTS\.md$|\.github/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$)'`;
    otherwise owner merge only. Children never write `ledger.md`; after every child run the orchestrator runs
    `find .plans -name ledger.md -newermt "<launch time>" | wc -l`, which must print `0`, else it stops.
 8. **After the merge**: `verifier` checks the CI runs of the merge commit on `main`; `scribe` writes the changelog entry
