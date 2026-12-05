@@ -303,6 +303,22 @@ func (s *Server) Start() error {
 	return http.ListenAndServe(":"+s.config.Port, s.router)
 }
 
+// PrepareSchema migrates the database, or only checks it when DATABASE_MIGRATE_ON_START is false.
+func PrepareSchema(ctx context.Context, cfg *config.Config, db *database.DB) error {
+	if !cfg.DatabaseMigrateOnStart {
+		if err := db.CheckSchema(ctx); err != nil {
+			return fmt.Errorf("error checking schema: %w", err)
+		}
+		return nil
+	}
+	from, to, err := db.Migrate(ctx)
+	if err != nil {
+		return fmt.Errorf("error migrating schema: %w", err)
+	}
+	log.Printf("Database schema at version %d (was %d)", to, from)
+	return nil
+}
+
 // External package entry point
 func Start(cfg *config.Config) error {
 	shutdownTelemetry, err := initOpenTelemetry(cfg)
@@ -323,9 +339,8 @@ func Start(cfg *config.Config) error {
 		return fmt.Errorf("error initializing database: %w", err)
 	}
 
-	// Initialize schema
-	if err := db.InitSchema(); err != nil {
-		return fmt.Errorf("error initializing schema: %w", err)
+	if err := PrepareSchema(context.Background(), cfg, db); err != nil {
+		return err
 	}
 
 	// Initialize LLM client
@@ -358,4 +373,19 @@ func (s *Server) logMLXStatus() {
 			log.Println("Local model server does not appear to be using MLX acceleration")
 		}
 	}
+}
+
+// Migrate is the `pipimink migrate` command: apply pending migrations and return.
+func Migrate(cfg *config.Config) error {
+	db, err := database.New(cfg)
+	if err != nil {
+		return fmt.Errorf("error initializing database: %w", err)
+	}
+	defer func() { _ = db.Close() }()
+	from, to, err := db.Migrate(context.Background())
+	if err != nil {
+		return err
+	}
+	log.Printf("Database schema migrated from version %d to %d", from, to)
+	return nil
 }

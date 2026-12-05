@@ -2,16 +2,16 @@
 
 ## 1. Baseline
 
-- [ ] 1.1 Add `github.com/pressly/goose/v3` (D1) and `internal/database/migrations/` with migration 1 as a
+- [x] 1.1 Add `github.com/pressly/goose/v3` (D1) and `internal/database/migrations/` with migration 1 as a
   transactional Go migration and the advisory-lock session locker; check: `go mod tidy` leaves no diff,
   `go vet ./...` passes
-- [ ] 1.2 Turn the `InitSchema` body into `initSchema(q execQuerier)` that returns every error (column probes,
+- [x] 1.2 Turn the `InitSchema` body into `initSchema(q execQuerier)` that returns every error (column probes,
   `ALTER TABLE`, reasoning backfill) (D2); check: sqlmock tests for the scenarios "Failed baseline is not recorded"
   (probe error and backfill error each end in a rollback and no version insert) and "Retry after a failure"
 
 ## 2. Runner and command
 
-- [ ] 2.1 Replace the `InitSchema` call at start with the migration runner when `DATABASE_MIGRATE_ON_START=true`, and the
+- [x] 2.1 Replace the `InitSchema` call at start with the migration runner when `DATABASE_MIGRATE_ON_START=true`, and the
   behind/ahead check when `false` (D3); check: sqlmock or live tests for "Database behind" (non-zero exit, message
   names `pipimink migrate`) and "Database ahead after a rollback" (warning, start)
 - [ ] 2.2 Add the `migrate` command in `main.go`; check: against a local PostgreSQL
@@ -24,11 +24,11 @@
 
 ## 3. Docs and final checks
 
-- [ ] 3.1 `.env.example` (`DATABASE_MIGRATE_ON_START` with a comment), `README.md` configuration table, `SETUP.md`
+- [x] 3.1 `.env.example` (`DATABASE_MIGRATE_ON_START` with a comment), `README.md` configuration table, `SETUP.md`
   (migrate job per release, `DATABASE_MIGRATE_ON_START=false` for replicas), `openspec/project.md` Database row,
   `CHANGELOG.md` (new table and name called out); check: markdownlint passes and
   `grep -c 'DATABASE_MIGRATE_ON_START' .env.example` prints `1`
-- [ ] 3.2 `cd web/console && npm ci && npm run build`, `gofmt -l .` (empty), `go vet ./...`, `go test -short ./...`,
+- [x] 3.2 `cd web/console && npm ci && npm run build`, `gofmt -l .` (empty), `go vet ./...`, `go test -short ./...`,
   `golangci-lint run` when installed; secret grep and public text check print `0`;
   `openspec validate versioned-migrations --strict` passes
 

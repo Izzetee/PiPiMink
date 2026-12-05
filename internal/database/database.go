@@ -42,8 +42,17 @@ func New(cfg *config.Config) (*DB, error) {
 	return &DB{db}, nil
 }
 
-// InitSchema initializes the database schema
-func (db *DB) InitSchema() error {
+// execQuerier is the part of *sql.DB and *sql.Tx the schema code uses, so the same code runs on a
+// plain connection and inside the baseline migration's transaction.
+type execQuerier interface {
+	Exec(query string, args ...any) (sql.Result, error)
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) *sql.Row
+}
+
+// initSchema is the baseline schema (migration 1). It is idempotent and returns every error it
+// meets, so the migration transaction rolls back instead of recording a half-applied schema.
+func initSchema(q execQuerier) error {
 	// First create tables if they don't exist
 	query := `
 	CREATE TABLE IF NOT EXISTS models (
@@ -54,13 +63,13 @@ func (db *DB) InitSchema() error {
 		UNIQUE(name, source)
 	);
 	`
-	if _, err := db.Exec(query); err != nil {
+	if _, err := q.Exec(query); err != nil {
 		return fmt.Errorf("failed to create tables: %w", err)
 	}
 
 	// Check if the enabled column exists, and if not, add it
 	var enabledColumnExists bool
-	err := db.QueryRow(`SELECT EXISTS (
+	err := q.QueryRow(`SELECT EXISTS (
 		SELECT 1 
 		FROM information_schema.columns 
 		WHERE table_name = 'models' 
@@ -68,12 +77,11 @@ func (db *DB) InitSchema() error {
 	)`).Scan(&enabledColumnExists)
 
 	if err != nil {
-		log.Printf("Error checking if enabled column exists: %v", err)
+		return fmt.Errorf("failed to check enabled column: %w", err)
 	} else if !enabledColumnExists {
 		// Column doesn't exist, add it
-		_, err = db.Exec(`ALTER TABLE models ADD COLUMN enabled BOOLEAN DEFAULT TRUE`)
+		_, err = q.Exec(`ALTER TABLE models ADD COLUMN enabled BOOLEAN DEFAULT TRUE`)
 		if err != nil {
-			log.Printf("Error adding 'enabled' column: %v", err)
 			return fmt.Errorf("failed to add enabled column: %w", err)
 		}
 		log.Println("Added 'enabled' column to models table")
@@ -81,7 +89,7 @@ func (db *DB) InitSchema() error {
 
 	// Check if updated_at column exists, and if not, add it
 	var updatedAtColumnExists bool
-	err = db.QueryRow(`SELECT EXISTS (
+	err = q.QueryRow(`SELECT EXISTS (
 		SELECT 1 
 		FROM information_schema.columns 
 		WHERE table_name = 'models' 
@@ -89,12 +97,11 @@ func (db *DB) InitSchema() error {
 	)`).Scan(&updatedAtColumnExists)
 
 	if err != nil {
-		log.Printf("Error checking if updated_at column exists: %v", err)
+		return fmt.Errorf("failed to check updated_at column: %w", err)
 	} else if !updatedAtColumnExists {
 		// Column doesn't exist, add it
-		_, err = db.Exec(`ALTER TABLE models ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()`)
+		_, err = q.Exec(`ALTER TABLE models ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()`)
 		if err != nil {
-			log.Printf("Error adding 'updated_at' column: %v", err)
 			return fmt.Errorf("failed to add updated_at column: %w", err)
 		}
 		log.Println("Added 'updated_at' column to models table")
@@ -102,7 +109,7 @@ func (db *DB) InitSchema() error {
 
 	// Check if the has_reasoning column exists, and if not, add it
 	var hasReasoningColumnExists bool
-	err = db.QueryRow(`SELECT EXISTS (
+	err = q.QueryRow(`SELECT EXISTS (
 		SELECT 1 
 		FROM information_schema.columns 
 		WHERE table_name = 'models' 
@@ -110,44 +117,43 @@ func (db *DB) InitSchema() error {
 	)`).Scan(&hasReasoningColumnExists)
 
 	if err != nil {
-		log.Printf("Error checking if has_reasoning column exists: %v", err)
+		return fmt.Errorf("failed to check has_reasoning column: %w", err)
 	} else if !hasReasoningColumnExists {
 		// Column doesn't exist, add it
-		_, err = db.Exec(`ALTER TABLE models ADD COLUMN has_reasoning BOOLEAN DEFAULT FALSE`)
+		_, err = q.Exec(`ALTER TABLE models ADD COLUMN has_reasoning BOOLEAN DEFAULT FALSE`)
 		if err != nil {
-			log.Printf("Error adding 'has_reasoning' column: %v", err)
 			return fmt.Errorf("failed to add has_reasoning column: %w", err)
 		}
 		log.Println("Added 'has_reasoning' column to models table")
 
 		// Run migration to set reasoning capabilities for existing models
-		if migrateErr := db.MigrateExistingModelsReasoning(); migrateErr != nil {
-			log.Printf("Warning: Error during reasoning migration: %v", migrateErr)
+		if err := backfillReasoning(q); err != nil {
+			return fmt.Errorf("failed to backfill has_reasoning: %w", err)
 		}
 	}
 
 	// Benchmark results table — additive migration, safe to run on existing databases.
-	if err := db.initBenchmarkSchema(); err != nil {
+	if err := initBenchmarkSchema(q); err != nil {
 		return fmt.Errorf("failed to init benchmark schema: %w", err)
 	}
 
 	// Config tables for editable benchmark tasks and system prompts.
-	if err := db.initConfigSchema(); err != nil {
+	if err := initConfigSchema(q); err != nil {
 		return fmt.Errorf("failed to init config schema: %w", err)
 	}
 
 	// Analytics tables for routing decision logging.
-	if err := db.initAnalyticsSchema(); err != nil {
+	if err := initAnalyticsSchema(q); err != nil {
 		return fmt.Errorf("failed to init analytics schema: %w", err)
 	}
 
 	// Auth tables for users, groups, providers, audit log.
-	if err := db.initAuthSchema(); err != nil {
+	if err := initAuthSchema(q); err != nil {
 		return fmt.Errorf("failed to init auth schema: %w", err)
 	}
 
 	// User API tokens for Bearer authentication.
-	if err := db.initTokenSchema(); err != nil {
+	if err := initTokenSchema(q); err != nil {
 		return fmt.Errorf("failed to init token schema: %w", err)
 	}
 
@@ -155,8 +161,8 @@ func (db *DB) InitSchema() error {
 }
 
 // initBenchmarkSchema creates the benchmark_results table and indexes if they do not exist.
-func (db *DB) initBenchmarkSchema() error {
-	_, err := db.Exec(`
+func initBenchmarkSchema(q execQuerier) error {
+	_, err := q.Exec(`
 	CREATE TABLE IF NOT EXISTS benchmark_results (
 		id         SERIAL PRIMARY KEY,
 		model_name TEXT NOT NULL,
@@ -171,30 +177,29 @@ func (db *DB) initBenchmarkSchema() error {
 		return fmt.Errorf("failed to create benchmark_results table: %w", err)
 	}
 
-	_, err = db.Exec(`CREATE INDEX IF NOT EXISTS idx_benchmark_results_model    ON benchmark_results(model_name, source);`)
+	_, err = q.Exec(`CREATE INDEX IF NOT EXISTS idx_benchmark_results_model    ON benchmark_results(model_name, source);`)
 	if err != nil {
 		return fmt.Errorf("failed to create benchmark model index: %w", err)
 	}
 
-	_, err = db.Exec(`CREATE INDEX IF NOT EXISTS idx_benchmark_results_category ON benchmark_results(model_name, source, category);`)
+	_, err = q.Exec(`CREATE INDEX IF NOT EXISTS idx_benchmark_results_category ON benchmark_results(model_name, source, category);`)
 	if err != nil {
 		return fmt.Errorf("failed to create benchmark category index: %w", err)
 	}
 
 	// Add judge_model column if it doesn't exist (tracks which model scored each result).
 	var judgeModelColExists bool
-	err = db.QueryRow(`SELECT EXISTS (
+	err = q.QueryRow(`SELECT EXISTS (
 		SELECT 1
 		FROM information_schema.columns
 		WHERE table_name = 'benchmark_results'
 		AND column_name = 'judge_model'
 	)`).Scan(&judgeModelColExists)
 	if err != nil {
-		log.Printf("Error checking if judge_model column exists: %v", err)
+		return fmt.Errorf("failed to check judge_model column: %w", err)
 	} else if !judgeModelColExists {
-		_, err = db.Exec(`ALTER TABLE benchmark_results ADD COLUMN judge_model TEXT NOT NULL DEFAULT ''`)
+		_, err = q.Exec(`ALTER TABLE benchmark_results ADD COLUMN judge_model TEXT NOT NULL DEFAULT ''`)
 		if err != nil {
-			log.Printf("Error adding 'judge_model' column: %v", err)
 			return fmt.Errorf("failed to add judge_model column: %w", err)
 		}
 		log.Println("Added 'judge_model' column to benchmark_results table")
@@ -202,18 +207,17 @@ func (db *DB) initBenchmarkSchema() error {
 
 	// Add response column if it doesn't exist (stores model's actual answer text).
 	var responseColExists bool
-	err = db.QueryRow(`SELECT EXISTS (
+	err = q.QueryRow(`SELECT EXISTS (
 		SELECT 1
 		FROM information_schema.columns
 		WHERE table_name = 'benchmark_results'
 		AND column_name = 'response'
 	)`).Scan(&responseColExists)
 	if err != nil {
-		log.Printf("Error checking if response column exists: %v", err)
+		return fmt.Errorf("failed to check response column: %w", err)
 	} else if !responseColExists {
-		_, err = db.Exec(`ALTER TABLE benchmark_results ADD COLUMN response TEXT NOT NULL DEFAULT ''`)
+		_, err = q.Exec(`ALTER TABLE benchmark_results ADD COLUMN response TEXT NOT NULL DEFAULT ''`)
 		if err != nil {
-			log.Printf("Error adding 'response' column: %v", err)
 			return fmt.Errorf("failed to add response column: %w", err)
 		}
 		log.Println("Added 'response' column to benchmark_results table")
@@ -562,8 +566,8 @@ func (db *DB) DeleteModelFull(name, source string) error {
 // ── Config schema ────────────────────────────────────────────────────────────
 
 // initConfigSchema creates the benchmark_task_configs and system_prompts tables.
-func (db *DB) initConfigSchema() error {
-	_, err := db.Exec(`
+func initConfigSchema(q execQuerier) error {
+	_, err := q.Exec(`
 	CREATE TABLE IF NOT EXISTS benchmark_task_configs (
 		task_id        TEXT PRIMARY KEY,
 		category       TEXT NOT NULL,
@@ -781,43 +785,47 @@ type SystemPromptRow struct {
 	UpdatedAt   string `json:"updated_at"`
 }
 
-// MigrateExistingModelsReasoning updates all existing models to set their reasoning capability
-// based on automatic detection
-func (db *DB) MigrateExistingModelsReasoning() error {
-	log.Println("Starting migration to set reasoning capabilities for existing models...")
-
-	// Get all models from database
-	allModels, err := db.GetAllModels()
+// backfillReasoning sets has_reasoning for all existing models by name detection. It runs once, in
+// the baseline migration, right after the column was added.
+func backfillReasoning(q execQuerier) error {
+	rows, err := q.Query(`SELECT name, source FROM models`)
 	if err != nil {
-		return fmt.Errorf("error getting models for migration: %w", err)
+		return fmt.Errorf("error getting models for backfill: %w", err)
 	}
-
-	count := 0
-	for name := range allModels {
-		hasReasoning := models.IsReasoningModel(name)
-
-		// We need the source to update, let's get it from the model data
-		if modelData, exists := allModels[name]; exists {
-			if source, ok := modelData["source"].(string); ok {
-				if err := db.UpdateModelReasoning(name, source, hasReasoning); err != nil {
-					log.Printf("Error updating reasoning for model %s: %v", name, err)
-					continue
-				}
-				count++
-				log.Printf("Updated model %s (source: %s) reasoning capability to %v", name, source, hasReasoning)
-			}
+	type ns struct{ name, source string }
+	var all []ns
+	for rows.Next() {
+		var m ns
+		if err := rows.Scan(&m.name, &m.source); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("error scanning model for backfill: %w", err)
+		}
+		all = append(all, m)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, m := range all {
+		if _, err := q.Exec(`
+		UPDATE models
+		SET has_reasoning = $3, updated_at = NOW()
+		WHERE name = $1 AND source = $2
+	`, m.name, m.source, models.IsReasoningModel(m.name)); err != nil {
+			return fmt.Errorf("error updating reasoning for model %s: %w", m.name, err)
 		}
 	}
-
-	log.Printf("Migration completed. Updated %d models", count)
+	log.Printf("Reasoning backfill completed. Updated %d models", len(all))
 	return nil
 }
 
 // ── Analytics schema ─────────────────────────────────────────────────────────
 
 // initAnalyticsSchema creates the routing_decisions table and indexes.
-func (db *DB) initAnalyticsSchema() error {
-	_, err := db.Exec(`
+func initAnalyticsSchema(q execQuerier) error {
+	_, err := q.Exec(`
 	CREATE TABLE IF NOT EXISTS routing_decisions (
 		id                 SERIAL PRIMARY KEY,
 		timestamp          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -843,21 +851,22 @@ func (db *DB) initAnalyticsSchema() error {
 
 	// Additive migration: add user_id column to routing_decisions.
 	var userIDColExists bool
-	err = db.QueryRow(`SELECT EXISTS (
+	err = q.QueryRow(`SELECT EXISTS (
 		SELECT 1 FROM information_schema.columns
 		WHERE table_name = 'routing_decisions' AND column_name = 'user_id'
 	)`).Scan(&userIDColExists)
 	if err != nil {
-		log.Printf("Error checking if user_id column exists on routing_decisions: %v", err)
+		return fmt.Errorf("failed to check user_id column on routing_decisions: %w", err)
 	} else if !userIDColExists {
-		_, err = db.Exec(`ALTER TABLE routing_decisions ADD COLUMN user_id TEXT NOT NULL DEFAULT 'anonymous'`)
+		_, err = q.Exec(`ALTER TABLE routing_decisions ADD COLUMN user_id TEXT NOT NULL DEFAULT 'anonymous'`)
 		if err != nil {
-			log.Printf("Error adding 'user_id' column to routing_decisions: %v", err)
-		} else {
-			log.Println("Added 'user_id' column to routing_decisions table")
+			return fmt.Errorf("failed to add user_id column to routing_decisions: %w", err)
 		}
+		log.Println("Added 'user_id' column to routing_decisions table")
 	}
-	_, _ = db.Exec(`CREATE INDEX IF NOT EXISTS idx_routing_decisions_user ON routing_decisions(user_id)`)
+	if _, err := q.Exec(`CREATE INDEX IF NOT EXISTS idx_routing_decisions_user ON routing_decisions(user_id)`); err != nil {
+		return fmt.Errorf("failed to create routing_decisions user index: %w", err)
+	}
 
 	return nil
 }
@@ -1237,7 +1246,7 @@ type AuditEntryRow struct {
 	Reason    *string `json:"reason"`
 }
 
-func (db *DB) initAuthSchema() error {
+func initAuthSchema(q execQuerier) error {
 	query := `
 	CREATE TABLE IF NOT EXISTS auth_providers (
 		id             TEXT PRIMARY KEY,
@@ -1304,7 +1313,7 @@ func (db *DB) initAuthSchema() error {
 	CREATE INDEX IF NOT EXISTS idx_audit_log_ts ON audit_log(timestamp);
 	CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action);
 	`
-	_, err := db.Exec(query)
+	_, err := q.Exec(query)
 	if err != nil {
 		return fmt.Errorf("failed to create auth tables: %w", err)
 	}
@@ -1603,8 +1612,8 @@ type UserAPITokenRow struct {
 }
 
 // initTokenSchema creates the user_api_tokens table.
-func (db *DB) initTokenSchema() error {
-	_, err := db.Exec(`
+func initTokenSchema(q execQuerier) error {
+	_, err := q.Exec(`
 	CREATE TABLE IF NOT EXISTS user_api_tokens (
 		id           TEXT PRIMARY KEY,
 		user_id      TEXT NOT NULL,

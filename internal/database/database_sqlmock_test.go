@@ -2,6 +2,7 @@ package database
 
 import (
 	"database/sql"
+	"errors"
 	"regexp"
 	"testing"
 	"time"
@@ -112,38 +113,31 @@ func TestUpdateModelReasoning(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestMigrateExistingModelsReasoning(t *testing.T) {
+func TestBackfillReasoning(t *testing.T) {
 	db, mock := newMockDB(t)
 	defer func() { _ = db.Close() }()
 
-	// Map iteration order is non-deterministic, so allow expectations in any order.
-	mock.MatchExpectationsInOrder(false)
+	mock.ExpectQuery(regexp.QuoteMeta(`SELECT name, source FROM models`)).
+		WillReturnRows(sqlmock.NewRows([]string{"name", "source"}).
+			AddRow("o1-mini", "openai").AddRow("gpt-4-turbo", "openai"))
+	update := regexp.QuoteMeta(`UPDATE models`)
+	mock.ExpectExec(update).WithArgs("o1-mini", "openai", true).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(update).WithArgs("gpt-4-turbo", "openai", false).WillReturnResult(sqlmock.NewResult(0, 1))
 
-	now := time.Now().UTC()
-	rows := sqlmock.NewRows([]string{"name", "source", "tags", "enabled", "has_reasoning", "updated_at"}).
-		AddRow("o1-mini", "openai", `{"capabilities":["reasoning"]}`, true, false, now).
-		AddRow("gpt-4-turbo", "openai", `{"capabilities":["general"]}`, true, false, now)
-
-	mock.ExpectQuery(regexp.QuoteMeta(`
-	SELECT name, source, tags, enabled, has_reasoning, updated_at
-	FROM models
-	`)).WillReturnRows(rows)
-
-	mock.ExpectExec(regexp.QuoteMeta(`
-		UPDATE models
-		SET has_reasoning = $3, updated_at = NOW()
-		WHERE name = $1 AND source = $2
-	`)).WithArgs("o1-mini", "openai", true).WillReturnResult(sqlmock.NewResult(0, 1))
-
-	mock.ExpectExec(regexp.QuoteMeta(`
-		UPDATE models
-		SET has_reasoning = $3, updated_at = NOW()
-		WHERE name = $1 AND source = $2
-	`)).WithArgs("gpt-4-turbo", "openai", false).WillReturnResult(sqlmock.NewResult(0, 1))
-
-	err := db.MigrateExistingModelsReasoning()
-	require.NoError(t, err)
+	require.NoError(t, backfillReasoning(db))
 	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestBackfillReasoning_UpdateError(t *testing.T) {
+	db, mock := newMockDB(t)
+	defer func() { _ = db.Close() }()
+
+	mock.ExpectQuery(`SELECT name, source FROM models`).
+		WillReturnRows(sqlmock.NewRows([]string{"name", "source"}).AddRow("o1-mini", "openai"))
+	mock.ExpectExec(`UPDATE models`).WillReturnError(errors.New("boom"))
+
+	err := backfillReasoning(db)
+	require.ErrorContains(t, err, "boom")
 }
 
 func TestInitSchema_ColumnsAlreadyExist(t *testing.T) {
@@ -199,6 +193,10 @@ func TestInitSchema_ColumnsAlreadyExist(t *testing.T) {
 
 	mock.ExpectExec(regexp.QuoteMeta(`CREATE INDEX IF NOT EXISTS idx_benchmark_results_category ON benchmark_results(model_name, source, category);`)).
 		WillReturnResult(sqlmock.NewResult(0, 0))
+
+	for _, col := range []string{"judge_model", "response"} {
+		mock.ExpectQuery(regexp.QuoteMeta(col)).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
+	}
 
 	mock.ExpectExec(regexp.QuoteMeta(`
 	CREATE TABLE IF NOT EXISTS benchmark_task_configs (
@@ -336,7 +334,7 @@ func TestInitSchema_ColumnsAlreadyExist(t *testing.T) {
 	CREATE INDEX IF NOT EXISTS idx_user_api_tokens_user ON user_api_tokens(user_id);
 	`)).WillReturnResult(sqlmock.NewResult(0, 0))
 
-	err := db.InitSchema()
+	err := initSchema(db)
 	require.NoError(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 }

@@ -195,6 +195,8 @@ type Config struct {
 	OAuthAutoProvision bool
 	SessionSecret      string // Hex-encoded key for session cookie encryption; 128 hex chars (64 bytes) recommended
 	RequireAuthForChat bool   // when true, chat/API endpoints require authentication
+
+	DatabaseMigrateOnStart bool // run pending database migrations at start (DATABASE_MIGRATE_ON_START)
 }
 
 // Load loads configuration from .env file, environment variables, and providers.json.
@@ -273,6 +275,7 @@ func Load() (*Config, error) {
 		OAuthAutoProvision:             getEnvBool("OAUTH_AUTO_PROVISION", true),
 		SessionSecret:                  getEnv("SESSION_SECRET", ""),
 		RequireAuthForChat:             getEnvBool("REQUIRE_AUTH_FOR_CHAT", false),
+		DatabaseMigrateOnStart:         getEnvBool("DATABASE_MIGRATE_ON_START", true),
 	}
 
 	// Load providers (PROVIDERS_FILE, else providers.json; the default path is optional)

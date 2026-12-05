@@ -207,6 +207,18 @@ Docker Desktop (macOS, Windows) ignores bind-mount ownership, so the defaults wo
 
 Orchestrators and load balancers can use two unauthenticated probes: `GET /healthz` (liveness, no dependencies) and `GET /readyz` (readiness, answers `503` when the database does not respond within 2 seconds). The image has no shell and no `HEALTHCHECK`; use these endpoints.
 
+### Database migrations
+
+The schema is versioned with numbered migrations embedded in the binary (table `goose_db_version`). By default the service applies pending migrations at start, under a PostgreSQL advisory lock, so Compose users need to do nothing. Existing databases upgrade in place at the next start.
+
+To migrate once per release instead (several replicas, container platforms), run the one-off command with the same environment as the service and start the replicas with `DATABASE_MIGRATE_ON_START=false`:
+
+```bash
+pipimink migrate          # in the image: the same binary as the entry point, with the argument `migrate`
+```
+
+It prints the schema version before and after and exits `0`, or non-zero on failure. A failed migration is rolled back and not recorded. With `DATABASE_MIGRATE_ON_START=false` a service refuses to start while the database lacks a migration of its binary (the error names `pipimink migrate`) and starts with a warning when the database is newer than the binary (a rollback of the image; migrations stay backward compatible).
+
 ## 4. Set up your model registry
 
 Open `http://localhost:8080/console/models` and:
@@ -334,6 +346,12 @@ Scoring methods:
 | `BENCHMARK_CONCURRENCY` | `3` | Max models benchmarked in parallel |
 | `BENCHMARK_SCHEDULE_ENABLED` | `false` | Run benchmarks automatically on a schedule |
 | `BENCHMARK_SCHEDULE_INTERVAL` | `24h` | Interval between scheduled benchmark runs |
+
+### Database
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATABASE_MIGRATE_ON_START` | `true` | Apply pending schema migrations at start. `false`: only check, and refuse to start while the database is behind (run `pipimink migrate` first) |
 
 ### Model capability tagging
 
