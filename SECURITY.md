@@ -82,6 +82,20 @@ SESSION_SECRET=<64-byte-hex-string>
 - By default PiPiMink listens on `0.0.0.0:8080`. In production, place it behind a reverse proxy (nginx, Caddy, Traefik) with TLS.
 - The pgAdmin interface (port 5050) and Authentik admin interface (port 9000) should never be exposed to the public internet.
 
+### Verify a release image
+
+Release images are signed keyless with Sigstore cosign by the `release.yml` workflow and carry SBOM and provenance
+attestations. Verify the signature before you run an image (replace `vX.Y.Z`):
+
+```sh
+cosign verify ghcr.io/izzetee/pipimink:vX.Y.Z \
+  --certificate-identity-regexp '(?i)^https://github\.com/izzetee/pipimink/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Inspect the attestations with `docker buildx imagetools inspect ghcr.io/izzetee/pipimink:vX.Y.Z --format '{{ json .SBOM }}'`
+(and `.Provenance`).
+
 ### Secret Scanning
 
-This repository has automated secret scanning via [Gitleaks](https://github.com/gitleaks/gitleaks) on every push and pull request. If a scan blocks your PR, ensure no credentials are embedded in the diff.
+This repository has automated secret scanning via [Gitleaks](https://github.com/gitleaks/gitleaks) (full history, redacted output) on every pull request and push to `main`. If a scan blocks your PR, ensure no credentials are embedded in the diff.

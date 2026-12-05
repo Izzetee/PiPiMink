@@ -13,7 +13,7 @@ vi.mock('@/hooks/useTheme', () => ({
   useTheme: () => ({ isDark: false, toggle: vi.fn() }),
 }))
 vi.mock('@/pages/SetupPage', () => ({
-  SetupPage: (_props: { onComplete: () => void }) => <div data-testid="setup-page">Setup</div>,
+  SetupPage: () => <div data-testid="setup-page">Setup</div>,
 }))
 vi.mock('@/pages/LoginPage', () => ({
   LoginPage: () => <div data-testid="login-page">Login</div>,

@@ -18,13 +18,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Removed
 
+- The separate `lint.yml`, `security.yml`, `govulncheck.yml` and `codeql.yml` workflows (their jobs now run in `ci.yml`) and `.github/copilot-instructions.md` (`AGENTS.md` is the single source for agent instructions).
 - `scripts/cleanup.sh`, the deprecated `config.LoadConfig()` and the legacy combined `docker-compose.yml` (use `./scripts/start-stack.sh`, which uses `docker-compose-db.yml` and `docker-compose-app.yml`).
 
 ### Added
 
 - `GET /healthz` (liveness) and `GET /readyz` (readiness, database ping with a 2 s timeout): public, not access-logged.
 
-- Release automation: pushing a `v*.*.*` tag (or running the `Release` workflow manually) now builds a multi-arch Docker image (`linux/amd64`, `linux/arm64`), publishes it to the GitHub Container Registry (`ghcr.io/izzetee/pipimink`) with `vX.Y.Z`, `X.Y`, and `latest` tags, and creates a GitHub Release with notes extracted from this changelog.
+- CI: one required check `ci-ok` (aggregate of all CI jobs), console ESLint (`npm run lint`), an image build for `linux/amd64` and `linux/arm64` with a Trivy scan on every pull request, a workflow lint (zizmor), blocking and pinned `govulncheck` and `golangci-lint`, a redacted full-history gitleaks scan without report artifact, all actions pinned to commit SHAs and least-privilege job permissions. Releases carry SBOM and provenance attestations and a keyless cosign signature (see `SECURITY.md`), run only on a `vX.Y.Z` tag ref and no longer accept a tag input.
+- Release automation: pushing a `v*.*.*` tag (or dispatching the `Release` workflow on an existing tag) now builds a multi-arch Docker image (`linux/amd64`, `linux/arm64`), publishes it to the GitHub Container Registry (`ghcr.io/izzetee/pipimink`) with `vX.Y.Z`, `X.Y`, and `latest` tags, and creates a GitHub Release with notes extracted from this changelog.
 
 ## [0.6.0] — Authentication, Console & Judge Strictness
 
