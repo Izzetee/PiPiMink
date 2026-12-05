@@ -22,10 +22,10 @@ database or any provider.
 - **WHEN** `REQUIRE_AUTH_FOR_CHAT=true`, OAuth is configured and a client sends `GET /healthz` without credentials
 - **THEN** the response is `200`, not `401` or a redirect
 
-#### Scenario: Only the exact path is public
+#### Scenario: Only the exact path is a probe
 
 - **WHEN** a client sends `GET /healthz/x` or `GET /readyz/x` without credentials
-- **THEN** the response is `401`, because only the exact probe paths skip authentication
+- **THEN** the response is `404` and never a probe response, because only the exact probe paths are routed and public
 
 ### Requirement: Readiness endpoint
 

@@ -96,6 +96,22 @@ paths:
       summary: Process a chat request
       tags:
       - chat
+  /healthz:
+    get:
+      description: Returns 200 while the process is running. Does not touch the database
+        or any provider.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Liveness probe
+      tags:
+      - health
   /models:
     get:
       description: Returns a list of all available models
@@ -326,6 +342,28 @@ paths:
       tags:
       - models
       - admin
+  /readyz:
+    get:
+      description: Returns 200 when the database answers a ping within 2 seconds,
+        otherwise 503.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Readiness probe
+      tags:
+      - health
   /v1/chat/completions:
     post:
       consumes:

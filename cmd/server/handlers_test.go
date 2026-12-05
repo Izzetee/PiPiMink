@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -78,6 +79,11 @@ func (m *MockDB) DeleteModelFull(name, source string) error {
 
 func (m *MockDB) Close() error {
 	args := m.Called()
+	return args.Error(0)
+}
+
+func (m *MockDB) Ping(ctx context.Context) error {
+	args := m.Called(ctx)
 	return args.Error(0)
 }
 

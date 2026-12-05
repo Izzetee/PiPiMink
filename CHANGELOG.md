@@ -12,12 +12,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The Go module path is now `github.com/Izzetee/pipimink` (was `PiPiMink`); forks and open branches must rewrite their imports (`go mod edit -module github.com/Izzetee/pipimink` and replace `"PiPiMink/` with `"github.com/Izzetee/pipimink/`). `go.mod` now has one direct and one indirect `require` block.
 - `scripts/update_models.sh` now requires `ADMIN_API_KEY` in the environment (no built-in fallback key) and no longer reads `.env`; it and `scripts/test_chat_request.sh` pass credentials to `curl` on standard input instead of the command line.
+- **BREAKING:** the container image no longer contains `.env`, `providers.json` or `providers.example.json`, runs as a non-root user (UID/GID `65532`) on a distroless base, and all base images are pinned by digest. Operators who baked a `.env` into a self-built image must mount it or pass the variables (the Compose files already mount them). On Linux, set `PIPIMINK_UID`/`PIPIMINK_GID` to the owner of bind-mounted files. A `.dockerignore` keeps config files and secrets out of the build context.
+- Configuration write-back (`.env`, `providers.json`) falls back to an in-place write when the container user cannot create files in the working directory; `.env` is always kept at mode `0600` and a write that cannot set that mode is refused.
+- The `X-API-Key` admin key is compared in constant time.
 
 ### Removed
 
 - `scripts/cleanup.sh`, the deprecated `config.LoadConfig()` and the legacy combined `docker-compose.yml` (use `./scripts/start-stack.sh`, which uses `docker-compose-db.yml` and `docker-compose-app.yml`).
 
 ### Added
+
+- `GET /healthz` (liveness) and `GET /readyz` (readiness, database ping with a 2 s timeout): public, not access-logged.
 
 - Release automation: pushing a `v*.*.*` tag (or running the `Release` workflow manually) now builds a multi-arch Docker image (`linux/amd64`, `linux/arm64`), publishes it to the GitHub Container Registry (`ghcr.io/izzetee/pipimink`) with `vX.Y.Z`, `X.Y`, and `latest` tags, and creates a GitHub Release with notes extracted from this changelog.
 

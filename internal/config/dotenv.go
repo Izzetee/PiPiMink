@@ -55,7 +55,7 @@ func RemoveDotEnvKey(key string) error {
 	return writeDotEnv(existing)
 }
 
-// writeDotEnv writes all values to the .env file atomically via a temp file + rename.
+// writeDotEnv writes all values to the .env file (mode 0600, atomic when the directory allows it).
 func writeDotEnv(values map[string]string) error {
 	path, err := dotenvPath()
 	if err != nil {
@@ -65,13 +65,5 @@ func writeDotEnv(values map[string]string) error {
 	if err != nil {
 		return fmt.Errorf("marshal .env: %w", err)
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, []byte(content), 0644); err != nil {
-		return fmt.Errorf("write temp .env: %w", err)
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		_ = os.Remove(tmp)
-		return fmt.Errorf("rename temp .env: %w", err)
-	}
-	return nil
+	return writeFileReplacing(path, []byte(content), 0600, true)
 }

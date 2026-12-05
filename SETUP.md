@@ -193,6 +193,20 @@ Service URLs:
 - pgAdmin: `http://localhost:5050`
 - Authentik (if started): `http://localhost:9000`
 
+### Container image
+
+The image is built on a distroless base and runs as a non-root user (UID/GID `65532`). It contains the binary only: **no `.env`, `providers.json` or `providers.example.json`** is baked in, so pass settings as environment variables or mount the files (the Compose files mount `./.env` and `./providers.json` read-write so Console changes persist). A self-built image no longer picks up a `.env` from the build directory.
+
+On a Linux host the container user must be able to write the mounted files. Set the owner of your files in the shell or in the Compose `.env` (these are not secrets):
+
+```bash
+PIPIMINK_UID=$(id -u) PIPIMINK_GID=$(id -g) docker compose -f docker-compose-app.yml up -d
+```
+
+Docker Desktop (macOS, Windows) ignores bind-mount ownership, so the defaults work there. `.env` is always kept at mode `0600`.
+
+Orchestrators and load balancers can use two unauthenticated probes: `GET /healthz` (liveness, no dependencies) and `GET /readyz` (readiness, answers `503` when the database does not respond within 2 seconds). The image has no shell and no `HEALTHCHECK`; use these endpoints.
+
 ## 4. Set up your model registry
 
 Open `http://localhost:8080/console/models` and:

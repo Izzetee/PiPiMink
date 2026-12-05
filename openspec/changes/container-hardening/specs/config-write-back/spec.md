@@ -10,8 +10,9 @@ in the default (writable) mode, so that write-back works under any container use
 ### Requirement: Write-back without a writable directory
 
 When the service writes `.env` or the providers file and cannot create the temporary file next to the target or cannot
-rename it over the target, it SHALL write the existing target file in place and the request SHALL succeed, unless the
-`.env` mode cannot be set (requirement "Private .env file").
+rename it over the target because of permission denied, a read-only file system or a busy target (`EBUSY`), it SHALL
+write the existing target file in place and the request SHALL succeed, unless the `.env` mode cannot be set (requirement
+"Private .env file"). Any other error SHALL be returned and the target SHALL stay unchanged.
 
 #### Scenario: Directory not writable
 
