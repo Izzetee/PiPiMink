@@ -22,18 +22,12 @@ export function ModelUsageCharts({ usage }: ModelUsageChartsProps) {
 
   const donutSegments = useMemo(() => {
     const circumference = 2 * Math.PI * 70
-    let offset = 0
-    return usage.map((entry, i) => {
-      const c = MODEL_COLORS[i % MODEL_COLORS.length]!
-      const length = (entry.percentage / 100) * circumference
-      const segment = {
-        offset,
-        length,
-        color: c.ring,
-      }
-      offset += length
-      return segment
-    })
+    const lengths = usage.map((entry) => (entry.percentage / 100) * circumference)
+    return usage.map((_, i) => ({
+      offset: lengths.slice(0, i).reduce((sum, l) => sum + l, 0),
+      length: lengths[i]!,
+      color: MODEL_COLORS[i % MODEL_COLORS.length]!.ring,
+    }))
   }, [usage])
 
   const circumference = 2 * Math.PI * 70

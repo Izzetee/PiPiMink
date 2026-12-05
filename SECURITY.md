@@ -85,15 +85,15 @@ SESSION_SECRET=<64-byte-hex-string>
 ### Verify a release image
 
 Release images are signed keyless with Sigstore cosign by the `release.yml` workflow and carry SBOM and provenance
-attestations. Verify the signature before you run an image (replace `X.Y.Z`):
+attestations. Verify the signature before you run an image (replace `vX.Y.Z`):
 
 ```sh
-cosign verify ghcr.io/izzetee/pipimink:X.Y.Z \
-  --certificate-identity-regexp '(?i)^https://github\.com/izzetee/pipimink/\.github/workflows/release\.yml@refs/tags/v' \
+cosign verify ghcr.io/izzetee/pipimink:vX.Y.Z \
+  --certificate-identity-regexp '(?i)^https://github\.com/izzetee/pipimink/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Inspect the attestations with `docker buildx imagetools inspect ghcr.io/izzetee/pipimink:X.Y.Z --format '{{ json .SBOM }}'`
+Inspect the attestations with `docker buildx imagetools inspect ghcr.io/izzetee/pipimink:vX.Y.Z --format '{{ json .SBOM }}'`
 (and `.Provenance`).
 
 ### Secret Scanning

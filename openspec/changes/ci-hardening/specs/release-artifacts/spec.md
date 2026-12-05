@@ -14,8 +14,8 @@ Each release image index SHALL carry a keyless Sigstore signature issued to the 
 
 #### Scenario: Verify a release
 
-- **WHEN** an operator runs `cosign verify ghcr.io/izzetee/pipimink:<version>
-  --certificate-identity-regexp '(?i)^https://github\.com/izzetee/pipimink/\.github/workflows/release\.yml@refs/tags/v'
+- **WHEN** an operator runs `cosign verify ghcr.io/izzetee/pipimink:v<version>
+  --certificate-identity-regexp '(?i)^https://github\.com/izzetee/pipimink/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
   --certificate-oidc-issuer https://token.actions.githubusercontent.com`
 - **THEN** cosign reports the signature as verified and exits `0`
 
@@ -25,7 +25,7 @@ Each platform image of a release SHALL carry an SBOM attestation and a build pro
 
 #### Scenario: Attestations present
 
-- **WHEN** `docker buildx imagetools inspect ghcr.io/izzetee/pipimink:<version> --format '{{ json .SBOM }}'` and the same
+- **WHEN** `docker buildx imagetools inspect ghcr.io/izzetee/pipimink:v<version> --format '{{ json .SBOM }}'` and the same
   command with `.Provenance` run
 - **THEN** both print a non-empty JSON document for `linux/amd64` and `linux/arm64`
 

@@ -192,15 +192,8 @@ export function ModelDashboard({
   const allSelected =
     filteredModels.length > 0 && selected.size === filteredModels.length
 
-  const SortHeader = ({
-    label,
-    sortable,
-    className = '',
-  }: {
-    label: string
-    sortable: SortKey
-    className?: string
-  }) => (
+  // A render function, not a component: a component defined inside render remounts on every render.
+  const renderSortHeader = (label: string, sortable: SortKey, className = '') => (
     <th
       className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 cursor-pointer select-none hover:text-slate-600 dark:hover:text-slate-300 transition-colors ${className}`}
       onClick={() => handleSort(sortable)}
@@ -317,17 +310,17 @@ export function ModelDashboard({
                 <th className="w-14 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   On/Off
                 </th>
-                <SortHeader label="Model" sortable="name" className="min-w-[180px]" />
-                <SortHeader label="Provider" sortable="provider" />
-                <SortHeader label="Status" sortable="status" />
+                {renderSortHeader('Model', 'name', 'min-w-[180px]')}
+                {renderSortHeader('Provider', 'provider')}
+                {renderSortHeader('Status', 'status')}
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 w-10">
                   <Brain className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 min-w-[260px]">
                   Benchmarks
                 </th>
-                <SortHeader label="Latency" sortable="avgResponseTime" />
-                <SortHeader label="Updated" sortable="updatedAt" />
+                {renderSortHeader('Latency', 'avgResponseTime')}
+                {renderSortHeader('Updated', 'updatedAt')}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">

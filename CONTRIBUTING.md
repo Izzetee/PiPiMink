@@ -163,7 +163,7 @@ go test -cover ./...    # with coverage
 - Integration tests require a live PostgreSQL instance (use the compose stack).
 - Unit tests use `sqlmock` — see existing patterns in `internal/database/`.
 - Extend `cmd/server/test_utils.go` and `internal/llm/test_helpers.go` before adding new fixtures.
-- The Docker build runs `go test -v ./...` — a failing test will block the image build.
+- The Docker build does not run tests; CI runs them in `Quality And Tests`.
 - Frontend:
 
   ```bash

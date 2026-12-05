@@ -33,14 +33,18 @@ fork PRs cannot reach write tokens or secrets.
 - **D4 ESLint** (decided). Flat config with `@eslint/js` recommended, `typescript-eslint` recommended (type-aware rules
   off for speed), `eslint-plugin-react-hooks` recommended; script `"lint": "eslint . --max-warnings 0"`; the `Frontend`
   job runs it after `npm ci`. Findings in existing code are fixed here; if more than about 50 need manual work, the
-  rules stay but the fixes split into a preparatory PR and this change waits for it.
+  rules stay but the fixes split into a preparatory PR and this change waits for it. The `recommended` preset flags
+  16 places: 6 are fixed (`static-components`, `immutability`), the 10 `set-state-in-effect` findings are mount-time
+  data loaders. **Backlog**: `react-hooks/set-state-in-effect` is off in `eslint.config.js` until those loaders move to
+  a data layer (follow-up change).
 - **D5 Image Build And Scan** (decided). `docker/setup-buildx-action` and `docker/build-push-action` (SHA-pinned) build
   `linux/amd64,linux/arm64` with `push: false` and GitHub Actions cache, then a second build loads `linux/amd64` as
   `pipimink:ci` (cache hit). Trivy runs from its official image pinned by digest
   (`docker run --rm -v "$PWD":/src:ro aquasec/trivy@sha256:…`) on an image tarball (`docker save`) and on the Dockerfile
   (`trivy config`), `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`. Running the image avoids a third-party
-  action with a mutable tag; Renovate maintains the digest through a custom manager (`renovate` change, D7 there). QEMU is still set up for the arm64 `RUN` steps of the final
-  stage (none in a distroless stage, so the cost is small).
+  action with a mutable tag; Renovate maintains the digest through a custom manager (`renovate` change, D7 there). No QEMU (S21): the Dockerfile
+  cross-compiles on the build platform and its final stage has no `RUN`; setup-buildx pins the BuildKit image with
+  `driver-opts: image=moby/buildkit:<version>@sha256:<digest>`.
 - **D6 Remove `.github/copilot-instructions.md`** (owner decision Q7; decided 2026-12-05). It is a second, older copy of
   `AGENTS.md` (which Copilot reads as well) and already disagrees with it. Alternatives: keep; replace with a one-line
   pointer to `AGENTS.md`.
@@ -63,7 +67,7 @@ fork PRs cannot reach write tokens or secrets.
   flag through an `env:` variable, never through an expression inside `run:`.
 - **D10 Release** (decided). Job `image` (`packages: write`, `id-token: write`, `contents: read`): the first step fails
   unless `GITHUB_REF_TYPE` is `tag` and `GITHUB_REF_NAME` matches `^v[0-9]+\.[0-9]+\.[0-9]+$` (both read from the
-  runner's environment, no expression in `run:`), then QEMU, buildx, login with `GITHUB_TOKEN`, `build-push-action` with
+  runner's environment, no expression in `run:`), then buildx (BuildKit pinned by digest, no QEMU; S21), login with `GITHUB_TOKEN`, `build-push-action` with
   `sbom: true`, `provenance: mode=max` and no `cache-from`/`cache-to` (a release never reads the Actions cache that PR
   runs write, so a poisoned cache entry cannot reach a release; S19), then `sigstore/cosign-installer` and
   `cosign sign --yes ghcr.io/…@<index digest>` (keyless, OIDC). Job `release` (`contents: write`, `needs: image`) writes
