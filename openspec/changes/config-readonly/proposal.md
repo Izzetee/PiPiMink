@@ -20,8 +20,10 @@ three changes split from the former `k8s-readiness` plan (`versioned-migrations`
 - **Providers file path**: `PROVIDERS_FILE` names the providers JSON file (default `providers.json` in the working
   directory). When it is set explicitly and the file is missing or invalid, the start fails with a clear error instead of
   falling back to the built-in OpenAI default.
-- **Variable names validated**: the vault `{envVarName}` and a provider's `api_key_env` must match `^[A-Z][A-Z0-9_]*$` and
-  must not be a name PiPiMink reads for its own configuration; otherwise `400`. Existing files are read as before.
+- **Variable names validated**: the vault `{envVarName}` and every non-empty provider or per-model `api_key_env` must
+  match `^[A-Z][A-Z0-9_]*$` and must not be a name PiPiMink reads for its own configuration, a PostgreSQL driver
+  variable (`PG*`) or a platform name; otherwise `400`. An empty `api_key_env` (keyless local providers) stays allowed.
+  Existing files are read as before.
 - **Masking**: a masked value shows at most its last 4 characters, and none for values shorter than 16 characters.
 - Docs: `SETUP.md` gains a section "Running on a container platform" (generic: environment and secrets, mounted
   providers file, read-only root file system, probes); `.env.example` lists the new names.
@@ -46,9 +48,9 @@ None.
 - Database schema: none. HTTP API: no new endpoint; the configuration-changing endpoints can return `409` in read-only
   mode, the vault and provider endpoints return `400` for an invalid or reserved variable name (Swagger annotations
   updated). Environment variable names (new): `CONFIG_READONLY`, `PROVIDERS_FILE`. `providers.json` fields: none (the
-  existing `api_key_env` is validated on API writes). Docker image: none.
-- **BREAKING (API)**: storing a key under a lower-case or reserved name, or a provider whose `api_key_env` is reserved,
-  now answers `400`; reserved names are managed through `PATCH /admin/settings` as before.
+  existing `api_key_env` and `model_configs[].api_key_env` are validated on API writes). Docker image: none.
+- **BREAKING (API)**: storing a key under a lower-case or reserved name, or a provider or model config whose
+  `api_key_env` is reserved, now answers `400`; reserved names are managed through `PATCH /admin/settings` as before.
 - Depends on `cleanup` (module path) and `container-hardening` (shared write helper).
 
 ## Out of scope

@@ -10,7 +10,8 @@ in the default (writable) mode, so that write-back works under any container use
 ### Requirement: Write-back without a writable directory
 
 When the service writes `.env` or the providers file and cannot create the temporary file next to the target or cannot
-rename it over the target, it SHALL write the existing target file in place and the request SHALL succeed.
+rename it over the target, it SHALL write the existing target file in place and the request SHALL succeed, unless the
+`.env` mode cannot be set (requirement "Private .env file").
 
 #### Scenario: Directory not writable
 
@@ -25,7 +26,9 @@ rename it over the target, it SHALL write the existing target file in place and 
 
 ### Requirement: Private .env file
 
-Every `.env` file the service creates or writes SHALL end with permission mode `0600`, also after an in-place write.
+Every `.env` file the service creates or writes SHALL end with permission mode `0600`, also after an in-place write. The
+service SHALL set the mode before it writes; when the mode cannot be set, it SHALL NOT write the file and the request
+SHALL fail.
 
 #### Scenario: New file
 
@@ -36,3 +39,9 @@ Every `.env` file the service creates or writes SHALL end with permission mode `
 
 - **WHEN** `.env` exists with mode `0644` and the write falls back to an in-place write
 - **THEN** `.env` has mode `0600` afterwards
+
+#### Scenario: Mode cannot be set
+
+- **WHEN** the write falls back to an in-place write of `.env` and setting mode `0600` fails (simulated in a Go test),
+  then an admin stores an API key through `PUT /admin/api-keys/{name}`
+- **THEN** the response is `500`, `.env` is byte-identical and the process environment value is unchanged

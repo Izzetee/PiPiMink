@@ -22,7 +22,7 @@ is older than the `go 1.26.0` line of `go.mod`; there is no `.dockerignore` and 
   write-back to bind-mounted files keeps working. The unused `assets/` copy is dropped (README images only).
 - Configuration write-back works when the container runs under another UID (`/app` then not writable): `.env` and the
   providers file are written in place when the temporary file cannot be created or renamed; `.env` is always left
-  with mode `0600`.
+  with mode `0600`, and a `.env` write is refused when that mode cannot be set.
 - New public endpoints `GET /healthz` (liveness, no dependencies) and `GET /readyz` (readiness, database ping with a short
   timeout); both are exact-path matches that skip authentication and the access log.
 - The `X-API-Key` check compares in constant time (`crypto/subtle`).

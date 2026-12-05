@@ -43,10 +43,12 @@ change for an operator who runs the documented Compose stack beyond the optional
   `PIPIMINK_UID` (D7) runs as a UID that cannot create files in `/app`; today `SaveProviders` fails at the temp file
   before its in-place fallback and `writeDotEnv` has no fallback at all. Both move onto one helper in `internal/config`
   (`writeFileReplacing(path, data, mode)`): temp file plus rename; when the temp file cannot be created or the rename
-  fails, write the existing target in place (`O_WRONLY|O_TRUNC`, no create) and then `os.Chmod` it to the mode,
-  because `os.WriteFile` sets the mode on create only. `.env` uses `0600` (it holds keys; S20), the providers file keeps
-  `0644` (names only). A failed `Chmod` on a bind mount is logged as a warning, not an error. Making `/app`
-  world-writable was rejected (any process in the container could replace the files).
+  fails, write the existing target in place (`O_WRONLY|O_TRUNC`, no create). The temp file is created by
+  `os.CreateTemp` (mode `0600`) and set to the target mode before the rename. Before an in-place write the helper calls
+  `os.Chmod(path, mode)` first, because `os.WriteFile` sets the mode on create only; for `.env` (`0600`, it holds keys;
+  S20, R14) a failed `Chmod` returns an error before the file is opened, so the content stays unchanged and the request
+  answers `500`. The providers file keeps `0644` (names only) and a failed `Chmod` there stays a logged warning. Making
+  `/app` world-writable was rejected (any process in the container could replace the files).
 - **D8 Constant-time admin key check** (decided). `identifyCaller` compares `X-API-Key` with
   `subtle.ConstantTimeCompare` instead of `==`; the file is touched for `isPublicPath` anyway.
 - **D6 Probes** (decided). `/healthz` returns a constant; `/readyz` calls a new `DatabaseInterface.Ping(ctx)`
@@ -70,7 +72,8 @@ change for an operator who runs the documented Compose stack beyond the optional
 - [In-place write is not atomic] → only used when the atomic path is impossible, as `SaveProviders` already does for
   single-file bind mounts; a crash mid-write can truncate the file, the operator's copy on the host is the backup.
 - [Unauthenticated `/readyz` triggers a database ping] → accepted: `PingContext` on a pooled connection is cheap and the
-  endpoint has no input; caching the result for about 1 s is backlog if load ever shows up (S16).
+  endpoint has no input; caching the result for about 1 s is backlog if load ever shows up (S16). The pool has no
+  connection limit today, so a request flood can exhaust PostgreSQL connections; a pool limit is backlog.
 - [Digest pins go stale] → Renovate digest updates (`renovate`).
 
 ## Migration Plan
@@ -92,7 +95,7 @@ OpenSpec change `container-hardening`: Go builder from go.mod, all base images p
 image no longer contains .env or providers.json, runs as UID 65532 on a distroless static base, cross-compiles amd64 and
 arm64 on the build platform, and the service gets public /healthz (liveness) and /readyz (database ping) endpoints.
 Config write-back falls back to an in-place write when the container runs under another UID, .env is kept at mode
-0600, and the admin key is compared in constant time.
+0600 (a .env write that cannot set that mode is refused), and the admin key is compared in constant time.
 
 BREAKING for self-built images that relied on a baked-in .env: mount it or pass the variables (as the Compose files do).
 On Linux with writable bind mounts set PIPIMINK_UID/PIPIMINK_GID to the owner of the files (SETUP.md).
@@ -125,3 +128,9 @@ docker run --read-only with /healthz 200, write-back tests with a read-only dire
 | S15 `.dockerignore` misses `providers.json.tmp` and backups | fixed: D4, `.dockerignore` list, spec regex widened |
 | S16 probe paths as prefixes; ping per request | fixed: exact match (D6, task 1.2); ping cache accepted as backlog (Risks) |
 | S20 `.env` mode kept on in-place write | fixed here (D5, spec `config-write-back`); the mask part is in `config-readonly` |
+
+## Review round 2
+
+| Finding | Resolution |
+| --- | --- |
+| R14 warning-only `Chmod` leaves keys readable | fixed: `Chmod` before the in-place write, `.env` write refused when it fails (D5, spec scenario "Mode cannot be set", task 1.3) |

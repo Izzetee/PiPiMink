@@ -24,9 +24,11 @@
 
 ## 3. Names and masking
 
-- [ ] 3.1 `config.ValidateKeyName` (D3) in the vault `PUT`/`DELETE` and the provider `POST`/`PUT` handlers, Swagger
-  `400` annotations; check: tests for the scenarios of requirement "Managed variable names", including every settings
-  registry key as a rejected name
+- [ ] 3.1 `config.ValidateKeyName` (D3) in the vault `PUT`/`DELETE`, the provider `POST`/`PUT` and the
+  `PUT /providers/{name}/model-configs` handlers (non-empty names only, nested `model_configs` included), Swagger `400`
+  annotations; check: tests for the scenarios of requirement "Managed variable names", including every settings
+  registry key and one name per deny prefix as a rejected name, `DATABASE_URL` as a model key variable through both
+  provider routes, and the keyless provider
 - [ ] 3.2 `maskValue` per D4; check: tests for the scenarios of requirement "Masked values"
 
 ## 4. Docs and final checks

@@ -76,13 +76,15 @@ changing in-memory state.
 
 ### Requirement: Managed variable names
 
-The API key vault and a provider's `api_key_env` SHALL accept only names that match `^[A-Z][A-Z0-9_]*$` and are not one
-of PiPiMink's own configuration names; any other name SHALL be rejected with `400` before any change.
+The API key vault and every non-empty provider or per-model `api_key_env` SHALL accept only names that match
+`^[A-Z][A-Z0-9_]*$`, are not one of PiPiMink's own configuration names or a platform name (`HOME`, `HOSTNAME`, `PATH`)
+and do not start with `OAUTH_`, `SESSION_`, `PG` or `KUBERNETES_`; any other name SHALL be rejected with `400` before
+any change. An empty provider or per-model `api_key_env` SHALL stay allowed.
 
 #### Scenario: Reserved name in the vault
 
-- **WHEN** an admin sends `PUT /admin/api-keys/DATABASE_URL`, `PUT /admin/api-keys/OAUTH_CLIENT_SECRET` or
-  `PUT /admin/api-keys/ADMIN_API_KEY`
+- **WHEN** an admin sends `PUT /admin/api-keys/DATABASE_URL`, `PUT /admin/api-keys/OAUTH_CLIENT_SECRET`,
+  `PUT /admin/api-keys/ADMIN_API_KEY` or `PUT /admin/api-keys/PGSSLMODE`
 - **THEN** each answers `400`, `.env` is byte-identical and the process environment value is unchanged
 
 #### Scenario: Malformed name in the vault
@@ -94,6 +96,20 @@ of PiPiMink's own configuration names; any other name SHALL be rejected with `40
 
 - **WHEN** an admin sends `POST /providers` with `api_key_env` set to `DATABASE_URL`
 - **THEN** the response is `400` and the providers file is byte-identical
+
+#### Scenario: Reserved name as a model key variable
+
+- **WHEN** an admin sends `POST /providers` with one `model_configs` entry whose `api_key_env` is `DATABASE_URL`, or
+  `PUT /providers/{name}/model-configs` for an existing provider with such an entry
+- **THEN** each answers `400`, the providers file is byte-identical and `GET /providers` (admin) shows the provider list
+  and model configs unchanged
+
+#### Scenario: Keyless provider
+
+- **WHEN** an admin sends `POST /providers` for a local provider with `api_key_env` set to `""`, then
+  `PUT /providers/{name}` for it with `api_key_env` `""`
+- **THEN** the create answers `201`, the update `200`, and the providers file holds the provider with an empty
+  `api_key_env`
 
 #### Scenario: Provider key name accepted
 

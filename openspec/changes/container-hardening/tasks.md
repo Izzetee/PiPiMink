@@ -12,7 +12,7 @@
   `grep -c 'apiKey == s.config.AdminAPIKey' cmd/server/auth_middleware.go` prints `0`
 - [ ] 1.3 Shared write helper (D5) used by `SaveProviders` and `writeDotEnv`; check: new tests in
   `internal/config` cover every scenario of `specs/config-write-back/spec.md` (the read-only-directory cases skip when
-  the test runs as root)
+  the test runs as root; "Mode cannot be set" is a handler test with the failure injected into the helper)
 - [ ] 1.4 Regenerate Swagger; check: `./scripts/generate-swagger.sh` and the `docs/` diff contains only the two endpoints
 
 ## 2. Image
