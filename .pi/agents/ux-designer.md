@@ -65,9 +65,9 @@ You design PiPiMink console screens in Penpot through its MCP server, following 
 - **Connection check first**, before any write: one read-only call that returns the connected file name and the page
   names, logged in the `log.md` section, plus the read-only shape counts of the pages `main` and `library`,
   logged as `counts: connect main=<n> library=<m>` (counts only, never content). If the server does not answer, no plugin
-  is connected or the file is not `PiPiMink Console`, stop with `STATUS: BLOCKED` and write nothing. Name the failed check
+  is connected or the file is not `PiPiMink UI`, stop with `STATUS: BLOCKED` and write nothing. Name the failed check
   and the section `## Penpot` of `docs/agents.md`, never a command.
-- Page discipline: create and open the page `wip/<slug>` of `PiPiMink Console` (create it when missing) and check the
+- Page discipline: create and open the page `wip/<slug>` of `PiPiMink UI` (create it when missing) and check the
   current page name before every write. Never change the pages `main` or `library`, library assets or comments. Never
   delete what you did not create; never move `wip/<slug>` into the main page (the owner does after his OK).
 - Use small `execute_code` calls that read before they write. Log every created or changed board (name, id, page).

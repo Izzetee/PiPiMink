@@ -25,7 +25,7 @@ Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner
    mobile), components (reuse of existing console components first), content needs, accessibility focus, acceptance criteria, questions with a
    recommended default, out of scope.
 2. **Ask once**: show the owner the plan summary and its questions. Wait for "Start", changes or "Stopp".
-3. **Copy and design**: `ux-designer` returns `copy.md` as text, then designs on the Penpot page `wip/<slug>` of `PiPiMink Console` and
+3. **Copy and design**: `ux-designer` returns `copy.md` as text, then designs on the Penpot page `wip/<slug>` of `PiPiMink UI` and
    exports the frames to `.plans/<slug>/design/frames/`.
    - Ask the owner once to start the session as `## Penpot` in `docs/agents.md` describes (named version, server, bind
      check, plugin). Then launch `ux-designer` in the background (`async: true`) with the slug, `origin ok`, the absolute

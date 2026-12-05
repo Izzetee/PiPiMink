@@ -407,7 +407,7 @@ print, quote or copy that file's content.
   the code; the code wins on conflict.
 - **Penpot first for console UI**: `.pi/agents/ux-designer.md` grants `mcp:penpot/` tools, so a change that alters the look
   of `web/console` is designed in Penpot first (skill `design-iteration`, page `wip/<slug>` of the file
-  `PiPiMink Console`), approved by the owner, then coded against the frames. The official Penpot MCP server runs pinned on
+  `PiPiMink UI`), approved by the owner, then coded against the frames. The official Penpot MCP server runs pinned on
   the owner's workstation while he designs (`docs/agents.md`); without it the design step waits. Only `ux-designer` has
   Penpot tools. The server's ports have no authentication, so no agent other than `ux-designer`, the orchestrator
   included, contacts `localhost:4400-4402` by any means (curl, node, a script). `execute_code` can change the whole open
