@@ -6,7 +6,9 @@ services:
     environment:
       # ⚠️  DEVELOPMENT DEFAULTS — change these for any networked or production deployment.
       # Pass real values via environment variables or Docker secrets instead of hardcoding them.
+      # Development-only placeholder user.
       POSTGRES_USER: user
+      # Development-only placeholder password.
       POSTGRES_PASSWORD: password
       POSTGRES_DB: mydatabase
     ports:
@@ -22,7 +24,9 @@ services:
     image: dpage/pgadmin4:latest
     environment:
       # ⚠️  DEVELOPMENT DEFAULTS — never expose pgAdmin to the public internet with these credentials.
+      # Development-only placeholder login.
       - PGADMIN_DEFAULT_EMAIL=admin@admin.com
+      # Development-only placeholder password.
       - PGADMIN_DEFAULT_PASSWORD=admin
     volumes:
       - pgadmin_data:/var/lib/pgadmin

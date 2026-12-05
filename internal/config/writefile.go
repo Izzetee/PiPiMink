@@ -1,10 +1,12 @@
 package config
 
 import (
+	"errors"
 	"fmt"
-	"log"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 )
 
 // chmodFile is os.Chmod; tests replace it through SetChmodForTest.
@@ -20,22 +22,31 @@ func SetChmodForTest(f func(string, os.FileMode) error) (restore func()) {
 	return func() { chmodFile = old }
 }
 
-// writeFileReplacing writes data to path via a temp file plus rename. When the temp
-// file cannot be created, chmodded or renamed (read-only directory for the container
-// user, single-file bind mount), it writes the existing target in place. The mode is
-// set before the in-place write; with strictMode a failing chmod aborts the write
-// and leaves the file untouched, otherwise it is only logged.
+// cannotCreateHere reports errors that mean "no file can be created or replaced in this
+// directory" (permission denied, read-only filesystem, EBUSY of a bind-mounted file).
+// Only these allow the in-place fallback; disk full, I/O errors and the like are returned.
+func cannotCreateHere(err error) bool {
+	return errors.Is(err, fs.ErrPermission) || errors.Is(err, syscall.EROFS) || errors.Is(err, syscall.EBUSY)
+}
+
+// writeFileReplacing writes data to path via a temp file plus rename. When that fails
+// with an error of cannotCreateHere (read-only directory for the container user,
+// single-file bind mount), it writes the existing target in place. With strictMode the
+// target is chmodded to mode before the in-place write and a failing chmod aborts the
+// write, leaving the file untouched; without it the existing mode is kept.
 func writeFileReplacing(path string, data []byte, mode os.FileMode, strictMode bool) error {
 	tmpErr := writeViaTemp(path, data, mode)
 	if tmpErr == nil {
 		return nil
 	}
+	if !cannotCreateHere(tmpErr) {
+		return tmpErr
+	}
 
-	if err := chmodFile(path, mode); err != nil {
-		if strictMode {
+	if strictMode {
+		if err := chmodFile(path, mode); err != nil {
 			return fmt.Errorf("set mode %o on %s: %w", mode, filepath.Base(path), err)
 		}
-		log.Printf("Warning: could not set mode %o on %s: %v", mode, filepath.Base(path), err)
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0)
 	if err != nil {

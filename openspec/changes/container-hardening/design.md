@@ -46,7 +46,9 @@ change for an operator who runs the documented Compose stack beyond the optional
   `os.CreateTemp` (mode `0600`) and set to the target mode before the rename. Before an in-place write the helper calls
   `os.Chmod(path, mode)` first, because `os.WriteFile` sets the mode on create only; for `.env` (`0600`, it holds keys;
   S20, R14) a failed `Chmod` returns an error before the file is opened, so the content stays unchanged and the request
-  answers `500`. The providers file keeps `0644` (names only) and a failed `Chmod` there stays a logged warning. Making
+  answers `500`. The providers file keeps `0644` for new files (names only) and is not chmodded on an in-place write:
+  its existing mode stays. The fallback runs only for errors that mean "cannot create a file here" (permission denied,
+  read-only filesystem, `EBUSY`); any other temp-file error (disk full, I/O) is returned. Making
   `/app` world-writable was rejected (any process in the container could replace the files).
 - **D8 Constant-time admin key check** (decided). `identifyCaller` compares `X-API-Key` with
   `subtle.ConstantTimeCompare` instead of `==`; the file is touched for `isPublicPath` anyway.
@@ -73,6 +75,8 @@ change for an operator who runs the documented Compose stack beyond the optional
 - [Unauthenticated `/readyz` triggers a database ping] → accepted: `PingContext` on a pooled connection is cheap and the
   endpoint has no input; caching the result for about 1 s is backlog if load ever shows up (S16). The pool has no
   connection limit today, so a request flood can exhaust PostgreSQL connections; a pool limit is backlog.
+- [Swagger docs are about 1000 lines stale] → task 1.4 adds only the two probe blocks to the existing `docs/` files; a
+  full regeneration is a separate change.
 - [Digest pins go stale] → Renovate digest updates (`renovate`).
 
 ## Migration Plan

@@ -1,9 +1,11 @@
 package config
 
 import (
-	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -51,15 +53,37 @@ func TestWriteFileReplacing_ReadOnlyDirectory(t *testing.T) {
 func TestWriteFileReplacing_RenameFails(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "f")
-	require.NoError(t, os.WriteFile(path, []byte("old"), 0644))
+	require.NoError(t, os.WriteFile(path, []byte("old"), 0640))
+	require.NoError(t, os.Chmod(path, 0640))
 	old := renameFile
-	renameFile = func(string, string) error { return errors.New("EBUSY") }
+	renameFile = func(string, string) error { return syscall.EBUSY }
 	defer func() { renameFile = old }()
 
 	require.NoError(t, writeFileReplacing(path, []byte("new"), 0644, false))
 	got, _ := os.ReadFile(path)
 	assert.Equal(t, "new", string(got))
 	noTmpFiles(t, dir)
+	st, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0640), st.Mode().Perm(), "non-strict write keeps the existing mode")
+}
+
+func TestWriteFileReplacing_OtherErrorsNotInPlace(t *testing.T) {
+	for _, e := range []error{syscall.ENOSPC, syscall.EIO} {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "f")
+		require.NoError(t, os.WriteFile(path, []byte("old"), 0644))
+		old := renameFile
+		renameFile = func(string, string) error { return e }
+
+		err := writeFileReplacing(path, []byte("new"), 0644, false)
+		renameFile = old
+
+		require.ErrorIs(t, err, e)
+		got, _ := os.ReadFile(path)
+		assert.Equal(t, "old", string(got), e.Error())
+		noTmpFiles(t, dir)
+	}
 }
 
 func TestWriteDotEnv_NewFileMode0600(t *testing.T) {
@@ -87,7 +111,7 @@ func TestWriteDotEnv_ModeCannotBeSetRefuses(t *testing.T) {
 	t.Chdir(dir)
 	p := filepath.Join(dir, ".env")
 	require.NoError(t, os.WriteFile(p, []byte("A=1\n"), 0644))
-	restore := SetChmodForTest(func(string, os.FileMode) error { return errors.New("denied") })
+	restore := SetChmodForTest(func(string, os.FileMode) error { return fmt.Errorf("denied: %w", fs.ErrPermission) })
 	defer restore()
 
 	require.Error(t, PatchDotEnv(map[string]string{"B": "2"}))

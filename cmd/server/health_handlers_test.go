@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -50,7 +52,7 @@ func (s *ServerTestSuite) TestProbes_OnlyExactPathPublic() {
 		s.False(isPublicPath(p), p)
 	}
 	for _, p := range []string{"/healthz/x", "/readyz/x"} {
-		s.NotEqual(http.StatusOK, s.probe(p).Code, p)
+		s.Equal(http.StatusNotFound, s.probe(p).Code, p)
 	}
 }
 
@@ -104,7 +106,7 @@ func (s *ServerTestSuite) TestSetApiKey_ModeCannotBeSet() {
 	s.T().Chdir(dir)
 	envPath := filepath.Join(dir, ".env")
 	s.Require().NoError(os.WriteFile(envPath, []byte("A=1\n"), 0644))
-	restore := config.SetChmodForTest(func(string, os.FileMode) error { return errors.New("denied") })
+	restore := config.SetChmodForTest(func(string, os.FileMode) error { return fmt.Errorf("denied: %w", fs.ErrPermission) })
 	defer restore()
 	const name = "PPM_TEST_HARDENING_KEY"
 	_ = os.Unsetenv(name)
