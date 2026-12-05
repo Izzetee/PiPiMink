@@ -78,6 +78,10 @@ type Server struct {
 	secureCookie *securecookie.SecureCookie
 	// bgCtx is cancelled on shutdown; background jobs derive from it (nil = never cancelled).
 	bgCtx context.Context
+	// jobs tracks background benchmark jobs so shutdown can await them before the database closes.
+	jobs       sync.WaitGroup
+	jobsMu     sync.Mutex
+	jobsClosed bool
 }
 
 // NewServer creates a new API server
@@ -274,6 +278,37 @@ func (s *Server) backgroundContext() context.Context {
 	return s.bgCtx
 }
 
+// goJob runs fn as a tracked background job. After shutdown began waiting (waitJobs) it does nothing.
+func (s *Server) goJob(fn func()) {
+	s.jobsMu.Lock()
+	defer s.jobsMu.Unlock()
+	if s.jobsClosed {
+		return
+	}
+	s.jobs.Add(1)
+	go func() {
+		defer s.jobs.Done()
+		fn()
+	}()
+}
+
+// waitJobs stops new jobs and waits for the running ones until ctx ends; a timeout is logged.
+func (s *Server) waitJobs(ctx context.Context) {
+	s.jobsMu.Lock()
+	s.jobsClosed = true
+	s.jobsMu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		s.jobs.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		log.Println("Background jobs did not stop within the shutdown timeout")
+	}
+}
+
 // Run prepares the server, serves until ctx is cancelled, then shuts down gracefully (see serve).
 func (s *Server) Run(ctx context.Context) error {
 	s.bgCtx = ctx
@@ -310,22 +345,16 @@ func (s *Server) Run(ctx context.Context) error {
 	}
 
 	// Start benchmark scheduler if configured.
-	schedulerDone := make(chan struct{})
 	if s.config.BenchmarkEnabled && s.config.BenchmarkScheduleEnabled && s.config.BenchmarkScheduleInterval > 0 {
 		log.Printf("Starting benchmark scheduler (interval: %v)", s.config.BenchmarkScheduleInterval)
-		go func() {
-			defer close(schedulerDone)
-			s.runBenchmarkScheduler(ctx)
-		}()
-	} else {
-		close(schedulerDone)
+		s.goJob(func() { s.runBenchmarkScheduler(ctx) })
 	}
 
 	log.Printf("Starting server on port %s", s.config.Port)
 	if s.config.AdminAPIKey == "" {
 		log.Printf("No ADMIN_API_KEY configured. Open http://localhost:%s/console/ to complete setup.", s.config.Port)
 	}
-	err = s.serve(ctx, ln, schedulerDone)
+	err = s.serve(ctx, ln)
 	if cerr := s.db.Close(); cerr != nil {
 		log.Printf("Error closing database: %v", cerr)
 	}
@@ -337,8 +366,8 @@ var readHeaderTimeout = 10 * time.Second
 
 // serve serves on ln until ctx is cancelled. It then stops accepting connections, lets in-flight requests
 // finish for up to SHUTDOWN_TIMEOUT, closes the rest (logging how many were cut) and waits for the
-// scheduler (schedulerDone, may be nil). A normal stop returns nil.
-func (s *Server) serve(ctx context.Context, ln net.Listener, schedulerDone <-chan struct{}) error {
+// background jobs (scheduler, manual benchmarks) within the same budget. A normal stop returns nil.
+func (s *Server) serve(ctx context.Context, ln net.Listener) error {
 	var active sync.Map // net.Conn -> http.ConnState
 	srv := &http.Server{
 		Handler:           s.router,
@@ -377,13 +406,7 @@ func (s *Server) serve(ctx context.Context, ln net.Listener, schedulerDone <-cha
 	if err := <-errCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Printf("HTTP server stopped: %v", err)
 	}
-	if schedulerDone != nil {
-		select {
-		case <-schedulerDone:
-		case <-shutCtx.Done():
-			log.Println("Benchmark scheduler did not stop within the shutdown timeout")
-		}
-	}
+	s.waitJobs(shutCtx)
 	return nil
 }
 

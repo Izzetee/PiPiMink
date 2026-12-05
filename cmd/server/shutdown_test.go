@@ -34,7 +34,7 @@ func startTestServe(t *testing.T, timeout time.Duration) (addr string, entered, 
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	done = make(chan error, 1)
-	go func() { done <- s.serve(ctx, ln, nil) }()
+	go func() { done <- s.serve(ctx, ln) }()
 	return ln.Addr().String(), entered, release, cancel, done
 }
 
@@ -144,4 +144,71 @@ func TestBackgroundContextFollowsShutdown(t *testing.T) {
 	s.bgCtx = ctx
 	cancel()
 	assert.Error(t, s.backgroundContext().Err())
+}
+
+// serveWithJob serves an idle router on a server whose background context is ctx and starts one tracked job.
+func serveWithJob(t *testing.T, timeout time.Duration, job func(ctx context.Context)) (cancel context.CancelFunc, done chan error) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	s := &Server{router: mux.NewRouter(), config: &config.Config{ShutdownTimeout: timeout}, bgCtx: ctx}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	s.goJob(func() { job(ctx) })
+	done = make(chan error, 1)
+	go func() { done <- s.serve(ctx, ln) }()
+	return cancel, done
+}
+
+func TestServeCancelsAndAwaitsJobsBeforeReturning(t *testing.T) {
+	started := make(chan struct{})
+	cancelled := make(chan struct{})
+	finish := make(chan struct{})
+	finished := make(chan struct{})
+	cancel, done := serveWithJob(t, 5*time.Second, func(ctx context.Context) {
+		close(started)
+		<-ctx.Done()
+		close(cancelled)
+		<-finish // cleanup the job still has to do after cancellation
+		close(finished)
+	})
+	defer cancel()
+	<-started
+	cancel()
+	<-cancelled // the job saw the cancellation
+
+	close(finish)
+	require.NoError(t, <-done)
+	select { // Run closes the database only after serve returned, so the job is done by then
+	case <-finished:
+	default:
+		t.Fatal("serve returned before the job finished")
+	}
+}
+
+func TestServeLogsAndReturnsWhenJobsOutliveTimeout(t *testing.T) {
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	defer log.SetOutput(io.Discard)
+
+	stuck := make(chan struct{})
+	defer close(stuck)
+	cancel, done := serveWithJob(t, 100*time.Millisecond, func(context.Context) { <-stuck })
+	cancel()
+
+	select {
+	case err := <-done:
+		assert.NoError(t, err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("serve did not return after the shutdown timeout")
+	}
+	assert.Contains(t, buf.String(), "Background jobs did not stop within the shutdown timeout")
+}
+
+func TestGoJobIgnoredAfterWait(t *testing.T) {
+	s := &Server{}
+	s.waitJobs(context.Background())
+	ran := false
+	s.goJob(func() { ran = true })
+	s.jobs.Wait()
+	assert.False(t, ran)
 }

@@ -2,6 +2,7 @@ package llm
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -16,6 +17,11 @@ import (
 // messages is the full OpenAI-format messages array (role + content objects).
 // The provider is looked up from modelInfo.Source; the API format is determined by the provider type.
 func (c *Client) ChatWithModel(modelInfo models.ModelInfo, model string, messages []map[string]interface{}) (string, error) {
+	return c.ChatWithModelContext(context.Background(), modelInfo, model, messages)
+}
+
+// ChatWithModelContext is ChatWithModel whose provider HTTP calls are cancelled with ctx.
+func (c *Client) ChatWithModelContext(ctx context.Context, modelInfo models.ModelInfo, model string, messages []map[string]interface{}) (string, error) {
 	if !modelInfo.Enabled {
 		return "This model is currently disabled", nil
 	}
@@ -37,16 +43,16 @@ func (c *Client) ChatWithModel(modelInfo models.ModelInfo, model string, message
 
 	switch {
 	case p.Type == config.ProviderTypeAnthropic:
-		return c.chatWithAnthropicModel(p, model, messages)
+		return c.chatWithAnthropicModel(ctx, p, model, messages)
 	case p.UsesResponsesAPI():
-		return c.chatWithOpenAIResponsesModel(p, model, messages)
+		return c.chatWithOpenAIResponsesModel(ctx, p, model, messages)
 	default:
-		return c.chatWithOpenAICompatibleModel(p, model, messages)
+		return c.chatWithOpenAICompatibleModel(ctx, p, model, messages)
 	}
 }
 
 // chatWithOpenAICompatibleModel sends a chat request to an OpenAI-compatible endpoint.
-func (c *Client) chatWithOpenAICompatibleModel(p config.ProviderConfig, model string, messages []map[string]interface{}) (string, error) {
+func (c *Client) chatWithOpenAICompatibleModel(ctx context.Context, p config.ProviderConfig, model string, messages []map[string]interface{}) (string, error) {
 	url := p.ChatCompletionsURL()
 	client := &http.Client{Timeout: p.Timeout}
 
@@ -70,7 +76,7 @@ func (c *Client) chatWithOpenAICompatibleModel(p config.ProviderConfig, model st
 		return "", fmt.Errorf("error marshalling payload: %w", err)
 	}
 
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonPayload))
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonPayload))
 	if err != nil {
 		return "", fmt.Errorf("error creating request: %w", err)
 	}
@@ -100,7 +106,7 @@ func (c *Client) chatWithOpenAICompatibleModel(p config.ProviderConfig, model st
 			log.Printf("Model %s rejected temperature parameter, retrying without it", model)
 			delete(payload, "temperature")
 			retryPayload, _ := json.Marshal(payload)
-			retryReq, rErr := http.NewRequest("POST", url, bytes.NewBuffer(retryPayload))
+			retryReq, rErr := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(retryPayload))
 			if rErr == nil {
 				retryReq.Header.Set("Content-Type", "application/json")
 				if p.APIKey != "" {
@@ -149,12 +155,12 @@ func (c *Client) chatWithOpenAICompatibleModel(p config.ProviderConfig, model st
 // The conversation is passed in "input" and the answer is read from the "output" array.
 // temperature and max_output_tokens are omitted so reasoning models (o-series, gpt-5.x)
 // are not rejected and are free to allocate their own output budget.
-func (c *Client) chatWithOpenAIResponsesModel(p config.ProviderConfig, model string, messages []map[string]interface{}) (string, error) {
+func (c *Client) chatWithOpenAIResponsesModel(ctx context.Context, p config.ProviderConfig, model string, messages []map[string]interface{}) (string, error) {
 	url := p.ResponsesURL()
 	payload := buildResponsesPayload(model, messages, responsesRequestOptions{})
 
 	log.Printf("Sending Responses API chat request to %s for model %s", url, model)
-	body, status, err := sendResponsesRequest(url, p.APIKey, payload, p.Timeout)
+	body, status, err := sendResponsesRequest(ctx, url, p.APIKey, payload, p.Timeout)
 	if err != nil {
 		return "", err
 	}
@@ -179,7 +185,7 @@ func (c *Client) chatWithOpenAIResponsesModel(p config.ProviderConfig, model str
 // It converts the OpenAI-format messages array into Anthropic's format:
 // system messages are extracted to the top-level "system" field; all other
 // messages are kept in the messages array with only "user" and "assistant" roles.
-func (c *Client) chatWithAnthropicModel(p config.ProviderConfig, model string, messages []map[string]interface{}) (string, error) {
+func (c *Client) chatWithAnthropicModel(ctx context.Context, p config.ProviderConfig, model string, messages []map[string]interface{}) (string, error) {
 	url := fmt.Sprintf("%s/v1/messages", p.BaseURL)
 	client := &http.Client{Timeout: p.Timeout}
 
@@ -220,7 +226,7 @@ func (c *Client) chatWithAnthropicModel(p config.ProviderConfig, model string, m
 		return "", fmt.Errorf("error marshalling Anthropic payload: %w", err)
 	}
 
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonPayload))
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonPayload))
 	if err != nil {
 		return "", fmt.Errorf("error creating Anthropic request: %w", err)
 	}

@@ -2,6 +2,7 @@ package llm
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -67,13 +68,13 @@ func buildResponsesPayload(model string, messages []map[string]interface{}, opts
 // sendResponsesRequest POSTs a Responses API payload and returns the raw response body
 // and HTTP status code. Authentication uses a Bearer token, which both the public
 // OpenAI Responses API and Azure AI Foundry's /openai/v1 surface accept.
-func sendResponsesRequest(url, apiKey string, payload map[string]interface{}, timeout time.Duration) ([]byte, int, error) {
+func sendResponsesRequest(ctx context.Context, url, apiKey string, payload map[string]interface{}, timeout time.Duration) ([]byte, int, error) {
 	jsonPayload, err := json.Marshal(payload)
 	if err != nil {
 		return nil, 0, fmt.Errorf("error marshalling Responses payload: %w", err)
 	}
 
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonPayload))
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonPayload))
 	if err != nil {
 		return nil, 0, fmt.Errorf("error creating Responses request: %w", err)
 	}

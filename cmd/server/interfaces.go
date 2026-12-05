@@ -88,6 +88,7 @@ type DatabaseInterface interface {
 
 // LLMInterface defines the LLM client operations needed by the server
 type LLMInterface interface {
+	ChatWithModelContext(ctx context.Context, modelInfo models.ModelInfo, model string, messages []map[string]interface{}) (string, error)
 	ChatWithModel(modelInfo models.ModelInfo, model string, messages []map[string]interface{}) (string, error)
 	DecideModelBasedOnCapabilities(message string, availableModels map[string]models.ModelInfo) (models.RoutingResult, error)
 	GetModelTags(model string, p config.ProviderConfig) (string, bool, bool, error)

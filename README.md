@@ -195,6 +195,7 @@ For file-based configuration or advanced setups (Azure AI Foundry, Authentik OAu
 
 On a container platform, `CONFIG_READONLY=true` stops all writes to `.env` and the providers file and `PROVIDERS_FILE` points to a mounted providers file; see [Running on a container platform](SETUP.md#running-on-a-container-platform).
 The schema is migrated automatically at start; to migrate once per release instead, see [SETUP.md](SETUP.md#database-migrations).
+On `SIGTERM`/`SIGINT` the server drains in-flight requests for up to `SHUTDOWN_TIMEOUT` (default `25s`) and exits `0`; see [SETUP.md](SETUP.md#configuration-reference) for `SHUTDOWN_TIMEOUT` and the container platform's grace period.
 
 ### Container image
 

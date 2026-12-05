@@ -171,6 +171,7 @@ func TestForModelAppliesResponsesTypeOverride(t *testing.T) {
 }
 
 func TestLoadShutdownTimeout(t *testing.T) {
+	t.Setenv("SHUTDOWN_TIMEOUT", "") // an ambient value must not change the default
 	cfg, err := Load()
 	assert.NoError(t, err)
 	assert.Equal(t, 25*time.Second, cfg.ShutdownTimeout)

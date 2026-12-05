@@ -579,7 +579,7 @@ func (s *Server) handleRunBenchmarks(w http.ResponseWriter, r *http.Request) {
 		// When a model list is supplied run each by name filter individually.
 		if len(body.Models) > 0 {
 			targets := body.Models
-			go func() {
+			s.goJob(func() {
 				s.benchmarkOpMutex.Lock()
 				s.benchmarkOperation = &operationState{
 					Status:    "running",
@@ -609,7 +609,7 @@ func (s *Server) handleRunBenchmarks(w http.ResponseWriter, r *http.Request) {
 				s.benchmarkOperation.CurrentModel = ""
 				s.benchmarkOperation.CurrentTask = ""
 				s.benchmarkOpMutex.Unlock()
-			}()
+			})
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusAccepted)
 			_ = json.NewEncoder(w).Encode(map[string]string{
@@ -620,7 +620,7 @@ func (s *Server) handleRunBenchmarks(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	go s.runBenchmarks(s.backgroundContext(), modelFilter, categoryFilter)
+	s.goJob(func() { s.runBenchmarks(s.backgroundContext(), modelFilter, categoryFilter) })
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)

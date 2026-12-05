@@ -392,7 +392,7 @@ func (s *Server) runBenchmarks(ctx context.Context, modelFilter, categoryFilter 
 	}
 
 	chatFn := benchmark.ChatFunc(func(modelInfo models.ModelInfo, modelName string, messages []map[string]interface{}) (string, error) {
-		return s.llmClient.ChatWithModel(modelInfo, modelName, messages)
+		return s.llmClient.ChatWithModelContext(ctx, modelInfo, modelName, messages)
 	})
 
 	tasks := s.loadBenchmarkTasksFromDB()

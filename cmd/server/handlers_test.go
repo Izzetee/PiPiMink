@@ -334,6 +334,10 @@ func (m *MockLLMClient) ChatWithModel(modelInfo models.ModelInfo, model string, 
 	return args.String(0), args.Error(1)
 }
 
+func (m *MockLLMClient) ChatWithModelContext(_ context.Context, modelInfo models.ModelInfo, model string, messages []map[string]interface{}) (string, error) {
+	return m.ChatWithModel(modelInfo, model, messages)
+}
+
 func (m *MockLLMClient) DecideModelBasedOnCapabilities(message string, availableModels map[string]models.ModelInfo) (models.RoutingResult, error) {
 	args := m.Called(message, availableModels)
 	return args.Get(0).(models.RoutingResult), args.Error(1)
