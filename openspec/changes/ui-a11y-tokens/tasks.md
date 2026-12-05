@@ -34,8 +34,8 @@
 - [ ] 3.3 Field borders to `fieldBorder` on the native form controls and the custom select trigger of
   `SettingField.tsx`; toggle tracks to `toggleOff` and `toggleOn` (D6); check: the field-border and switch parts of the
   scan pass and `grep -c 'border-slate-500' web/console/src/components/settings/SettingField.tsx` prints at least `1`
-- [ ] 3.4 The seven toggles get `role="switch"`, `aria-checked` and a name (D7); check: `SettingField.test.tsx` passes,
-  the switch part of the scan passes and `grep -rho 'role="switch"' web/console/src --include=*.tsx | wc -l` prints `7`
+- [ ] 3.4 The eight toggles get `role="switch"`, `aria-checked` and a name (D7); check: `SettingField.test.tsx` passes,
+  the switch part of the scan passes and `grep -rho 'role="switch"' web/console/src --include=*.tsx | wc -l` prints `8`
 - [ ] 3.5 Remove every `outline-none` variant and the translucent `focus:ring-*` classes, add `-outline-offset-2` to
   focusable elements that touch the edge of an `overflow-hidden` or `overflow-auto` ancestor (D4), remove the 15
   `placeholder:text-*` classes (D5); check: the `outline-none` part of the scan passes and

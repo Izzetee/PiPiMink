@@ -25,9 +25,9 @@ starts from accessible values instead of copying the gaps.
   `fieldBorder` `slate-500` (light) and `slate-400` (dark), new `toggleOn` and `toggleOff` track roles.
 - **Console code follows the roles**: the text, background, border and track classes in `web/console/src` that fail are
   replaced (about 340 mechanical text swaps, about 100 swaps the code scan flags on muted surfaces, filled buttons and
-  missing dark overrides, about 77 field border swaps, 7 toggle tracks), placeholders get one base rule, one global
+  missing dark overrides, about 77 field border swaps, 8 toggle tracks), placeholders get one base rule, one global
   `:focus-visible` outline replaces `outline-none` and the translucent focus rings.
-- **Toggles are switches**: the seven on/off toggles get `role="switch"`, `aria-checked` and an accessible name.
+- **Toggles are switches**: the eight on/off toggles get `role="switch"`, `aria-checked` and an accessible name.
 - **Theme toggle** (owner decision Q2 a): Tailwind's `dark:` variant follows the `dark` class that the theme toggle sets.
 - **Checks**: `design-os.test.ts` checks the contrast tables against the tokens and scans the console source for text,
   field border and switch track colours, with regression fixtures for the cases plan review found (D3).
@@ -49,7 +49,7 @@ None.
 
 ## Impact
 
-- Code: `web/console/src/app.css`, most component and page files under `web/console/src/` (class swaps), the seven toggle
+- Code: `web/console/src/app.css`, most component and page files under `web/console/src/` (class swaps), the eight toggle
   buttons in `components/settings/SettingField.tsx`, `components/auth/AuthProviderTab.tsx`,
   `components/config-and-benchmarks/TaskCard.tsx`, `components/provider-management/ProviderModal.tsx`,
   `components/provider-management/ProviderDetail.tsx` (two) and `components/model-dashboard/ModelDashboard.tsx`; tests

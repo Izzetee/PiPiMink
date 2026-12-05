@@ -134,7 +134,7 @@ accessible name taken from its visible label where it has one.
 #### Scenario: All toggles are switches
 
 - **WHEN** `grep -rho 'role="switch"' web/console/src --include=*.tsx | wc -l` runs
-- **THEN** it prints `7`
+- **THEN** it prints `8`
 
 ### Requirement: Visible focus indicator
 

@@ -18,7 +18,7 @@ tests):
   `dark:bg-red-500` (3.82) in `TaskCard.tsx`, `ModelDetailPanel.tsx`, `ModelsPage.tsx`, `ApiKeyVault.tsx` and
   `ConfirmDialog.tsx`; `bg-indigo-600` and `dark:bg-indigo-500` pass (6.44, 4.58).
 - Non-text: field borders `border-slate-200` on 37 and `dark:border-slate-600` on 40 form controls (1.23:1 on white,
-  1.94:1 on `slate-800`); seven toggles whose off track is `bg-slate-200` or `bg-slate-300` and `dark:bg-slate-600`
+  1.94:1 on `slate-800`); eight toggles whose off track is `bg-slate-200` or `bg-slate-300` and `dark:bg-slate-600`
   (1.23 to 1.48 on white, 1.94 on `slate-800`); the four checkboxes and the range input render with the browser's
   appearance (Tailwind's preflight keeps it; their `border-*` classes have no `border` width and no effect).
 - The toggles are `button` elements without `role`, state or name (`SettingField`, `AuthProviderTab`, `TaskCard`,
@@ -188,11 +188,14 @@ and keeps the remaining gaps documented.
   `indigo-600`/`indigo-500`). Not checked, because the information is in text next to them: progress bar fills, chart
   bars, status dots, score bars. Native checkboxes and the range input keep the browser's appearance (exempt in 1.4.11);
   their no-op border classes stay.
-- **D7 Toggles are switches** (decided). The seven toggles keep their `button` element (Space and Enter work) and get
+- **D7 Toggles are switches** (decided). The eight toggles keep their `button` element (Space and Enter work) and get
   `role="switch"`, `aria-checked={value}` and a name: `aria-labelledby` pointing to the visible label where one exists
   (`SettingField` label, `AuthProviderTab` field label, `ProviderModal` "Enabled", the model-config label of
   `ProviderDetail`; ids from `useId`), else `aria-label`: `Enable {task name}` (`TaskCard`), `Enable {model name}`
-  (`ModelDashboard` row), "Enable provider" (`ProviderDetail`, whose state-dependent `title` stays for pointer users).
+  (`ModelDashboard` row), "Enable provider" (`ProviderDetail`, whose state-dependent `title` stays for pointer users),
+  `Enable {model name}` (`ModelConfigTable` row). The `ModelConfigTable` toggle sits inside the row `<button>`
+  (invalid nesting): the row stays a button for expanding, and the toggle moves next to it as a sibling (the row
+  layout becomes a `div` with the expand button and the switch), so both are reachable and named.
 - **D8 Class-based dark variant** (owner decision Q2 a). `@custom-variant dark (&:where(.dark, .dark *));` in `app.css`,
   as Tailwind 4 documents for a manual toggle. `index.html` already sets the class before the first paint, so there is
   no flash. D4 and D5 use `@variant dark`, so they follow the configured variant.
@@ -249,7 +252,7 @@ documented by `design-os-bootstrap` before the Penpot library is built from the 
 - A code scan in `design-os.test.ts` checks text colours against the background in the same class string (or the page
   or surface), field borders and switch tracks; it has no step-range exemptions.
 - One visible `:focus-visible` outline replaces `outline-none` and the translucent focus rings.
-- The seven toggles are switches with a state and a name.
+- The eight toggles are switches with a state and a name.
 - The theme toggle now controls the dark styles (Tailwind's `dark:` variant follows the `dark` class).
 
 Containers with a muted background whose children carry muted text, and how they were mapped: <list>.
