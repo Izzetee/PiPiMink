@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
+import * as ts from 'typescript'
 
 const ROOT = resolve(__dirname, '../../..')
 const PRODUCT = resolve(ROOT, 'product')
@@ -199,5 +200,428 @@ describe('Design OS design tokens', () => {
     expect(fonts.heading).toBe(first('sans'))
     expect(fonts.body).toBe(first('sans'))
     expect(fonts.mono).toBe(first('mono'))
+  })
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// Console accessibility checks (change ui-a11y-tokens, design D2-D5, D8): contrast tables, code scan, app.css rules.
+// ---------------------------------------------------------------------------------------------------------------
+
+type Theme = 'light' | 'dark'
+type Roles = Record<string, string>
+interface Colors {
+  roles: { light: Roles; dark: Roles }
+  status: Record<string, { light: Roles; dark: Roles }>
+}
+type RGB = [number, number, number] // gamma-encoded sRGB, 0..1
+
+const THEMES: Theme[] = ['light', 'dark']
+const TAILWIND = () => read(resolve(__dirname, '../node_modules/tailwindcss/theme.css'))
+
+function readColors(): Colors {
+  return JSON.parse(read(resolve(PRODUCT, 'design-system/colors.json'))) as Colors
+}
+
+const encode = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055)
+const decode = (x: number) => (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+
+function oklchToRgb(value: string): RGB {
+  const [l, c, h] = oklch(value) as [number, number, number]
+  const a = c * Math.cos((h * Math.PI) / 180)
+  const b = c * Math.sin((h * Math.PI) / 180)
+  const l3 = Math.pow(l + 0.3963377774 * a + 0.2158037573 * b, 3)
+  const m3 = Math.pow(l - 0.1055613458 * a - 0.0638541728 * b, 3)
+  const s3 = Math.pow(l - 0.0894841775 * a - 1.291485548 * b, 3)
+  const lin = [
+    4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
+    -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
+    -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3,
+  ]
+  return lin.map((x) => encode(clamp01(x))) as RGB
+}
+
+/** `slate-500`, `white`, `black` or `slate-700/50` to an encoded colour and its alpha; undefined for an unknown name. */
+function parseColour(spec: string): { rgb: RGB; alpha: number } | undefined {
+  const m = spec.match(/^(?:(white|black)|([a-z]+)-(\d+))(?:\/(\d+))?$/)
+  if (!m) return undefined
+  const alpha = m[4] ? Number(m[4]) / 100 : 1
+  if (m[1]) return { rgb: m[1] === 'white' ? [1, 1, 1] : [0, 0, 0], alpha }
+  const value = cssVars(TAILWIND(), `color-${m[2]}`).get(m[3] as string)
+  return value ? { rgb: oklchToRgb(value), alpha } : undefined
+}
+
+/** Colour over a backdrop (alpha compositing in encoded sRGB, as browsers do). */
+function over(spec: string, backdrop: RGB): RGB {
+  const c = parseColour(spec)
+  if (!c) throw new Error(`unknown colour: ${spec}`)
+  return c.rgb.map((v, i) => v * c.alpha + (backdrop[i] as number) * (1 - c.alpha)) as RGB
+}
+
+const luminance = (rgb: RGB) => 0.2126 * decode(rgb[0]) + 0.7152 * decode(rgb[1]) + 0.0722 * decode(rgb[2])
+function ratioOf(a: RGB, b: RGB): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** A role of the theme that must exist (page, surface, ...). */
+function mustRole(colors: Colors, theme: Theme, name: string): string {
+  const v = colors.roles[theme][name]
+  if (!v) throw new Error(`colors.json: no ${theme} role ${name}`)
+  return v
+}
+
+/** Role name (`textMuted`, `success.text`) or raw colour to the colour spec it stands for. */
+function roleSpec(colors: Colors, theme: Theme, name: string): string | undefined {
+  const status = name.match(/^([a-z]+)\.([A-Za-z]+)$/)
+  if (status) return colors.status[status[1] as string]?.[theme][status[2] as string]
+  const role = colors.roles[theme][name]
+  if (role) return role
+  return /^[a-z]+$/.test(name) && name !== 'white' && name !== 'black' ? undefined : parseColour(name) ? name : undefined
+}
+
+interface Row { fg: string; bg: string; colours: string; ratio: number; min: number }
+
+function parseTables(md: string): Record<Theme, Row[]> {
+  const out: Record<Theme, Row[]> = { light: [], dark: [] }
+  for (const theme of THEMES) {
+    const heading = theme === 'light' ? '## Light theme' : '## Dark theme'
+    const start = md.indexOf(`\n${heading}\n`)
+    if (start < 0) continue
+    const body = md.slice(start + heading.length + 2).split(/\n## /)[0] as string
+    for (const line of body.split('\n')) {
+      if (!line.startsWith('|')) continue
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim().replace(/`/g, ''))
+      if (cells.length !== 5 || cells[0] === 'Foreground' || /^-+$/.test(cells[0] as string)) continue
+      out[theme].push({ fg: cells[0] as string, bg: cells[1] as string, colours: cells[2] as string, ratio: Number(cells[3]), min: Number(cells[4]) })
+    }
+  }
+  return out
+}
+
+const TEXT_ROLES = ['textStrong', 'text', 'textSecondary', 'textMuted', 'textFaint', 'link', 'placeholder']
+const FILLS = ['action', 'actionHover', 'error.fill', 'error.fillHover', 'warning.fill', 'warning.fillHover']
+/** Inverse surfaces (SaveBar, BenchmarkLog): raw steps, composited over the theme's page (design D2). */
+const INVERSE_FILES = ['components/settings/SaveBar.tsx', 'components/model-dashboard/BenchmarkLog.tsx']
+
+function requiredPairs(): [string, string, number][] {
+  const out: [string, string, number][] = []
+  for (const t of TEXT_ROLES) for (const b of ['page', 'surface']) out.push([t, b, 4.5])
+  for (const t of ['textStrong', 'text', 'textSecondary']) for (const b of ['surfaceMuted', 'field']) out.push([t, b, 4.5])
+  out.push(['placeholder', 'field', 4.5], ['activeText', 'activeSurface', 4.5])
+  for (const f of FILLS) out.push(['onAction', f, 4.5])
+  for (const s of ['success', 'error', 'warning']) for (const b of ['page', 'surface', `${s}.surface`]) out.push([`${s}.text`, b, 4.5])
+  for (const t of ['focusRing', 'fieldBorder']) for (const b of ['page', 'surface', 'surfaceMuted', 'field']) out.push([t, b, 3])
+  for (const t of ['toggleOn', 'toggleOff']) for (const b of ['page', 'surface']) out.push([t, b, 3])
+  out.push(['onAction', 'toggleOn', 3], ['onAction', 'toggleOff', 3])
+  return out
+}
+
+/** Checks the pair tables of contrast.md against colors.json (design D2); returns one message per problem. */
+function checkContrastTable(md: string, colors: Colors): string[] {
+  const problems: string[] = []
+  const tables = parseTables(md)
+  for (const theme of THEMES) {
+    const rows = tables[theme]
+    if (rows.length === 0) problems.push(`contrast.md: no ${theme} table`)
+    const surface = over(mustRole(colors, theme, 'surface'), [1, 1, 1])
+    const page = over(mustRole(colors, theme, 'page'), [1, 1, 1])
+    for (const row of rows) {
+      const where = `${theme} ${row.fg} on ${row.bg}`
+      const fg = roleSpec(colors, theme, row.fg)
+      const bg = roleSpec(colors, theme, row.bg)
+      if (!fg || !bg) {
+        problems.push(`${where}: unknown name`)
+        continue
+      }
+      if (row.colours !== `${fg} on ${bg}`) problems.push(`${where}: Colours "${row.colours}" differs from tokens "${fg} on ${bg}"`)
+      const bgRgb = over(bg, /^[A-Za-z.]+$/.test(row.bg) ? surface : page)
+      const ratio = ratioOf(over(fg, bgRgb), bgRgb)
+      if (Math.abs(ratio - row.ratio) > 0.0100001) problems.push(`${where}: states ${row.ratio}, computed ${ratio.toFixed(2)}`)
+      if (ratio < row.min) problems.push(`${where}: ${ratio.toFixed(2)} below the minimum ${row.min}`)
+    }
+    for (const [fg, bg, min] of requiredPairs()) {
+      const row = rows.find((r) => r.fg === fg && r.bg === bg)
+      if (!row) problems.push(`${theme}: no row for ${fg} on ${bg}`)
+      else if (row.min < min) problems.push(`${theme} ${fg} on ${bg}: minimum ${row.min} is below ${min}`)
+    }
+  }
+  return problems
+}
+
+// ----- code scan (design D3) -----
+
+const MIN_TEXT = 4.5
+const MIN_UI = 3
+
+interface Tok { text: string; variants: string[]; kind: 'text' | 'bg' | 'border'; colour: string }
+
+function parseToken(raw: string): Tok | undefined {
+  const m = raw.match(/^((?:[a-z0-9-]+:)*)(text|bg|border)-(white|black|[a-z]+-\d{2,3})(?:\/(\d+))?$/)
+  if (!m) return undefined
+  const colour = (m[3] as string) + (m[4] ? `/${m[4]}` : '')
+  if (!parseColour(colour)) return undefined
+  return { text: raw, variants: (m[1] as string).split(':').filter(Boolean), kind: m[2] as Tok['kind'], colour }
+}
+
+const tokens = (s: string): Tok[] => s.split(/\s+/).map(parseToken).filter((t): t is Tok => !!t)
+const themeOf = (t: Tok): Theme => (t.variants.includes('dark') ? 'dark' : 'light')
+const stateOf = (t: Tok) => t.variants.filter((v) => v !== 'dark').sort().join(':')
+
+function attrOf(el: ts.JsxOpeningLikeElement, name: string): ts.JsxAttribute | undefined {
+  return el.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === name)
+}
+function attrText(el: ts.JsxOpeningLikeElement, name: string): string | undefined {
+  const init = attrOf(el, name)?.initializer
+  if (!init) return undefined
+  if (ts.isStringLiteral(init)) return init.text
+  if (ts.isJsxExpression(init) && init.expression) return ts.isStringLiteralLike(init.expression) ? init.expression.text : init.expression.getText()
+  return undefined
+}
+
+interface Lit { text: string; node: ts.Node }
+
+function literalsOf(root: ts.Node): Lit[] {
+  const out: Lit[] = []
+  const visit = (n: ts.Node) => {
+    if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) out.push({ text: n.text, node: n })
+    ts.forEachChild(n, visit)
+  }
+  visit(root)
+  return out
+}
+
+/** The JSX opening element whose attribute holds the node, if any. */
+function ownerOf(n: ts.Node): ts.JsxOpeningLikeElement | undefined {
+  for (let p = n.parent; p; p = p.parent) if (ts.isJsxAttribute(p)) return p.parent.parent as ts.JsxOpeningLikeElement
+  return undefined
+}
+
+function allOpeningElements(sf: ts.SourceFile): ts.JsxOpeningLikeElement[] {
+  const out: ts.JsxOpeningLikeElement[] = []
+  const visit = (n: ts.Node) => {
+    if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) out.push(n)
+    ts.forEachChild(n, visit)
+  }
+  visit(sf)
+  return out
+}
+
+function backgrounds(colors: Colors, theme: Theme, names: string[]): { name: string; rgb: RGB }[] {
+  return names.map((name) => ({ name, rgb: over(roleSpec(colors, theme, name) as string, over(mustRole(colors, theme, 'surface'), [1, 1, 1])) }))
+}
+
+function scanSource(file: string, source: string, colors: Colors, opts: { inverse?: boolean } = {}): string[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const problems: string[] = []
+  const at = (n: ts.Node) => `${file}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`
+  const surface = (t: Theme) => over(mustRole(colors, t, 'surface'), [1, 1, 1])
+  const ref = (t: Theme) => over(mustRole(colors, t, t === 'light' ? 'page' : 'surface'), surface(t))
+  const pick = (map: Map<string, Tok>, t: Theme, s: string) =>
+    map.get(`${t}|${s}`) ?? map.get(`${t}|`) ?? (t === 'dark' ? (map.get(`light|${s}`) ?? map.get('light|')) : undefined)
+
+  // outline-none and text colours: per class string
+  for (const lit of literalsOf(sf)) {
+    const toks = tokens(lit.text)
+    if (lit.text.split(/\s+/).some((t) => /(^|:)outline-none$/.test(t))) problems.push(`${at(lit.node)}: outline-none suppresses the focus outline`)
+    const owner = ownerOf(lit.node)
+    if (opts.inverse || (owner && attrText(owner, 'aria-hidden') === 'true')) continue
+    const text = new Map<string, Tok>()
+    const bg = new Map<string, Tok>()
+    const states = new Set<string>([''])
+    for (const t of toks) {
+      if (t.variants.includes('disabled') || t.kind === 'border') continue
+      ;(t.kind === 'text' ? text : bg).set(`${themeOf(t)}|${stateOf(t)}`, t)
+      states.add(stateOf(t))
+    }
+    for (const theme of THEMES) {
+      for (const state of states) {
+        const fgTok = pick(text, theme, state)
+        if (!fgTok) continue
+        const bgTok = pick(bg, theme, state)
+        if (!bgTok && /^(white|black)$/.test(fgTok.colour)) continue // sits on a filled parent
+        const bgRgb = bgTok ? over(bgTok.colour, surface(theme)) : ref(theme)
+        const ratio = ratioOf(over(fgTok.colour, bgRgb), bgRgb)
+        if (ratio < MIN_TEXT) {
+          problems.push(`${at(lit.node)}: ${fgTok.text} on ${bgTok ? bgTok.text : 'the ' + theme + ' reference background'} (${theme}${state ? ' ' + state : ''}) ${ratio.toFixed(2)} < ${MIN_TEXT}`)
+        }
+      }
+    }
+  }
+
+  for (const el of allOpeningElements(sf)) {
+    const tag = el.tagName.getText()
+    const cls = attrOf(el, 'className')
+    const lits = cls ? literalsOf(cls) : []
+    const type = attrText(el, 'type')
+    const isField = tag === 'select' || tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'range'].includes(type ?? ''))
+    if (isField) {
+      for (const lit of lits) {
+        const border = new Map<string, Tok>()
+        for (const t of tokens(lit.text)) if (t.kind === 'border' && stateOf(t) === '') border.set(themeOf(t), t)
+        if (border.size === 0) continue
+        for (const theme of THEMES) {
+          const tok = border.get(theme) ?? (theme === 'dark' ? border.get('light') : undefined)
+          if (!tok) continue
+          for (const b of backgrounds(colors, theme, ['page', 'surface', 'surfaceMuted'])) {
+            const ratio = ratioOf(over(tok.colour, b.rgb), b.rgb)
+            if (ratio < MIN_UI) problems.push(`${at(lit.node)}: field border ${tok.text} on ${b.name} (${theme}) ${ratio.toFixed(2)} < ${MIN_UI}`)
+          }
+        }
+      }
+    }
+    if (attrText(el, 'role') === 'switch') {
+      const missing = [attrOf(el, 'aria-checked') ? '' : 'aria-checked', attrOf(el, 'aria-label') || attrOf(el, 'aria-labelledby') ? '' : 'accessible name'].filter(Boolean)
+      if (missing.length) problems.push(`${at(el)}: switch is missing ${missing.join(' and ')}`)
+      for (const lit of lits) {
+        const toks = tokens(lit.text).filter((t) => t.kind === 'bg')
+        for (const t of toks) {
+          const own = themeOf(t)
+          const hasDark = toks.some((o) => themeOf(o) === 'dark' && stateOf(o) === stateOf(t))
+          for (const theme of THEMES) {
+            if (theme !== own && !(theme === 'dark' && own === 'light' && !hasDark)) continue
+            for (const b of backgrounds(colors, theme, ['page', 'surface'])) {
+              const track = over(t.colour, b.rgb)
+              for (const [what, fg] of [['track', track], ['knob', [1, 1, 1] as RGB]] as [string, RGB][]) {
+                const ratio = what === 'track' ? ratioOf(track, b.rgb) : ratioOf(fg, track)
+                if (ratio < MIN_UI) problems.push(`${at(lit.node)}: switch ${what} ${t.text} ${what === 'track' ? 'on ' + b.name : 'under the white knob'} (${theme}) ${ratio.toFixed(2)} < ${MIN_UI}`)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return [...new Set(problems)]
+}
+
+function consoleSources(): { file: string; text: string }[] {
+  const out: { file: string; text: string }[] = []
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = resolve(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (/\.tsx$/.test(e.name) && !/\.test\.tsx$/.test(e.name)) out.push({ file: p.slice(__dirname.length + 1), text: readFileSync(p, 'utf8') })
+    }
+  }
+  walk(__dirname)
+  return out
+}
+
+describe('Design OS contrast table', () => {
+  const colors = readColors()
+  const md = () => read(resolve(PRODUCT, 'design-system/contrast.md'))
+
+  it('lists the required pairs, matches colors.json and reaches every minimum', () => {
+    expect(checkContrastTable(md(), colors)).toEqual([])
+  })
+
+  it('names role, background, ratio and minimum for a failing role', () => {
+    const bad = structuredClone(colors)
+    bad.roles.light.textFaint = 'slate-400'
+    const problems = checkContrastTable(md(), bad)
+    expect(problems).toContain('light textFaint on page: 2.51 below the minimum 4.5')
+  })
+
+  it('fails a muted role listed on a muted surface', () => {
+    const extra = md().replace('## Dark theme', '| textMuted | surfaceMuted | slate-500 on slate-100 | 4.35 | 4.5 |\n\n## Dark theme')
+    expect(checkContrastTable(extra, colors)).toContain('light textMuted on surfaceMuted: 4.35 below the minimum 4.5')
+  })
+
+  it('fails on a drifted ratio or a missing row', () => {
+    const drift = md().replace(/(\| `textMuted` \| `page` \| [^|]+\| )[\d.]+/, '$19.99')
+    expect(checkContrastTable(drift, colors).some((p) => p.startsWith('light textMuted on page: states 9.99'))).toBe(true)
+    const missing = md().split('\n').filter((l) => !/^\| `onAction` \| `toggleOff` /.test(l)).join('\n')
+    expect(checkContrastTable(missing, colors)).toContain('light: no row for onAction on toggleOff')
+  })
+
+  it('lists every text step the inverse surfaces use', () => {
+    const rows = parseTables(md())
+    const problems: string[] = []
+    for (const file of INVERSE_FILES) {
+      const text = consoleSources().find((s) => s.file === file)?.text ?? ''
+      for (const lit of literalsOf(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX))) {
+        const owner = ownerOf(lit.node)
+        if (owner && attrText(owner, 'aria-hidden') === 'true') continue
+        const toks = tokens(lit.text).filter((t) => t.kind === 'text' && stateOf(t) === '')
+        for (const theme of THEMES) {
+          const tok = toks.find((t) => themeOf(t) === theme) ?? (theme === 'dark' ? toks.find((t) => themeOf(t) === 'light') : undefined)
+          if (tok && !rows[theme].some((r) => r.fg === tok.colour)) problems.push(`${file}: ${theme} ${tok.colour} has no row in contrast.md`)
+        }
+      }
+    }
+    expect(problems).toEqual([])
+  })
+})
+
+describe('Design OS console scan', () => {
+  const colors = readColors()
+  const scan = (src: string) => scanSource('Fixture.tsx', src, colors)
+
+  it('passes the console source', () => {
+    const problems = consoleSources().flatMap((s) => scanSource(s.file, s.text, colors, { inverse: INVERSE_FILES.includes(s.file) }))
+    expect(problems).toEqual([])
+  })
+
+  it('fails faint meaningful text and passes decorative icons', () => {
+    expect(scan('const a = <span className="text-slate-300 italic">Not set</span>').join()).toContain('text-slate-300')
+    expect(scan('const a = <span className="font-mono text-slate-500 dark:text-slate-600">KEY</span>').join()).toContain('dark:text-slate-600 on the dark reference background (dark)')
+    expect(scan('const a = <X aria-hidden="true" className="text-slate-300" />')).toEqual([])
+  })
+
+  it('checks the background of the same class string', () => {
+    expect(scan('const a = <b className="bg-slate-100 text-slate-500" />').join()).toContain('4.35')
+    expect(scan('const a = <b className="dark:bg-slate-700 dark:text-slate-400" />').join()).toContain('3.94')
+    expect(scan('const a = <b className="bg-red-500 text-white" />').join()).toContain('3.82')
+    expect(scan('const a = <b className="bg-amber-600 text-white" />').join()).toContain('3.19')
+    expect(scan('const a = <b className="bg-amber-700 dark:bg-amber-500 text-white" />').join()).toContain('2.15')
+    expect(scan('const a = <b className="bg-amber-700 dark:bg-amber-700 text-white" />')).toEqual([])
+  })
+
+  it('fails a light text class without a dark override', () => {
+    expect(scan('const a = <b className="text-slate-500" />').join()).toContain('3.07')
+    expect(scan('const a = <b className="text-slate-500 dark:text-slate-400" />')).toEqual([])
+  })
+
+  it('fails a faint field border and skips checkboxes', () => {
+    expect(scan('const a = <input className="border border-slate-200" />').join()).toContain('1.23')
+    expect(scan('const a = <input type="checkbox" className="border border-slate-200" />')).toEqual([])
+    expect(scan('const a = <select className="border-slate-500 dark:border-slate-400" />')).toEqual([])
+  })
+
+  it('checks switch tracks, state and name', () => {
+    const faint = scan('const a = <button role="switch" aria-checked="false" aria-label="x" className="bg-slate-200 dark:bg-slate-600" />')
+    expect(faint.some((p) => p.includes('(light)'))).toBe(true)
+    expect(faint.some((p) => p.includes('(dark)'))).toBe(true)
+    expect(scan('const a = <button role="switch" className="bg-slate-500" />').join()).toContain('missing aria-checked and accessible name')
+    expect(scan('const a = <button role="switch" aria-checked="true" aria-label="x" className="bg-indigo-500 dark:bg-indigo-400" />')).toEqual([])
+  })
+
+  it('fails outline-none in any variant', () => {
+    expect(scan('const a = <b className="focus:outline-none" />').join()).toContain('outline-none')
+  })
+})
+
+describe('Design OS app.css rules', () => {
+  const css = read(resolve(__dirname, 'app.css'))
+  const colors = readColors()
+  const step = (spec: string) => `--color-${spec}`
+  const flat = css.replace(/\s+/g, ' ')
+  const has = (text: string) => expect(flat.includes(text), `app.css lacks: ${text}`).toBe(true)
+  const hasRe = (re: RegExp) => expect(re.test(flat), `app.css lacks a match for ${re}`).toBe(true)
+
+  it('uses a class-based dark variant', () => {
+    has('@custom-variant dark (&:where(.dark, .dark *));')
+  })
+
+  it('draws the focus outline in the focusRing colours, solid inverse outline included', () => {
+    has(`:focus-visible { outline: 2px solid var(${step(colors.roles.light.focusRing as string)}); outline-offset: 2px;`)
+    hasRe(new RegExp(`:focus-visible \\{[^}]*@variant dark \\{ outline-color: var\\(${step(colors.roles.dark.focusRing as string)}\\); \\}`))
+    hasRe(/\[data-inverse\] :focus-visible \{ outline-color: var\(--color-indigo-400\); \}/)
+  })
+
+  it('colours placeholders by the placeholder role', () => {
+    has(`::placeholder { color: var(${step(colors.roles.light.placeholder as string)});`)
+    has(`@variant dark { ::placeholder { color: var(${step(colors.roles.dark.placeholder as string)}); } }`)
   })
 })
