@@ -32,6 +32,36 @@
   --color-secondary-950: oklch(0.279 0.077 45.635);
 }
 
+/* Dark styles follow the `dark` class that the theme toggle sets (index.html sets it before the first paint). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  /* One focus indicator for every focusable element (colours: focusRing in product/design-system/colors.json). */
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-600);
+    outline-offset: 2px;
+    @variant dark {
+      outline-color: var(--color-indigo-400);
+    }
+  }
+
+  /* Dark inverse surfaces (SaveBar, BenchmarkLog): indigo-600 is 2.77:1 on slate-900. */
+  [data-inverse]:focus-visible,
+  [data-inverse] :focus-visible {
+    outline-color: var(--color-indigo-400);
+  }
+
+  ::placeholder {
+    color: var(--color-slate-500);
+  }
+  /* A pseudo-element cannot take the dark selector itself, so the variant wraps the rule. */
+  @variant dark {
+    ::placeholder {
+      color: var(--color-slate-300);
+    }
+  }
+}
+
 /* Fade-in animation for UserMenu dropdown */
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(4px); }

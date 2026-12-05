@@ -61,8 +61,8 @@ Console types: `web/console/src/types/model-dashboard.ts`. Client: `web/console/
 
 Rows, toggles and filters are native buttons, inputs and a table; the search field has a placeholder but no visible
 label. Sorting, selection and the status badges are shown by colour and icon, and the sort header is a clickable `th` cell (`onClick`
-on the cell, no button, no `aria-sort`), so it cannot be reached or operated with the keyboard. The header text is
-slate-400, which fails contrast (`design-system/contrast.md`). The floating bar's deselect button has a `title` only.
+on the cell, no button, no `aria-sort`), so it cannot be reached or operated with the keyboard. The enable toggle of
+each row is a named switch (`role="switch"`, `aria-checked`, label "Enable {model name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The floating bar's deselect button has a `title` only.
 The progress panel and the error banner are not live regions, and the spinners carry no text. The model table, like
 the score matrix and the user table, has no documented behaviour at 320 px width or 200 % text. These are current
 facts, not a promise.

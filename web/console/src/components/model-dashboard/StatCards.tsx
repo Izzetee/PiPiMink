@@ -33,8 +33,7 @@ export function StatCards({ stats, activeFilter, onFilterChange }: StatCardsProp
             key={key}
             onClick={() => onFilterChange?.(key)}
             className={`
-              group relative rounded-xl border px-4 py-3.5 text-left transition-all duration-200 outline-none
-              ${isActive
+              group relative rounded-xl border px-4 py-3.5 text-left transition-all duration-200               ${isActive
                 ? 'border-indigo-200 bg-indigo-50/80 dark:border-indigo-500/30 dark:bg-indigo-950/40 ring-1 ring-indigo-200 dark:ring-indigo-500/20'
                 : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600'
               }
@@ -44,8 +43,8 @@ export function StatCards({ stats, activeFilter, onFilterChange }: StatCardsProp
               <Icon
                 className={`w-4 h-4 ${
                   isActive
-                    ? 'text-indigo-500 dark:text-indigo-400'
-                    : 'text-slate-400 dark:text-slate-500'
+                    ? 'text-indigo-600 dark:text-indigo-400'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
                 strokeWidth={1.75}
               />
@@ -65,7 +64,7 @@ export function StatCards({ stats, activeFilter, onFilterChange }: StatCardsProp
             <p
               className={`text-xs font-medium mt-0.5 ${
                 isActive
-                  ? 'text-indigo-500/80 dark:text-indigo-400/70'
+                  ? 'text-indigo-600 dark:text-indigo-400'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >

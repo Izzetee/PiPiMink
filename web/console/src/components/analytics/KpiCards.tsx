@@ -18,14 +18,14 @@ export function KpiCards({ summary }: KpiCardsProps) {
       label: 'Avg Latency',
       value: `${summary.avgLatencyMs}ms`,
       icon: Clock,
-      accent: 'text-amber-600 dark:text-amber-400',
+      accent: 'text-amber-700 dark:text-amber-400',
       bg: 'bg-amber-50 dark:bg-amber-950/40',
     },
     {
       label: 'Most Used Model',
       value: summary.mostUsedModel,
       icon: Cpu,
-      accent: 'text-emerald-600 dark:text-emerald-400',
+      accent: 'text-emerald-700 dark:text-emerald-400',
       bg: 'bg-emerald-50 dark:bg-emerald-950/40',
       mono: true,
     },
@@ -34,7 +34,7 @@ export function KpiCards({ summary }: KpiCardsProps) {
       value: `${(summary.errorRate * 100).toFixed(1)}%`,
       icon: AlertTriangle,
       accent: summary.errorRate > 0.05
-        ? 'text-red-600 dark:text-red-400'
+        ? 'text-red-700 dark:text-red-400'
         : 'text-slate-600 dark:text-slate-400',
       bg: summary.errorRate > 0.05
         ? 'bg-red-50 dark:bg-red-950/40'

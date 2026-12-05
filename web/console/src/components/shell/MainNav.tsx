@@ -26,8 +26,7 @@ export function MainNav({ items, expanded, onNavigate }: MainNavProps) {
             title={!expanded ? item.label : undefined}
             className={`
               group relative flex items-center gap-3 rounded-lg px-3 py-2.5
-              transition-all duration-200 outline-none
-              ${item.isActive
+              transition-all duration-200               ${item.isActive
                 ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
                 : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
               }
@@ -42,7 +41,7 @@ export function MainNav({ items, expanded, onNavigate }: MainNavProps) {
               className={`w-5 h-5 shrink-0 transition-colors duration-200 ${
                 item.isActive
                   ? 'text-indigo-600 dark:text-indigo-400'
-                  : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300'
+                  : 'text-slate-500 group-hover:text-slate-600 dark:text-slate-400 dark:group-hover:text-slate-300'
               }`}
               strokeWidth={1.75}
             />

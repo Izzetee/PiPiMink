@@ -120,7 +120,7 @@ export function UsersPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-indigo-600 dark:text-indigo-400 animate-spin" />
       </div>
     )
   }

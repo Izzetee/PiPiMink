@@ -28,3 +28,6 @@ Order follows the sidebar (Models, Providers, Config, Settings, Analytics, Users
 - The console has a light and a dark theme but no screenshots or Penpot library yet (follow-up change
   `penpot-enable`).
 - There is no read-only banner for an instance whose configuration files are read-only.
+- Remaining accessibility gaps: the shell keyboard, status messages, focus hidden by the fixed bottom bars and reduced
+  motion (`ui-a11y-shell`); section dialogs, tab roles, sort headers, names for icon-only buttons, labels for search
+  fields, target size, reflow, permission states and auth errors that are only logged (`ui-a11y-sections`).

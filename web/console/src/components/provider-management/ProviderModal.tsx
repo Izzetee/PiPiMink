@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { Provider, ProviderType } from '@/types/provider-management'
 import { X } from 'lucide-react'
 
@@ -17,6 +17,7 @@ interface ProviderModalProps {
 }
 
 export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps) {
+  const enabledLabelId = useId()
   const [form, setForm] = useState({
     name: provider?.name ?? '',
     type: (provider?.type ?? 'openai-compatible') as ProviderType,
@@ -52,7 +53,7 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+            className="p-1 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -63,14 +64,14 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
           {/* Name */}
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Name <span className="text-red-400">*</span>
+              Name <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="e.g. openai, az-foundry, local"
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 dark:border-slate-600 dark:bg-slate-900 dark:placeholder:text-slate-500 dark:text-slate-200 transition-colors"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 transition-colors"
               autoFocus
             />
           </div>
@@ -85,7 +86,7 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
               onChange={(e) =>
                 setForm({ ...form, type: e.target.value as ProviderType })
               }
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 transition-colors"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 transition-colors"
             >
               <option value="openai-compatible">openai-compatible</option>
               <option value="openai-responses">openai-responses</option>
@@ -96,14 +97,14 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
           {/* Base URL */}
           <div>
             <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Base URL <span className="text-red-400">*</span>
+              Base URL <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
               type="text"
               value={form.baseUrl}
               onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
               placeholder="https://api.example.com"
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 dark:border-slate-600 dark:bg-slate-900 dark:placeholder:text-slate-500 dark:text-slate-200 transition-colors"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 transition-colors"
             />
           </div>
 
@@ -117,9 +118,9 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
               value={form.apiKeyEnv}
               onChange={(e) => setForm({ ...form, apiKeyEnv: e.target.value })}
               placeholder="MY_API_KEY"
-              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 dark:border-slate-600 dark:bg-slate-900 dark:placeholder:text-slate-500 dark:text-slate-200 transition-colors"
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 transition-colors"
             />
-            <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               Name of the environment variable holding the API key. Leave empty if none required.
             </p>
           </div>
@@ -135,7 +136,7 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
                 value={form.timeout}
                 onChange={(e) => setForm({ ...form, timeout: e.target.value })}
                 placeholder="2m"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 dark:border-slate-600 dark:bg-slate-900 dark:placeholder:text-slate-500 dark:text-slate-200 transition-colors"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 transition-colors"
               />
             </div>
             <div>
@@ -155,23 +156,26 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
                 }
                 placeholder="None"
                 min={0}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-300 dark:border-slate-600 dark:bg-slate-900 dark:placeholder:text-slate-500 dark:text-slate-200 transition-colors"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 transition-colors"
               />
             </div>
           </div>
 
           {/* Enabled toggle */}
           <div className="flex items-center justify-between py-1">
-            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label id={enabledLabelId} className="text-xs font-medium text-slate-600 dark:text-slate-400">
               Enabled
             </label>
             <button
               type="button"
+              role="switch"
+              aria-checked={form.enabled}
+              aria-labelledby={enabledLabelId}
               onClick={() => setForm({ ...form, enabled: !form.enabled })}
               className={`relative w-9 h-5 rounded-full transition-colors ${
                 form.enabled
                   ? 'bg-indigo-500 dark:bg-indigo-400'
-                  : 'bg-slate-200 dark:bg-slate-600'
+                  : 'bg-slate-500 dark:bg-slate-500'
               }`}
             >
               <span
@@ -187,7 +191,7 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition-colors"
+              className="px-3.5 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
             >
               Cancel
             </button>

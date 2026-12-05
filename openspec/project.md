@@ -63,14 +63,17 @@ Open changes in `openspec/changes/`, in order. A change starts only after the on
 | 6 | `versioned-migrations`: goose migrations, transactional baseline, `pipimink migrate` | M | 1, 2, 5 (`server.go`, `SETUP.md` section) | GO or owner |
 | 7 | `graceful-shutdown`: drain on `SIGTERM`, `SHUTDOWN_TIMEOUT`, header-read timeout | S | 6 (`main.go`, start-up path) | GO or owner |
 | 8 | `design-os-bootstrap`: Design OS product files for the console plus a drift test | M | none (after 3 for lint) | owner (guardrail) |
-| 9 | `penpot-enable` (not yet planned): Penpot library from the Design OS files | M | 8 | owner |
-| 10 | `router-core-rust` (plan only): Rust routing core behind `LLMInterface`, architecture open | L | 1-7 | per milestone |
-| 11 | `gateway-auto-routing` (plan only): versioned benchmark export for an external AI gateway | L | 1-7 | per milestone |
+| 9 | `ui-a11y-tokens`: console colour contrast, field borders and switch tracks, named switches, visible focus, working theme toggle | L | 8 | GO or owner |
+| 10 | `ui-a11y-shell`: shell keyboard and landmarks, status messages, focus not obscured, reduced motion | M | 9 | GO or owner |
+| 11 | `penpot-enable` (not yet planned): Penpot library from the Design OS files | M | 9 | owner |
+| 12 | `router-core-rust` (plan only): Rust routing core behind `LLMInterface`, architecture open | L | 1-7 | per milestone |
+| 13 | `gateway-auto-routing` (plan only): versioned benchmark export for an external AI gateway | L | 1-7 | per milestone |
 
 Change 4 can run in parallel with 5 to 7 (no shared files); 5, 6 and 7 share `cmd/server/` start-up code and run in
 order. Plan-only changes stay open until their milestones are planned as changes of their own.
 
 Backlog (not planned yet): `lib/pq` to `pgx`; `gorilla/mux` to the standard `net/http` router; settings and API keys in
-the database (`config-in-db`); console read-only banner (needs a `design-iteration`); `eslint-plugin-jsx-a11y`;
+the database (`config-in-db`); console read-only banner (needs a `design-iteration`); `ui-a11y-sections` (section dialogs, tab roles, sort headers,
+icon-button names, target size, reflow); `eslint-plugin-jsx-a11y`;
 self-hosted console fonts; a lock for scheduled benchmarks across replicas; PostgreSQL service for integration tests in
 CI; a short cache for the `/readyz` database ping; `ETag` for the benchmark export.

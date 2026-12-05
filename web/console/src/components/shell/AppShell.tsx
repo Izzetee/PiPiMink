@@ -64,7 +64,7 @@ export function AppShell({
             <span className="font-semibold text-sm text-slate-800 dark:text-slate-200 whitespace-nowrap">
               PiPiMink
             </span>
-            <span className="block text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap leading-tight">
+            <span className="block text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap leading-tight">
               Console
             </span>
           </div>
@@ -120,7 +120,7 @@ export function AppShell({
             <span className="font-semibold text-sm text-slate-800 dark:text-slate-200">
               PiPiMink
             </span>
-            <span className="block text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
+            <span className="block text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
               Console
             </span>
           </div>

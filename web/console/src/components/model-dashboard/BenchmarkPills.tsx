@@ -33,7 +33,7 @@ export function BenchmarkPills({ scores }: BenchmarkPillsProps) {
 
   if (entries.length === 0) {
     return (
-      <span className="text-xs text-slate-400 dark:text-slate-500 italic">
+      <span className="text-xs text-slate-500 dark:text-slate-400 italic">
         none
       </span>
     )

@@ -25,7 +25,7 @@ export function SettingsPanel({
       {groups.map((group, idx) => (
         <div key={idx} className={group.label ? 'py-2' : ''}>
           {group.label && (
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1 pt-3 px-1">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 pt-3 px-1">
               {group.label}
             </h4>
           )}

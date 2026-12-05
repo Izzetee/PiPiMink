@@ -97,13 +97,13 @@ export function UsersTab({
         <div className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 border-b border-slate-100 dark:border-slate-700/50">
           {/* Search */}
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
             <input
               type="text"
               placeholder="Search users..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500"
             />
           </div>
 
@@ -112,7 +112,7 @@ export function UsersTab({
             <select
               value={filterRole}
               onChange={(e) => setFilterRole(e.target.value as typeof filterRole)}
-              className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
             >
               <option value="all">All Roles</option>
               <option value="admin">Admin</option>
@@ -121,7 +121,7 @@ export function UsersTab({
             <select
               value={filterSource}
               onChange={(e) => setFilterSource(e.target.value)}
-              className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
             >
               <option value="all">All Sources</option>
               <option value="oauth">OAuth</option>
@@ -142,7 +142,7 @@ export function UsersTab({
         </div>
 
         {/* User count */}
-        <div className="px-4 sm:px-6 py-2 text-xs text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-700/50">
+        <div className="px-4 sm:px-6 py-2 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700/50">
           {filtered.length} user{filtered.length !== 1 ? 's' : ''}
           {search || filterRole !== 'all' || filterSource !== 'all'
             ? ` (filtered from ${users.length})`
@@ -153,7 +153,7 @@ export function UsersTab({
         <div className="overflow-x-auto max-sm:hidden">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+              <tr className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 <th className="px-6 py-3">
                   <button
                     onClick={() => toggleSort('name')}
@@ -208,7 +208,7 @@ export function UsersTab({
                         <p className="font-medium text-slate-800 dark:text-slate-200">
                           {user.name}
                         </p>
-                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           {user.email}
                         </p>
                       </div>
@@ -220,7 +220,7 @@ export function UsersTab({
                       onChange={(e) =>
                         onChangeRole?.(user.id, e.target.value as UserRole)
                       }
-                      className={`text-xs font-medium rounded-full px-2.5 py-1 border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/30 ${
+                      className={`text-xs font-medium rounded-full px-2.5 py-1 border-0 cursor-pointer ${
                         user.role === 'admin'
                           ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
                           : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400'
@@ -248,7 +248,7 @@ export function UsersTab({
                         ))}
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-300 dark:text-slate-600">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
                         —
                       </span>
                     )}
@@ -269,7 +269,7 @@ export function UsersTab({
                           menuOpenId === user.id ? null : user.id
                         )
                       }
-                      className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                      className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </button>
@@ -280,7 +280,7 @@ export function UsersTab({
                             setDeleteUser(user)
                             setMenuOpenId(null)
                           }}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           Delete User
@@ -312,7 +312,7 @@ export function UsersTab({
                     <p className="font-medium text-sm text-slate-800 dark:text-slate-200">
                       {user.name}
                     </p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {user.email}
                     </p>
                   </div>
@@ -364,7 +364,7 @@ export function UsersTab({
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+                  <AlertTriangle className="w-5 h-5 text-red-700 dark:text-red-400" />
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -395,14 +395,14 @@ export function UsersTab({
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                  Reason for deletion <span className="text-red-500">*</span>
+                  Reason for deletion <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
                 <textarea
                   value={deleteReason}
                   onChange={(e) => setDeleteReason(e.target.value)}
                   rows={3}
                   placeholder="e.g., GDPR deletion request via HR ticket #1234"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500 resize-none"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-red-500 resize-none"
                 />
               </div>
             </div>
@@ -470,7 +470,7 @@ function AddLocalUserDialog({
           </h3>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+            className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
           >
             <X className="w-4 h-4" />
           </button>
@@ -485,7 +485,7 @@ function AddLocalUserDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Full name"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500"
             />
           </div>
           <div>
@@ -497,7 +497,7 @@ function AddLocalUserDialog({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="user@example.com"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500"
             />
           </div>
           <div>
@@ -507,7 +507,7 @@ function AddLocalUserDialog({
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
             >
               <option value="user">User</option>
               <option value="admin">Admin</option>

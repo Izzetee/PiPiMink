@@ -33,7 +33,7 @@ function typeBadge(type: string): { label: string; bg: string; text: string } {
 function statusIndicator(provider: Provider) {
   if (!provider.enabled) {
     return (
-      <span className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+      <span className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
         <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
         Disabled
       </span>
@@ -41,7 +41,7 @@ function statusIndicator(provider: Provider) {
   }
   if (provider.lastTestResult === 'success') {
     return (
-      <span className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
+      <span className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400">
         <CheckCircle2 className="w-3 h-3" strokeWidth={2} />
         {provider.lastTestLatencyMs}ms
       </span>
@@ -49,14 +49,14 @@ function statusIndicator(provider: Provider) {
   }
   if (provider.lastTestResult === 'error') {
     return (
-      <span className="flex items-center gap-1 text-[10px] text-red-500 dark:text-red-400">
+      <span className="flex items-center gap-1 text-[10px] text-red-700 dark:text-red-400">
         <XCircle className="w-3 h-3" strokeWidth={2} />
         Error
       </span>
     )
   }
   return (
-    <span className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+    <span className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
       <AlertCircle className="w-3 h-3" strokeWidth={2} />
       Not tested
     </span>
@@ -74,9 +74,10 @@ export function ProviderList({ providers, selectedId, onSelect }: ProviderListPr
           <button
             key={provider.id}
             onClick={() => onSelect(provider.id)}
-            className={`w-full text-left px-4 py-3 transition-colors border-l-2 ${
+            aria-pressed={isSelected}
+            className={`w-full text-left px-4 py-3 -outline-offset-2 transition-colors border-l-2 ${
               isSelected
-                ? 'bg-indigo-50/60 dark:bg-indigo-950/30 border-l-indigo-500 dark:border-l-indigo-400'
+                ? 'bg-indigo-50/40 dark:bg-indigo-950/30 border-l-indigo-500 dark:border-l-indigo-400'
                 : 'border-l-transparent hover:bg-slate-50 dark:hover:bg-slate-700/30'
             }`}
           >
@@ -87,7 +88,7 @@ export function ProviderList({ providers, selectedId, onSelect }: ProviderListPr
                     ? 'text-indigo-700 dark:text-indigo-300'
                     : provider.enabled
                       ? 'text-slate-800 dark:text-slate-200'
-                      : 'text-slate-400 dark:text-slate-500'
+                      : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {provider.name}
@@ -101,10 +102,10 @@ export function ProviderList({ providers, selectedId, onSelect }: ProviderListPr
 
             <div className="flex items-center justify-between mt-1.5">
               {statusIndicator(provider)}
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                 {provider.modelCount} model{provider.modelCount !== 1 ? 's' : ''}
                 {provider.modelConfigs.length > 0 && (
-                  <span className="ml-1 text-amber-500 dark:text-amber-400">
+                  <span className="ml-1 text-amber-700 dark:text-amber-400">
                     +{provider.modelConfigs.length} cfg
                   </span>
                 )}
