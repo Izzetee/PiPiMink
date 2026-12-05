@@ -46,8 +46,9 @@
 
 ## 5. Final checks
 
-- [ ] 5.1 Full PR run green on the reviewed head; secret grep and public text check print `0`;
+- [x] 5.1 Full PR run green on the reviewed head; secret grep and public text check print `0`;
   `openspec validate ci-hardening --strict` passes
+  - Done 2026-12-05: PR #98 ci-ok green on the merged head c73464e.
 
 ## Handoff
 
