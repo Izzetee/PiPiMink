@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Console dependencies: `react-router` 8.5.3, `vite` 8.4.1 and the transitive `undici` 7.30.5 close the open Dependabot alerts (denial of service and path issues in the dev server and router).
 - The Go module path is now `github.com/Izzetee/pipimink` (was `PiPiMink`); forks and open branches must rewrite their imports (`go mod edit -module github.com/Izzetee/pipimink` and replace `"PiPiMink/` with `"github.com/Izzetee/pipimink/`). `go.mod` now has one direct and one indirect `require` block.
 - `scripts/update_models.sh` now requires `ADMIN_API_KEY` in the environment (no built-in fallback key) and no longer reads `.env`; it and `scripts/test_chat_request.sh` pass credentials to `curl` on standard input instead of the command line.
 - **BREAKING:** the container image no longer contains `.env`, `providers.json` or `providers.example.json`, runs as a non-root user (UID/GID `65532`) on a distroless base, and all base images are pinned by digest. Operators who baked a `.env` into a self-built image must mount it or pass the variables (the Compose files already mount them). On Linux, set `PIPIMINK_UID`/`PIPIMINK_GID` to the owner of bind-mounted files. A `.dockerignore` keeps config files and secrets out of the build context.
