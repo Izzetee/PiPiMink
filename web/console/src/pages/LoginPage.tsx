@@ -61,7 +61,7 @@ export function LoginPage({ oauthEnabled }: LoginPageProps) {
                 value={apiKeyValue}
                 onChange={(e) => setApiKeyValue(e.target.value)}
                 placeholder="Enter your API key"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-500"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500"
               />
             </div>
             <button

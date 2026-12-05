@@ -73,7 +73,6 @@ composited in sRGB over the background below it: a translucent background over t
 | `white` | `slate-700` | white on slate-700 | 10.34 | 4.5 |
 | `slate-300` | `slate-900` | slate-300 on slate-900 | 12.02 | 4.5 |
 | `slate-400` | `slate-900` | slate-400 on slate-900 | 6.79 | 4.5 |
-| `amber-400` | `slate-900` | amber-400 on slate-900 | 10.39 | 4.5 |
 | `slate-300` | `slate-800/95` | slate-300 on slate-800/95 | 8.54 | 4.5 |
 | `slate-300` | `slate-900/90` | slate-300 on slate-900/90 | 9.18 | 4.5 |
 | `slate-400` | `slate-900/95` | slate-400 on slate-900/95 | 6.01 | 4.5 |
@@ -83,6 +82,12 @@ composited in sRGB over the background below it: a translucent background over t
 | `indigo-400` | `slate-900` | indigo-400 on slate-900 | 5.72 | 3 |
 | `indigo-400` | `slate-800/95` | indigo-400 on slate-800/95 | 4.06 | 3 |
 | `indigo-400` | `slate-900/95` | indigo-400 on slate-900/95 | 5.06 | 3 |
+| `amber-400` | `amber-500/20 on slate-900` | amber-400 on amber-500/20 on slate-900 | 7.32 | 4.5 |
+| `white` | `indigo-600` | white on indigo-600 | 6.44 | 4.5 |
+| `white` | `indigo-500` | white on indigo-500 | 4.58 | 4.5 |
+| `slate-300` | `slate-800/90` | slate-300 on slate-800/90 | 7.30 | 4.5 |
+| `slate-300` | `slate-700` | slate-300 on slate-700 | 6.97 | 4.5 |
+| `slate-300` | `slate-900/95` | slate-300 on slate-900/95 | 10.64 | 4.5 |
 
 ## Dark theme
 
@@ -142,7 +147,6 @@ composited in sRGB over the background below it: a translucent background over t
 | `white` | `slate-700` | white on slate-700 | 10.34 | 4.5 |
 | `white` | `slate-600` | white on slate-600 | 7.56 | 4.5 |
 | `slate-300` | `slate-700` | slate-300 on slate-700 | 6.97 | 4.5 |
-| `amber-400` | `slate-700` | amber-400 on slate-700 | 6.02 | 4.5 |
 | `slate-300` | `slate-900/95` | slate-300 on slate-900/95 | 12.02 | 4.5 |
 | `slate-300` | `slate-950/90` | slate-300 on slate-950/90 | 13.45 | 4.5 |
 | `slate-400` | `slate-900/95` | slate-400 on slate-900/95 | 6.79 | 4.5 |
@@ -152,13 +156,20 @@ composited in sRGB over the background below it: a translucent background over t
 | `indigo-400` | `slate-700` | indigo-400 on slate-700 | 3.32 | 3 |
 | `indigo-400` | `slate-900/95` | indigo-400 on slate-900/95 | 5.72 | 3 |
 | `indigo-400` | `slate-950/95` | indigo-400 on slate-950/95 | 6.43 | 3 |
+| `amber-300` | `amber-500/20 on slate-700` | amber-300 on amber-500/20 on slate-700 | 5.27 | 4.5 |
+| `white` | `indigo-600` | white on indigo-600 | 6.44 | 4.5 |
+| `white` | `indigo-500` | white on indigo-500 | 4.58 | 4.5 |
+| `slate-300` | `slate-900/90` | slate-300 on slate-900/90 | 12.02 | 4.5 |
+| `slate-300` | `slate-950/95` | slate-300 on slate-950/95 | 13.52 | 4.5 |
 
 ## Inverse surfaces
 
 `SaveBar` (`slate-900`, dark `slate-700`) and `BenchmarkLog` (translucent `slate-800` to `slate-900`, dark `slate-900`
-to `slate-950`) are dark in both themes. Their pairs are the raw-step rows above; their roots carry `data-inverse`, so
-the focus outline is `indigo-400` there (`indigo-600` on `slate-900` is 2.77). The code scan skips these two files; the
-test requires a row for every text step they use.
+to `slate-950`) are dark in both themes. Their pairs are the raw-step rows above; a row names the fill under the text
+(`amber-500/20 on slate-900`: a translucent fill on its parent). Their roots carry `data-inverse`, so the focus
+outline is `indigo-400` there (`indigo-600` on `slate-900` is 2.77). The code scan checks these two files as concrete
+pairs: every text class (hover included) against the background classes of its own element and its ancestors, and the
+test requires a row for every pair it finds.
 
 ## What the code scan checks
 
@@ -167,10 +178,15 @@ colour class against the background class in the same class string, else the the
 `page`, dark `surface`). It also checks the border of text-like form controls and the track colours of switches
 (3:1), that every `role="switch"` has `aria-checked` and a name, and that no `outline-none` is left.
 
-Limits: the scan sees only backgrounds in the same class string. Text on a background that a parent element sets
-(cards on `surfaceMuted`, coloured panels, opacity) is covered by the table rules above and by review. Exempt are
+An object map such as `{ bg: '...', text: '...' }` (status badges) is checked as one class string, and any
+`placeholder-*` utility fails (it overrides the placeholder role; use the global `::placeholder` rule).
+
+Limits: outside the two inverse files the scan sees only backgrounds in the same class string (or the same object
+map). Text on a background that a parent element sets (menus and cards on `surfaceMuted`, coloured panels, opacity) is
+covered by the table rules above and by review: such a parent is a muted background and its text uses
+`textSecondary` or stronger (dark: slate-300 on slate-700, red-300 on slate-700 for a destructive menu item). Exempt are
 `disabled:` variants, elements with `aria-hidden="true"`, white or black text without a background in the string, and
-the two inverse-surface files. Progress bars, chart bars, status dots and score bars carry no information of their own
+the two inverse-surface files (checked as pairs, above). Progress bars, chart bars, status dots and score bars carry no information of their own
 (a value sits next to them) and are not checked. Native checkboxes and the range input keep the browser's appearance
 (exempt from 1.4.11). A rendered-page contrast check is backlog.
 

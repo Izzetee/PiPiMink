@@ -41,7 +41,7 @@ function statusBadge(status: string): { bg: string; text: string } {
     default:
       return {
         bg: 'bg-slate-100 dark:bg-slate-700',
-        text: 'text-slate-600 dark:text-slate-400',
+        text: 'text-slate-600 dark:text-slate-300',
       }
   }
 }
@@ -457,7 +457,7 @@ function ModelRow({
             className={`relative w-9 h-5 rounded-full transition-colors ${
               model.enabled
                 ? 'bg-indigo-500 dark:bg-indigo-400'
-                : 'bg-slate-500 dark:bg-slate-500'
+                : 'bg-slate-500 dark:bg-slate-500 dark:ring-1 dark:ring-inset dark:ring-slate-400'
             }`}
           >
             <span

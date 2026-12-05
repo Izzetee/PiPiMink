@@ -242,6 +242,7 @@ function OAuthFields({
                   role="switch"
                   aria-checked={provider.autoProvision}
                   aria-labelledby={toggleLabelId}
+                  aria-disabled="true" // no handler yet: read-only until the toggle is wired
                   className={`relative w-9 h-5 rounded-full transition-colors ${
                     provider.autoProvision
                       ? 'bg-indigo-500 dark:bg-indigo-400'

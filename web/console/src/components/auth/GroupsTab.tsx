@@ -274,7 +274,7 @@ function AddRuleForm({
               ? 'e.g., OpenAI, Anthropic'
               : 'e.g., gpt-4o, claude-3.5-sonnet'
           }
-          className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400"
+          className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
         />
       )}
 
@@ -283,7 +283,7 @@ function AddRuleForm({
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         placeholder="Description of this rule"
-        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400"
+        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
       />
 
       <div className="flex justify-end gap-2">

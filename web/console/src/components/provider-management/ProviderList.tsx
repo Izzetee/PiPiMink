@@ -74,9 +74,10 @@ export function ProviderList({ providers, selectedId, onSelect }: ProviderListPr
           <button
             key={provider.id}
             onClick={() => onSelect(provider.id)}
+            aria-pressed={isSelected}
             className={`w-full text-left px-4 py-3 -outline-offset-2 transition-colors border-l-2 ${
               isSelected
-                ? 'bg-indigo-50/60 dark:bg-indigo-950/30 border-l-indigo-500 dark:border-l-indigo-400'
+                ? 'bg-indigo-50/40 dark:bg-indigo-950/30 border-l-indigo-500 dark:border-l-indigo-400'
                 : 'border-l-transparent hover:bg-slate-50 dark:hover:bg-slate-700/30'
             }`}
           >

@@ -95,7 +95,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
             onChange={(e) => setName(e.target.value)}
             required
             placeholder="e.g. Python function generation"
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-400 transition-colors"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
           />
         </div>
 
@@ -111,7 +111,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
             onChange={(e) => setCategory(e.target.value)}
             required
             placeholder="e.g. coding, reasoning, or a new category"
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-400 transition-colors"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
           />
           <datalist id="category-suggestions">
             {existingCategories.map((c) => (
@@ -132,7 +132,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
           required
           rows={3}
           placeholder="The evaluation prompt sent to the model..."
-          className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-400 transition-colors resize-none font-mono"
+          className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors resize-none font-mono"
         />
       </div>
 
@@ -227,14 +227,14 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
                   value={criterion.name}
                   onChange={(e) => updateCriterion(i, 'name', e.target.value)}
                   placeholder="Criterion name"
-                  className="w-40 flex-shrink-0 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-400 transition-colors"
+                  className="w-40 flex-shrink-0 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
                 />
                 <input
                   type="text"
                   value={criterion.description}
                   onChange={(e) => updateCriterion(i, 'description', e.target.value)}
                   placeholder="Description of what to evaluate..."
-                  className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-400 transition-colors"
+                  className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
                 />
                 <button
                   type="button"
@@ -269,7 +269,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
             value={expectedAnswer}
             onChange={(e) => setExpectedAnswer(e.target.value)}
             placeholder="The exact expected answer..."
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-indigo-400 transition-colors font-mono"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors font-mono"
           />
         </div>
       )}

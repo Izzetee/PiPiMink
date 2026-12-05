@@ -75,6 +75,8 @@ export function RunBenchmarksDialog({
                 <button
                   key={name}
                   onClick={() => toggle(name)}
+                  role="checkbox"
+                  aria-checked={isSelected}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left -outline-offset-2 transition-colors ${
                     isSelected
                       ? 'bg-indigo-50 dark:bg-indigo-900/20'
@@ -82,10 +84,11 @@ export function RunBenchmarksDialog({
                   }`}
                 >
                   <span
+                    aria-hidden="true"
                     className={`flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${
                       isSelected
                         ? 'bg-indigo-500 border-indigo-500 dark:bg-indigo-400 dark:border-indigo-400'
-                        : 'border-slate-300 dark:border-slate-600'
+                        : 'border-slate-500 dark:border-slate-400'
                     }`}
                   >
                     {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}

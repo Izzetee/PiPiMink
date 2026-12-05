@@ -167,7 +167,6 @@ export function ProviderDetail({
                 ? 'bg-indigo-500 dark:bg-indigo-400'
                 : 'bg-slate-500 dark:bg-slate-500'
             }`}
-            title={provider.enabled ? 'Disable provider' : 'Enable provider'}
           >
             <span
               className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${

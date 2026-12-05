@@ -334,7 +334,7 @@ export function ModelConfigTable({
                 }}
                 className={`w-full text-left px-3 py-2.5 flex items-center gap-2 cursor-pointer transition-colors border-l-2 ${
                   isSelected
-                    ? 'bg-indigo-50/60 dark:bg-indigo-950/30 border-l-indigo-500 dark:border-l-indigo-400'
+                    ? 'bg-indigo-50/40 dark:bg-indigo-950/30 border-l-indigo-500 dark:border-l-indigo-400'
                     : 'border-l-transparent hover:bg-slate-50 dark:hover:bg-slate-700/30'
                 }`}
               >
@@ -350,7 +350,7 @@ export function ModelConfigTable({
                   className={`relative w-6 h-3.5 rounded-full transition-colors shrink-0 ${
                     config.enabled
                       ? 'bg-indigo-500 dark:bg-indigo-400'
-                      : 'bg-slate-500 dark:bg-slate-500'
+                      : 'bg-slate-500 dark:bg-slate-500 dark:ring-1 dark:ring-inset dark:ring-slate-400'
                   }`}
                 >
                   <span
@@ -362,6 +362,7 @@ export function ModelConfigTable({
 
                 {/* Row button: the click bubbles to the row, which selects the config */}
                 <button
+                  aria-pressed={isSelected}
                   className={`flex-1 min-w-0 text-left text-xs font-mono truncate ${
                     config.enabled
                       ? isSelected

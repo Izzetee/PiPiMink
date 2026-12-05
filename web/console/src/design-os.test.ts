@@ -329,13 +329,14 @@ function checkContrastTable(md: string, colors: Colors): string[] {
     for (const row of rows) {
       const where = `${theme} ${row.fg} on ${row.bg}`
       const fg = roleSpec(colors, theme, row.fg)
-      const bg = roleSpec(colors, theme, row.bg)
+      const bgParts = row.bg.split(' on ').map((b) => roleSpec(colors, theme, b)) // `amber-500/20 on slate-900`: a translucent fill on its parent
+      const bg = bgParts.every(Boolean) ? bgParts.join(' on ') : undefined
       if (!fg || !bg) {
         problems.push(`${where}: unknown name`)
         continue
       }
       if (row.colours !== `${fg} on ${bg}`) problems.push(`${where}: Colours "${row.colours}" differs from tokens "${fg} on ${bg}"`)
-      const bgRgb = over(bg, /^[A-Za-z.]+$/.test(row.bg) ? surface : page)
+      const bgRgb = (bgParts as string[]).reduceRight((under, c) => over(c, under), /^[A-Za-z.]+$/.test(row.bg) ? surface : page)
       const ratio = ratioOf(over(fg, bgRgb), bgRgb)
       if (Math.abs(ratio - row.ratio) > 0.0100001) problems.push(`${where}: states ${row.ratio}, computed ${ratio.toFixed(2)}`)
       if (ratio < row.min) problems.push(`${where}: ${ratio.toFixed(2)} below the minimum ${row.min}`)
@@ -411,7 +412,8 @@ function backgrounds(colors: Colors, theme: Theme, names: string[]): { name: str
   return names.map((name) => ({ name, rgb: over(roleSpec(colors, theme, name) as string, over(mustRole(colors, theme, 'surface'), [1, 1, 1])) }))
 }
 
-function scanSource(file: string, source: string, colors: Colors, opts: { inverse?: boolean } = {}): string[] {
+/** `opts.inverse`: a file whose surfaces are dark in both themes; each text colour is checked against the backgrounds of its own element and its ancestors, and the pairs are collected in `opts.pairs` as `theme|fg|bg`. */
+function scanSource(file: string, source: string, colors: Colors, opts: { inverse?: boolean; pairs?: Set<string> } = {}): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const problems: string[] = []
   const at = (n: ts.Node) => `${file}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`
@@ -420,16 +422,11 @@ function scanSource(file: string, source: string, colors: Colors, opts: { invers
   const pick = (map: Map<string, Tok>, t: Theme, s: string) =>
     map.get(`${t}|${s}`) ?? map.get(`${t}|`) ?? (t === 'dark' ? (map.get(`light|${s}`) ?? map.get('light|')) : undefined)
 
-  // outline-none and text colours: per class string
-  for (const lit of literalsOf(sf)) {
-    const toks = tokens(lit.text)
-    if (lit.text.split(/\s+/).some((t) => /(^|:)outline-none$/.test(t))) problems.push(`${at(lit.node)}: outline-none suppresses the focus outline`)
-    const owner = ownerOf(lit.node)
-    if (opts.inverse || (owner && attrText(owner, 'aria-hidden') === 'true')) continue
+  const check = (cls: string, node: ts.Node) => {
     const text = new Map<string, Tok>()
     const bg = new Map<string, Tok>()
     const states = new Set<string>([''])
-    for (const t of toks) {
+    for (const t of tokens(cls)) {
       if (t.variants.includes('disabled') || t.kind === 'border') continue
       ;(t.kind === 'text' ? text : bg).set(`${themeOf(t)}|${stateOf(t)}`, t)
       states.add(stateOf(t))
@@ -443,11 +440,77 @@ function scanSource(file: string, source: string, colors: Colors, opts: { invers
         const bgRgb = bgTok ? over(bgTok.colour, surface(theme)) : ref(theme)
         const ratio = ratioOf(over(fgTok.colour, bgRgb), bgRgb)
         if (ratio < MIN_TEXT) {
-          problems.push(`${at(lit.node)}: ${fgTok.text} on ${bgTok ? bgTok.text : 'the ' + theme + ' reference background'} (${theme}${state ? ' ' + state : ''}) ${ratio.toFixed(2)} < ${MIN_TEXT}`)
+          problems.push(`${at(node)}: ${fgTok.text} on ${bgTok ? bgTok.text : 'the ' + theme + ' reference background'} (${theme}${state ? ' ' + state : ''}) ${ratio.toFixed(2)} < ${MIN_TEXT}`)
         }
       }
     }
   }
+
+  const bgMapOf = (el: ts.JsxOpeningLikeElement) => {
+    const map = new Map<string, Tok>()
+    const cls = attrOf(el, 'className')
+    for (const lit of cls ? literalsOf(cls) : []) for (const t of tokens(lit.text)) if (t.kind === 'bg' && !t.variants.includes('disabled')) map.set(`${themeOf(t)}|${stateOf(t)}`, t)
+    return map
+  }
+  const page = (t: Theme) => over(mustRole(colors, t, 'page'), [1, 1, 1])
+  const checkInverse = (lit: Lit, owner: ts.JsxOpeningLikeElement) => {
+    const text = new Map<string, Tok>()
+    const states = new Set<string>([''])
+    for (const t of tokens(lit.text)) {
+      if (t.variants.includes('disabled') || t.kind !== 'text') continue
+      text.set(`${themeOf(t)}|${stateOf(t)}`, t)
+      states.add(stateOf(t))
+    }
+    if (text.size === 0) return
+    const chain: ts.JsxOpeningLikeElement[] = [owner]
+    for (let n: ts.Node = owner; n.parent; n = n.parent) if (ts.isJsxElement(n.parent) && !chain.includes(n.parent.openingElement)) chain.push(n.parent.openingElement)
+    const maps = chain.map(bgMapOf) // innermost first
+    for (const key of maps[0]!.keys()) states.add(key.split('|')[1] as string)
+    for (const theme of THEMES) {
+      for (const state of states) {
+        const fgTok = pick(text, theme, state)
+        if (!fgTok) continue
+        let names: string[] = [] // innermost first; an opaque fill hides everything below it
+        for (const m of [...maps].reverse()) {
+          const b = pick(m, theme, state)
+          if (b) names = parseColour(b.colour)!.alpha < 1 ? [b.colour, ...names] : [b.colour]
+        }
+        if (names.length === 0) {
+          problems.push(`${at(lit.node)}: ${fgTok.text} (${theme}) has no background class on its element or an ancestor`)
+          continue
+        }
+        const bgRgb = names.reduceRight((under, c) => over(c, under), page(theme))
+        const ratio = ratioOf(over(fgTok.colour, bgRgb), bgRgb)
+        opts.pairs?.add(`${theme}|${fgTok.colour}|${names.join(' on ')}`)
+        if (ratio < MIN_TEXT) problems.push(`${at(lit.node)}: ${fgTok.text} on ${names.join(' on ')} (${theme}${state ? ' ' + state : ''}) ${ratio.toFixed(2)} < ${MIN_TEXT}`)
+      }
+    }
+  }
+
+  // outline-none and legacy placeholder utilities: any class string; text colours: per class string
+  for (const lit of literalsOf(sf)) {
+    const words = lit.text.split(/\s+/)
+    if (words.some((t) => /(^|:)outline-none$/.test(t))) problems.push(`${at(lit.node)}: outline-none suppresses the focus outline`)
+    if (words.some((t) => /(^|:)placeholder-[a-z]+(-\d+)?(\/\d+)?$/.test(t))) problems.push(`${at(lit.node)}: legacy placeholder-* utility overrides the placeholder role (use ::placeholder or placeholder:text-*)`)
+    const owner = ownerOf(lit.node)
+    if (owner && attrText(owner, 'aria-hidden') === 'true') continue
+    if (opts.inverse) {
+      if (owner) checkInverse(lit, owner)
+      continue
+    }
+    check(lit.text, lit.node)
+  }
+
+  // object maps such as { bg: '...', text: '...' } are class strings split over two literals
+  const visitObjects = (n: ts.Node) => {
+    if (ts.isObjectLiteralExpression(n)) {
+      const val = (key: string) => n.properties.flatMap((p) => (ts.isPropertyAssignment(p) && p.name.getText() === key && ts.isStringLiteralLike(p.initializer) ? [p.initializer.text] : []))
+      const [bg, text, accent] = [val('bg'), val('text'), val('accent')]
+      if (bg.length && (text.length || accent.length)) check([...bg, ...text, ...accent].join(' '), n)
+    }
+    ts.forEachChild(n, visitObjects)
+  }
+  if (!opts.inverse) visitObjects(sf)
 
   for (const el of allOpeningElements(sf)) {
     const tag = el.tagName.getText()
@@ -535,19 +598,15 @@ describe('Design OS contrast table', () => {
     expect(checkContrastTable(missing, colors)).toContain('light: no row for onAction on toggleOff')
   })
 
-  it('lists every text step the inverse surfaces use', () => {
+  it('lists every foreground/background pair of the inverse surfaces', () => {
     const rows = parseTables(md())
     const problems: string[] = []
     for (const file of INVERSE_FILES) {
-      const text = consoleSources().find((s) => s.file === file)?.text ?? ''
-      for (const lit of literalsOf(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX))) {
-        const owner = ownerOf(lit.node)
-        if (owner && attrText(owner, 'aria-hidden') === 'true') continue
-        const toks = tokens(lit.text).filter((t) => t.kind === 'text' && stateOf(t) === '')
-        for (const theme of THEMES) {
-          const tok = toks.find((t) => themeOf(t) === theme) ?? (theme === 'dark' ? toks.find((t) => themeOf(t) === 'light') : undefined)
-          if (tok && !rows[theme].some((r) => r.fg === tok.colour)) problems.push(`${file}: ${theme} ${tok.colour} has no row in contrast.md`)
-        }
+      const pairs = new Set<string>()
+      scanSource(file, consoleSources().find((c) => c.file === file)?.text ?? '', colors, { inverse: true, pairs })
+      for (const pair of pairs) {
+        const [theme, fg, bg] = pair.split('|') as [Theme, string, string]
+        if (!rows[theme].some((r) => r.fg === fg && r.bg === bg && r.min >= MIN_TEXT)) problems.push(`${file}: no ${theme} row for ${fg} on ${bg} in contrast.md`)
       }
     }
     expect(problems).toEqual([])
@@ -561,6 +620,24 @@ describe('Design OS console scan', () => {
   it('passes the console source', () => {
     const problems = consoleSources().flatMap((s) => scanSource(s.file, s.text, colors, { inverse: INVERSE_FILES.includes(s.file) }))
     expect(problems).toEqual([])
+  })
+
+  it('checks inverse surfaces as concrete pairs, hover included', () => {
+    const inv = (src: string) => scanSource('Fixture.tsx', src, colors, { inverse: true })
+    expect(inv('const a = <div data-inverse className="bg-slate-900"><p className="text-slate-300">x</p></div>')).toEqual([])
+    expect(inv('const a = <div data-inverse className="bg-white"><p className="text-slate-300">x</p></div>').join()).toContain('slate-300 on white (light)')
+    expect(inv('const a = <div className="bg-slate-900"><button className="text-slate-300 hover:text-slate-900 hover:bg-slate-700">x</button></div>').join()).toContain('(light hover)')
+    expect(inv('const a = <p className="text-slate-300">x</p>').join()).toContain('no background class')
+  })
+
+  it('checks bg and text of an object map together', () => {
+    expect(scan("const a = { bg: 'bg-slate-100 dark:bg-slate-700', text: 'text-slate-600 dark:text-slate-400' }").join()).toContain('3.94')
+    expect(scan("const a = { bg: 'bg-slate-100 dark:bg-slate-700', text: 'text-slate-600 dark:text-slate-300' }")).toEqual([])
+  })
+
+  it('fails a legacy placeholder utility', () => {
+    expect(scan('const a = <input className="placeholder-slate-400 dark:placeholder-slate-300" />').join()).toContain('legacy placeholder-*')
+    expect(scan('const a = <input className="placeholder:text-slate-500 dark:placeholder:text-slate-300" />')).toEqual([])
   })
 
   it('fails faint meaningful text and passes decorative icons', () => {

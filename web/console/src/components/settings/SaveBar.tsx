@@ -16,7 +16,7 @@ export function SaveBar({ pendingChanges, onSave, onDiscard }: SaveBarProps) {
         <div className="flex items-center justify-between gap-4 px-5 py-3 rounded-xl bg-slate-900 dark:bg-slate-700 text-white shadow-2xl border border-slate-700 dark:border-slate-600">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center shrink-0">
-              <AlertCircle className="w-4 h-4 text-amber-400" strokeWidth={1.5} />
+              <AlertCircle className="w-4 h-4 text-amber-400 dark:text-amber-300" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium">
