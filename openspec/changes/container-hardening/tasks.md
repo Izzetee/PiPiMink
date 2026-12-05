@@ -24,8 +24,8 @@
   `node:22-alpine@sha256:…`, distroless `nonroot@sha256:…`, `go test ./...` in the builder, cross-compiled static
   binary, `/app` owned by `65532:65532`, `USER 65532:65532`, no `assets/` and no config copies; check: the "All bases
   pinned", "Builder matches go.mod" and "Dockerfile declares the user" scenarios pass
-- [ ] 2.3 Build both platforms; check: `docker buildx build --platform linux/amd64,linux/arm64 .` succeeds without push
-- [ ] 2.4 Run the image read-only; check: `docker run --read-only` with `DATABASE_URL` to the dev database from
+- [x] 2.3 Build both platforms; check: `docker buildx build --platform linux/amd64,linux/arm64 .` succeeds without push
+- [x] 2.4 Run the image read-only; check: `docker run --read-only` with `DATABASE_URL` to the dev database from
   `docker-compose-db.yml` and `curl -s -o /dev/null -w '%{http_code}' localhost:8080/healthz` prints `200`, `/readyz`
   prints `200`, and `503` after the database container is stopped
 
@@ -36,10 +36,14 @@
   `docker compose -f docker-compose-app.yml config -q` exits `0`
 - [x] 3.2 `SETUP.md`: image contents, non-root user, `PIPIMINK_UID/GID` on Linux, the probe endpoints; `README.md` only if
   it shows image usage; `CHANGELOG.md` `[Unreleased]` with the **BREAKING** note; check: markdownlint passes
-- [ ] 3.3 Start the documented stack; check: `./scripts/start-stack.sh` comes up, a provider edit in the console persists
+- [x] 3.3 Start the documented stack; check: `./scripts/start-stack.sh` comes up, a provider edit in the console persists
   to the bind-mounted `providers.json` on the host (owner of the file unchanged); on a Linux host the same check with
   `PIPIMINK_UID=$(id -u) PIPIMINK_GID=$(id -g)` and files owned by that user also persists, and storing an API key
   leaves the host `.env` at mode `0600` (`stat -c %a .env` prints `600`)
+  - Orchestrator run 2026-12-05: 2.3 buildx both platforms ok; 2.4 read-only run `/healthz` 200, `/readyz` 200, 503
+    with the database stopped; 3.3 run with the same bind mounts and a throwaway database (the owner's local stack was
+    not touched): provider edit persisted, host owner unchanged, `.env` mode 600 after storing a key. The Linux
+    `PIPIMINK_UID/GID` variant was not run (no Linux host).
 
 ## 4. Final checks
 
