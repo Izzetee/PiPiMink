@@ -110,6 +110,7 @@
       "description": "Class C: every major update, one PR each after Dependency Dashboard approval",
       "matchUpdateTypes": ["major"],
       "labels": ["dependencies", "deps:class-c"],
+      "groupName": null,
       "dependencyDashboardApproval": true,
       "automerge": false
     },
