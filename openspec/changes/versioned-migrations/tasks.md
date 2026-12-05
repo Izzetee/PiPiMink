@@ -14,13 +14,16 @@
 - [x] 2.1 Replace the `InitSchema` call at start with the migration runner when `DATABASE_MIGRATE_ON_START=true`, and the
   behind/ahead check when `false` (D3); check: sqlmock or live tests for "Database behind" (non-zero exit, message
   names `pipimink migrate`) and "Database ahead after a rollback" (warning, start)
-- [ ] 2.2 Add the `migrate` command in `main.go`; check: against a local PostgreSQL
+- [x] 2.2 Add the `migrate` command in `main.go`; check: against a local PostgreSQL
   (`docker compose -f docker-compose-db.yml up -d`), `go run . migrate` prints old and new version and exits `0`, a
   second run applies nothing
-- [ ] 2.3 Live-database tests in `internal/database` (skipped with `-short`): fresh database, upgrade of a database built
+- [x] 2.3 Live-database tests in `internal/database` (skipped with `-short`): fresh database, upgrade of a database built
   by the previous release's start-up code with sample rows (rows kept, `pg_dump --schema-only` equal apart from the
   version table), two concurrent runners; check: `go test ./internal/database/...` with `DATABASE_URL` to the dev
   database passes
+  - Orchestrator run 2026-12-05 against a throwaway PostgreSQL 16: the four live tests pass; `go run . migrate`
+    moved 0 to 1, a second run applied nothing; with `DATABASE_MIGRATE_ON_START=false` on an empty database the
+    server exits 1 naming `pipimink migrate`
 
 ## 3. Docs and final checks
 
