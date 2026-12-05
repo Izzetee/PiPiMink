@@ -217,7 +217,7 @@ go test -cover ./...   # with coverage
 - Tests use `testify` suite/mock patterns — follow existing patterns, do not introduce new frameworks.
 - Existing test helpers: `cmd/server/test_utils.go` and `internal/llm/test_helpers.go`. Extend these before adding new fixtures.
 - For routing/model-selection changes, update tests in `internal/llm/*_test.go`, `cmd/server/*_test.go`, and `tests/integration_test.go` as appropriate.
-- The Dockerfile runs `go test -v ./...` during image build — a failing test will break the Docker build.
+- Tests run in the CI job `Quality And Tests`, not in the Dockerfile.
 
 ### Frontend tests
 
