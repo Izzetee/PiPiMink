@@ -106,6 +106,14 @@ func (s *Server) handlePatchSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// A masked DATABASE_URL sent back from the console would replace the real password.
+	for _, ch := range req.Changes {
+		if ch.Key == "DATABASE_URL" && strings.Contains(config.ValueToEnvString(ch.Value), "****") {
+			http.Error(w, "DATABASE_URL contains the masked password; send the full value", http.StatusBadRequest)
+			return
+		}
+	}
+
 	// Build env updates map
 	envUpdates := make(map[string]string, len(req.Changes))
 	for _, ch := range req.Changes {

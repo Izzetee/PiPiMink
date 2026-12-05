@@ -286,3 +286,15 @@ func TestSettingsMaskDatabaseURLPassword(t *testing.T) {
 	assert.NotContains(t, rec.Body.String(), "s3cretvalue")
 	assert.Contains(t, rec.Body.String(), "postgres://u:****@localhost:5432/app?sslmode=require")
 }
+
+func TestSettingsPatchRejectsMaskedDatabaseURL(t *testing.T) {
+	r := newRig(t)
+	envPath, _ := r.configSandbox()
+
+	rec := r.adminDo("PATCH", "/admin/settings", map[string]interface{}{
+		"changes": []map[string]interface{}{{"key": "DATABASE_URL", "value": "postgres://u:****@db:5432/app?sslmode=require"}},
+	})
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Equal(t, "A=1\n", readFile(t, envPath))
+}
