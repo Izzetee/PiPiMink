@@ -1,7 +1,7 @@
 services:
   db:
     container_name: pipimink-postgres
-    image: postgres:16
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     restart: always
     environment:
       # ⚠️  DEVELOPMENT DEFAULTS — change these for any networked or production deployment.
@@ -21,7 +21,7 @@ services:
   pgadmin:
     container_name: pipimink-pgadmin
     hostname: postgres-pgadmin
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:latest@sha256:3591b3d02910dcd817dec6fcaa681c278ba6966945283dd0ea0042731c330c83
     environment:
       # ⚠️  DEVELOPMENT DEFAULTS — never expose pgAdmin to the public internet with these credentials.
       # Development-only placeholder login.
