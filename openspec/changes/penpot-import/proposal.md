@@ -45,8 +45,9 @@ None.
 
 ## Impact
 
-- Repository files: new `product/design-system/penpot.md`; edited `openspec/project.md` (roadmap row 11) and
-  `product/product-roadmap.md` (known gap). Markdown only.
+- Repository files: new `product/design-system/penpot.md`; edited `openspec/project.md` (roadmap row 11),
+  `product/product-roadmap.md` (known gap) and `product/design-system/contrast.md` (12 rows for pairs the frames use,
+  one method sentence, D9). Markdown only.
 - Outside the repository: the owner's Penpot file `PiPiMink UI` (page `wip/penpot-import`, its local library). Working
   files and PNG exports stay in the git-ignored `.plans/penpot-import/design/`.
 - Console code and tests, `web/console`: none. Go code: none.

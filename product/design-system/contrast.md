@@ -9,7 +9,8 @@ stated ratio (tolerance 0.01) or the minimum is not met, or when a required pair
 Minimums (WCAG 2.2): 4.5:1 for text (1.4.3), 3:1 for the focus ring, field borders, switch tracks and the white
 switch knob (1.4.11, 2.4.7). Method: OKLCH to linear sRGB (clamped), WCAG relative luminance; a translucent colour is
 composited in sRGB over the background below it: a translucent background over the theme's `surface`, or, for raw steps
-(the inverse surfaces), over the theme's `page`; translucent text over its background.
+(the inverse surfaces), over the theme's `page`; translucent text over its background. A background written `<fill> on <base>` (a translucent step or role on a
+named base, such as `indigo-50/80 on page`) is composited over that base.
 
 `textMuted`, `textFaint` and `link` are not listed on `surfaceMuted` and `field`: they fail there (4.35 light, 3.94 and
 3.32 dark). Muted text on those surfaces uses `textSecondary`.
@@ -88,6 +89,15 @@ composited in sRGB over the background below it: a translucent background over t
 | `slate-300` | `slate-800/90` | slate-300 on slate-800/90 | 7.30 | 4.5 |
 | `slate-300` | `slate-700` | slate-300 on slate-700 | 6.97 | 4.5 |
 | `slate-300` | `slate-900/95` | slate-300 on slate-900/95 | 10.64 | 4.5 |
+| `activeText` | `page` | indigo-700 on slate-50 | 7.71 | 4.5 |
+| `activeText` | `surface` | indigo-700 on white | 8.07 | 4.5 |
+| `activeText` | `indigo-50/80 on page` | indigo-700 on indigo-50/80 on slate-50 | 7.31 | 4.5 |
+| `link` | `indigo-50/80 on page` | indigo-600 on indigo-50/80 on slate-50 | 5.84 | 4.5 |
+| `activeText` | `indigo-50/40 on surface` | indigo-700 on indigo-50/40 on white | 7.72 | 4.5 |
+| `success.text` | `indigo-50/40 on surface` | emerald-700 on indigo-50/40 on white | 5.14 | 4.5 |
+| `textMuted` | `indigo-50/40 on surface` | slate-500 on indigo-50/40 on white | 4.56 | 4.5 |
+| `textMuted` | `slate-50/50 on page` | slate-500 on slate-50/50 on slate-50 | 4.55 | 4.5 |
+| `slate-800/75` | `white/75 on page` | slate-800/75 on white/75 on slate-50 | 6.47 | 4.5 |
 
 ## Dark theme
 
@@ -161,6 +171,9 @@ composited in sRGB over the background below it: a translucent background over t
 | `white` | `indigo-500` | white on indigo-500 | 4.58 | 4.5 |
 | `slate-300` | `slate-900/90` | slate-300 on slate-900/90 | 12.02 | 4.5 |
 | `slate-300` | `slate-950/95` | slate-300 on slate-950/95 | 13.52 | 4.5 |
+| `activeText` | `activeSurface on page` | indigo-300 on indigo-950/50 on slate-900 | 8.46 | 4.5 |
+| `activeText` | `indigo-950/40 on page` | indigo-300 on indigo-950/40 on slate-900 | 8.55 | 4.5 |
+| `link` | `indigo-950/40 on page` | indigo-400 on indigo-950/40 on slate-900 | 5.51 | 4.5 |
 
 ## Inverse surfaces
 

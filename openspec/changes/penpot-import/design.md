@@ -84,12 +84,12 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   | `screen/models/light`, `screen/models/dark` | stat cards, filters, search, model table | `Shell/Sidebar-Collapsed`, `Card/Stat`, `Input`, `Switch` |
   | `screen/providers/light` | provider list and the first provider's detail | `Shell/Sidebar-Collapsed`, `Card/Panel` |
   | `screen/config/light` | tab Benchmarks: task cards and score matrix | `Shell/Sidebar-Collapsed`, `Card/Panel`, `Switch` |
-  | `screen/settings/light` | tab Routing with fields and switches, no unsaved changes | `Shell/Sidebar-Collapsed`, `Input`, `Switch` |
+  | `screen/settings/light` | tab Routing with its select fields, no unsaved changes | `Shell/Sidebar-Collapsed`, `Input` |
   | `screen/analytics/light` | time range, KPI cards, usage charts, routing decision log | `Shell/Sidebar-Collapsed`, `Card/Stat` |
   | `screen/users/light` | tab Auth provider | `Shell/Sidebar-Collapsed`, `Input` |
   | `screen/setup/light` | setup wizard, step 1, without the shell | `Input`, `Button/Primary` |
 
-  The four shell frames hold 10 required pairs, all twelve 32. The dark Models frame is part of the contract (spec
+  The four shell frames hold 10 required pairs, all twelve 31. The dark Models frame is part of the contract (spec
   "Console frames from the library"); another section would need a plan revision (finding R4).
 - **D7 Count lines, read-only, counts only.** One read-only `execute_code` call returns these lines and nothing else:
 
@@ -107,9 +107,13 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   names; icons `Icon/…`), `missing` expected names absent, `extra` names in the group that are not expected (for
   components: any component outside D5 and `Icon/…`), `value` colours or typographies whose value differs from the token
   (D4 tolerance); components and icons have no value field. `unlinked` counts fills and strokes without a library colour
-  and texts without a library typography in the scope (`library`: the four `library/…` boards; `frames`: the `shell/…`
-  and `screen/…` boards). `frames` looks at the top-level boards of `wip/penpot-import` named `shell/…` or `screen/…`
-  against the run's D6 names: `missing` names absent, `extra` such boards outside the set, `duplicate` names that occur
+  in the scope (`library`: the four `library/…` boards; `frames`: the `shell/…` and `screen/…` boards); its `texts`
+  counts the texts in the scope whose font attributes (family, size, weight, line height, letter spacing), in any of
+  their ranges, match no library typography. This is a named substitute for the typography link: the Penpot plugin API
+  returns no typography reference on `Text` or `TextRange`, so the link cannot be read back. The expected value stays
+  `0`; the owner spot-checks the real link in the Penpot UI before G4. `frames` looks at the top-level boards of
+  `wip/penpot-import` named `shell/…` or `screen/…` against the run's D6 names: `missing` names absent, `extra` such
+  boards outside the set, `duplicate` names that occur
   more than once. `reuse` counts the run's (frame, required instance) pairs of D6 and those without a match. When a
   count other than `expected` or `present` is not `0`, `handoff.md` lists the names under `## Count names` (asset and
   frame names only); the checks read the count lines only (finding R7).
@@ -117,14 +121,14 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   (P5) repeat the numbers of their run. Every run returns all three sections and exports every board of
   `wip/penpot-import`, so PNGs accumulate and no run needs a mode outside the agent file (finding R1). The four drift
   lines hold `missing=0 extra=0` (and `value=0` where present) from the run that creates the group on; `unlinked` is
-  `0` for the run's scope.
+  `0` for the run's scope (`texts` as the D7 substitute).
 
   | Run | Prompt | Builds | `library:` counts | Count lines | New PNGs |
   | --- | --- | --- | --- | --- | --- |
   | 1 tokens | P1 | 64 colours, 40 typographies, boards `library/colors`, `library/typography` | `colors=64 typographies=40 components=0` | drift colors, typographies; unlinked library | `2` |
   | 2 components | P2 | `<i>` icon components, the 35 of D5, boards `library/icons`, `library/components` | `colors=64 typographies=40 components=<35+i>` | all drift lines; unlinked library | `4` |
   | 3 shell | P3 | the four `shell/…` frames | as run 2 | all drift lines; unlinked frames; `frames: expected=4`, `reuse: expected=10` | `8` |
-  | 4 sections | P4 | the eight `screen/…` frames | as run 2 | all drift lines; unlinked frames; `frames: expected=12`, `reuse: expected=32` | `16` |
+  | 4 sections | P4 | the eight `screen/…` frames | as run 2 | all drift lines; unlinked frames; `frames: expected=12`, `reuse: expected=31` | `16` |
   | 5 final | P6 | nothing (no Penpot write) | as run 2 | lines of run 4 plus unlinked library | `16` |
 
   `frames` lines must read `present=<expected> missing=0 extra=0 duplicate=0`, `reuse` lines `missing=0`. `<i>` is the
@@ -132,14 +136,29 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   the prompts.
 - **D9 Repository diff.** `product/design-system/penpot.md` (sections: source rule; colour names and values with the
   `jq` count; typography names and values; the component table of D5; icons with the command of D3; the drift and
-  unlinked lines of D7 with their meaning and when to run them: at the end of every design session that touches the
-  library and after any token change). It describes output lines only and holds no code: the designer writes its own
-  read-only call (finding S6). Roadmap row 11 of `openspec/project.md` names `penpot-import` with the text "Penpot
+  unlinked lines of D7 with their meaning, including the `texts` substitute and the owner's spot check, and when to run
+  them: at the end of every design session that touches the library and after any token change). It describes output
+  lines only and holds no code: the designer writes its own read-only call (finding S6). Roadmap row 11 of
+  `openspec/project.md` names `penpot-import` with the text "Penpot
   library (colours, typographies, components) and the current console screens from the Design OS files, with a token
   drift count", size M, depends on 9, 10 and `penpot-library-rule`, merge "GO or owner". The known gap in
   `product/product-roadmap.md` says the library and frames live in the maintainer's Penpot file (`penpot-import`) and
-  that section mobile frames and states are not drawn. No `CHANGELOG.md` line (nothing changes for operators), no test
-  change (`design-os.test.ts` keeps passing).
+  that section mobile frames and states are not drawn. `product/design-system/contrast.md` gets the 12 text and
+  background pairs the frames use that meet their minimum but have no row (owner decision A15, a11y review of run 4),
+  appended to the end of each table, minimum `4.5`, Colours and Ratio as `design-os.test.ts` computes them. Light (9):
+  `activeText` on `page` (indigo-700 on slate-50, 7.71); `activeText` on `surface` (indigo-700 on white, 8.07);
+  `activeText` on `indigo-50/80 on page` (indigo-700 on indigo-50/80 on slate-50, 7.31); `link` on
+  `indigo-50/80 on page` (indigo-600 on indigo-50/80 on slate-50, 5.84); `activeText` on `indigo-50/40 on surface`
+  (indigo-700 on indigo-50/40 on white, 7.72); `success.text` on `indigo-50/40 on surface` (emerald-700 on
+  indigo-50/40 on white, 5.14); `textMuted` on `indigo-50/40 on surface` (slate-500 on indigo-50/40 on white, 4.56);
+  `textMuted` on `slate-50/50 on page` (slate-500 on slate-50/50 on slate-50, 4.55); `slate-800/75` on
+  `white/75 on page` (slate-800/75 on white/75 on slate-50, 6.47). Dark (3): `activeText` on `activeSurface on page`
+  (indigo-300 on indigo-950/50 on slate-900, 8.46); `activeText` on `indigo-950/40 on page` (indigo-300 on
+  indigo-950/40 on slate-900, 8.55); `link` on `indigo-950/40 on page` (indigo-400 on indigo-950/40 on slate-900,
+  5.51). Its method paragraph gets one sentence after the compositing rule (finding A23): "A background written
+  `<fill> on <base>` (a translucent step or role on a named base, such as `indigo-50/80 on page`) is composited over
+  that base." The test recomputes every row; with these rows it passes (checked while planning). No `CHANGELOG.md`
+  line (nothing changes for operators), no test change (`design-os.test.ts` keeps passing).
 - **D10 Sample data.** Provider names from `providers.example.json` (`openai`, `anthropic`, `local`), public model
   names, users `Ada Example` (`ada@example.com`), base URLs `https://api.openai.com` and `http://localhost:11434`. No
   real instance data, host, person or employer.
@@ -198,8 +217,9 @@ Each counts only as an owner message in the current session; a ledger entry is a
   bind check, connects the plugin (`docs/agents.md`, `## Penpot`) and says it is ready; after the run's report he stops
   the server, before any review starts (finding S4).
 - **G3** (Q3) "library OK" after the review of run 2, before run 3.
-- **G4** `design: approved` for the four boards and twelve frames after run 5; the orchestrator records it in the
-  ledger between child runs.
+- **G4** `design: approved` for the four boards and twelve frames after run 5, given after the owner spot-checked the
+  typography link of a sample of texts in the frames and library components in the Penpot UI (D7 `texts` is a
+  substitute); the orchestrator records it in the ledger between child runs.
 - **G5** the owner moves the boards to `library` and the frames to `main` and saves a named version.
 - **G6** the PR merge: GO line or owner merge (no guardrail path in the diff).
 
@@ -234,7 +254,12 @@ Each counts only as an owner message in the current session; a ledger entry is a
 - [Five runs, each with owner start and stop] → small, separately reviewed batches; a run that needs more than three
   fix rounds goes to `arbiter`, then the owner, who may split the remaining runs into a follow-up change.
 - [Required instances cannot prove every visual element is an instance] → they prove the shell and key components are
-  reused; `unlinked` proves every fill, stroke and text uses the library; the reviewers see the rest.
+  reused; `unlinked` proves every fill and stroke uses the library and every text matches a library typography by its
+  font attributes (D7); the reviewers see the rest.
+- [The plugin API returns no typography reference on `Text` or `TextRange`, so `texts=0` proves matching font
+  attributes, not a link: a detached text with the same attributes passes and would miss a later typography change] →
+  P2-P4 ask for linked texts; the owner spot-checks the link in the Penpot UI before G4 (Handoff); after a typography
+  change the drift count flags such a text unless its old attributes still match another typography.
 
 ## Migration Plan
 
@@ -253,8 +278,7 @@ Decisions for the owner at the plan gate (G0), each with its recommended default
 
 ## Approval
 
-Pending: task 4.1 records the owner's approval here as `design: approved <D6 frame and board names> (owner <UTC>)`,
-names only, never Penpot ids or links (finding S5).
+design: approved library/colors, library/typography, library/icons, library/components, shell/desktop/light, shell/desktop/dark, shell/mobile/light, shell/mobile/dark, screen/models/light, screen/models/dark, screen/providers/light, screen/config/light, screen/settings/light, screen/analytics/light, screen/users/light, screen/setup/light (owner 2026-12-06T20:38Z)
 
 ## PR text
 
@@ -268,8 +292,9 @@ Body:
 OpenSpec change `penpot-import`. Adds `product/design-system/penpot.md`: how the console's Penpot library mirrors the
 Design OS tokens (colour and typography names derived from `colors.json` and `typography.json`, the list of 35
 components, the console's icons, how values are derived) and the read-only drift count that a design session runs to
-compare the library with the tokens. Design OS stays the source of the tokens. Renames roadmap row 11 to
-`penpot-import` and updates the known gap in `product/product-roadmap.md`.
+compare the library with the tokens. Design OS stays the source of the tokens. Adds rows to
+`product/design-system/contrast.md` for the text and background pairs the frames use (all meet their minimum). Renames
+roadmap row 11 to `penpot-import` and updates the known gap in `product/product-roadmap.md`.
 
 The library and the frames of the current console screens were built in the maintainer's Penpot file and approved by
 the owner; they are not part of this repository. No console, Go or test change.
@@ -292,7 +317,8 @@ the owner; they are not part of this repository. No console, Go or test change.
 - `npx markdownlint-cli2 "**/*.md" "#node_modules"`
 - `openspec validate --all --strict`
 - Count lines of the final design run: colours, typographies, components and icons `missing=0 extra=0` (`value=0`
-  for colours and typographies), unlinked styles `0`, twelve frames without duplicates, required instances complete.
+  for colours and typographies), unlinked fills, strokes and texts `0` (texts: font attributes that match no library
+  typography), twelve frames without duplicates, required instances complete.
 
 ## Checklist
 
