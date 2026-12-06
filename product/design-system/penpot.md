@@ -25,9 +25,7 @@ The names are the keys of `colors.json`: the 22 role keys of `roles.light` and `
 of `status.success`, `status.error` and `status.warning` per theme (20 status colours). Every name carries the sRGB
 value and the opacity of its token. The count of all names is the output of
 
-```sh
-jq '[.roles[] | keys[]] + [.status[] | .[] | keys[]] | length' product/design-system/colors.json
-```
+`jq '[.roles[] | keys[]] + [.status[] | .[] | keys[]] | length' product/design-system/colors.json`
 
 which prints `64`. The groups `light` and `dark` hold these colours and no others.
 
@@ -40,9 +38,7 @@ One typography per type step and weight in the sans family, named `sans/<step>/<
 the size with two decimals. The matrix is larger than the console's use on purpose: it needs no judgement and no later
 addition. The count of all names is the output of
 
-```sh
-jq '(.scale|length) * (.weights|length) + (.scale|length)' product/design-system/typography.json
-```
+`jq '(.scale|length) * (.weights|length) + (.scale|length)' product/design-system/typography.json`
 
 which prints `40`. The groups `sans` and `mono` hold these typographies and no others.
 
@@ -97,9 +93,7 @@ is listed under `unmapped:` in the designer's handoff.
 One component `Icon/<Name>` per `lucide-react` export that the console imports outside tests, named as imported
 (`Icon/Cpu`). The count `<i>` is the output of
 
-```sh
-find web/console/src \( -name '*.ts' -o -name '*.tsx' \) ! -name '*.test.*' -exec perl -0777 -ne 'print "$1\n" while /import\s*\{([^}]*)\}\s*from\s*.lucide-react./g' {} + | tr ',' '\n' | sed -E 's/ as .*//; s/[[:space:]]//g' | grep -E '^[A-Z]' | sort -u | wc -l | tr -d ' '
-```
+``find web/console/src \( -name '*.ts' -o -name '*.tsx' \) ! -name '*.test.*' -exec perl -0777 -ne 'print "$1\n" while /import\s*\{([^}]*)\}\s*from\s*.lucide-react./g' {} + | tr ',' '\n' | sed -E 's/ as .*//; s/[[:space:]]//g' | grep -E '^[A-Z]' | sort -u | wc -l | tr -d ' '``
 
 which prints `80` today. The icon shapes come from `web/console/node_modules/lucide-react/dist/esm/icons/`.
 
@@ -108,13 +102,13 @@ which prints `80` today. The icon shapes come from `web/console/node_modules/luc
 One read-only `execute_code` call returns these lines and nothing else; the designer writes the call itself. Run it at
 the end of every design session that touches the library and after any token change.
 
-```text
-drift: colors expected=64 present=<n> missing=<n> extra=<n> value=<n>
-drift: typographies expected=40 present=<n> missing=<n> extra=<n> value=<n>
-drift: components expected=35 present=<n> missing=<n> extra=<n>
-drift: icons expected=<i> present=<n> missing=<n> extra=<n>
-unlinked: scope=<library|frames> fills=<n> strokes=<n> texts=<n>
-```
+- `drift: colors expected=64 present=<n> missing=<n> extra=<n> value=<n>`
+- `drift: typographies expected=40 present=<n> missing=<n> extra=<n> value=<n>`
+- `drift: components expected=35 present=<n> missing=<n> extra=<n>`
+- `drift: icons expected=<i> present=<n> missing=<n> extra=<n>`
+- `unlinked: scope=<library|frames> fills=<n> strokes=<n> texts=<n>`
+
+Meaning of the fields:
 
 - `present` counts the assets of the group: colours `light/…` and `dark/…`, typographies `sans/…` and `mono/…`,
   components the names of the table above, icons `Icon/…`.
