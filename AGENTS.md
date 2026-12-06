@@ -431,7 +431,7 @@ changelog and history pages are skipped.
 
 - Go: the `go` line of `go.mod`; CI reads it (`go-version-file: go.mod`). A change that touches the Dockerfile builder
   stage aligns it with that line.
-- Node: 22 in CI and the Dockerfile frontend stage; console dependencies from `web/console/package-lock.json` (`npm ci`).
+- Node: 26 in CI and the Dockerfile frontend stage; console dependencies from `web/console/package-lock.json` (`npm ci`).
   Tailwind is 4.x.
 - Images: a change that touches a `FROM` line pins it `tag@digest` (multi-arch, `linux/amd64` and `linux/arm64`). The
   release image is built for both platforms.
