@@ -97,7 +97,7 @@ they start with `product/`, `openspec/` or `CHANGELOG.md`. Each test is written 
   errors, dialogs, focus, icon buttons); check: `grep -c 'ui-a11y-sections' product/product-roadmap.md
   product/design-system/contrast.md product/shell/spec.md openspec/project.md` prints `0` for every file and
   `npx markdownlint-cli2 "product/**/*.md" CHANGELOG.md openspec/project.md` passes
-- [ ] 6.2 `cd web/console && npm ci && npm run lint && npx tsc --noEmit && npm test && npm run build`, then
+- [x] 6.2 `cd web/console && npm ci && npm run lint && npx tsc --noEmit && npm test && npm run build`, then
   `go build ./...` and `go test -short ./...` (the binary embeds `web/console/dist`); `npx markdownlint-cli2 "**/*.md"
   "#node_modules"`; the secret grep and the public text check of `AGENTS.md` print `0`; `openspec validate --all
   --strict` passes; the guardrail path count of `AGENTS.md` prints `0`
