@@ -6,21 +6,21 @@ they start with `product/`, `openspec/` or `CHANGELOG.md`. Each test is written 
 
 ## 1. Admin access state and rejected key
 
-- [ ] 1.1 Extend `api/client.test.ts` with the scenarios "Rejected key", "Key replaced meanwhile" (deferred `fetch`)
+- [x] 1.1 Extend `api/client.test.ts` with the scenarios "Rejected key", "Key replaced meanwhile" (deferred `fetch`)
   and "No stored key", and `App.test.tsx` with the scenarios of "Admin access state replaces the console pages" and
   "Admin access state content" (mocked `useAuth` and `useSetupStatus`, path set with `window.history.pushState`); new
   `App.auth.test.tsx` with the scenarios "Start with a rejected key" and "Key rejected after start" (real `useAuth`,
   `useSetupStatus` and `api/client`, `fetch` stub answering like the server, stub Providers page; design D10); check:
   `cd web/console && npx vitest run src/api/client.test.ts src/App.test.tsx src/App.auth.test.tsx` fails on the new
   cases only
-- [ ] 1.2 `api/client.ts`: `clearApiKey`, `subscribeApiKey`, the `pipimink-api-key` event from `setApiKey` and
+- [x] 1.2 `api/client.ts`: `clearApiKey`, `subscribeApiKey`, the `pipimink-api-key` event from `setApiKey` and
   `clearApiKey`, and the sent-key rule on `401` (clear only while the stored key equals the sent one); `api/auth.ts`:
   `fetchAuthMe` without `X-API-Key` (design D3, D4); check: the client tests and `src/hooks/useAuth.test.ts` pass
-- [ ] 1.3 New `components/shell/AdminRequired.tsx` (exported from `components/shell/index.ts`) and the gate in
+- [x] 1.3 New `components/shell/AdminRequired.tsx` (exported from `components/shell/index.ts`) and the gate in
   `App.tsx` with `useSyncExternalStore` (design D2, D3; classes copied from the Providers key prompt); check: the
   `App.test.tsx` and `App.auth.test.tsx` cases pass and `npx vitest run src/design-os.test.ts` still passes (contrast
   and field-border scans cover the new file)
-- [ ] 1.4 Design OS: the "Signed-in non-admin" state of `product/sections/{model-dashboard,provider-management,config-and-benchmarks,settings,auth}/spec.md`
+- [x] 1.4 Design OS: the "Signed-in non-admin" state of `product/sections/{model-dashboard,provider-management,config-and-benchmarks,settings,auth}/spec.md`
   and the analytics equivalent describe the admin access state; `product/shell/spec.md` States gets "Admin access
   required"; the "User" line of `product/product-overview.md` says what a non-admin sees; check:
   `grep -c 'Known gap: design a permission state' product/sections/*/spec.md` prints `0` for every file and
@@ -28,27 +28,27 @@ they start with `product/`, `openspec/` or `CHANGELOG.md`. Each test is written 
 
 ## 2. Users page errors
 
-- [ ] 2.1 New `pages/UsersPage.test.tsx` (mocked `@/api/auth`) with the scenarios of "Users page errors are alerts";
+- [x] 2.1 New `pages/UsersPage.test.tsx` (mocked `@/api/auth`) with the scenarios of "Users page errors are alerts";
   check: it fails before 2.2
-- [ ] 2.2 `pages/UsersPage.tsx`: error state and dismissible `role="alert"` banner, no `console.error` (design D5);
+- [x] 2.2 `pages/UsersPage.tsx`: error state and dismissible `role="alert"` banner, no `console.error` (design D5);
   check: `UsersPage.test.tsx` passes and `grep -c 'console.error' web/console/src/pages/UsersPage.tsx` prints `0`
-- [ ] 2.3 `product/sections/auth/spec.md` Error state and Accessibility describe the alert; check:
+- [x] 2.3 `product/sections/auth/spec.md` Error state and Accessibility describe the alert; check:
   `grep -c 'logged to the browser console' product/sections/auth/spec.md` prints `0`
 
 ## 3. Section dialogs
 
-- [ ] 3.1 New `hooks/useDialog.test.tsx` for the scenarios "Focus stays inside", "Escape handled inside", "Focus
+- [x] 3.1 New `hooks/useDialog.test.tsx` for the scenarios "Focus stays inside", "Escape handled inside", "Focus
   returns" and "Opener gone"; new `components/provider-management/ConfirmDialog.test.tsx` and `ProviderModal.test.tsx`
   for "Confirmation dialog", "Form dialog", "Focus moves in" and "Escape cancels"; check: they fail before 3.2 and 3.3
-- [ ] 3.2 New `hooks/useDialog.ts` (`wrapTab`, `useReturnFocus`, `useDialog`, design D6); `components/shell/AppShell.tsx`
+- [x] 3.2 New `hooks/useDialog.ts` (`wrapTab`, `useReturnFocus`, `useDialog`, design D6); `components/shell/AppShell.tsx`
   uses `wrapTab` instead of its own loop; check: `useDialog.test.tsx` and the unchanged
   `components/shell/AppShell.test.tsx` pass
-- [ ] 3.3 Wire the eight dialogs per the table of design D7 (`ConfirmDialog`, `ProviderModal`, `RunBenchmarksDialog`,
+- [x] 3.3 Wire the eight dialogs per the table of design D7 (`ConfirmDialog`, `ProviderModal`, `RunBenchmarksDialog`,
   the three dialogs of `ApiKeyVault`, `AddLocalUserDialog` and the delete user dialog of `UsersTab`, first extracted
   into `DeleteUserDialog`, mounted only while a user is chosen and owning the reason, design D6), close buttons
   named "Close"; check: the tests of 3.1 pass and
   `grep -rho 'aria-modal="true"' web/console/src --include=*.tsx --exclude=*.test.tsx | wc -l` prints `9`
-- [ ] 3.4 Accessibility sections of `product/sections/{provider-management,config-and-benchmarks,settings,auth}/spec.md`
+- [x] 3.4 Accessibility sections of `product/sections/{provider-management,config-and-benchmarks,settings,auth}/spec.md`
   describe the dialogs (role, name, focus, Escape); check:
   `grep -c 'without a promised focus trap\|no .role="dialog"., focus trap or Escape' product/sections/*/spec.md` prints
   `0` for every file

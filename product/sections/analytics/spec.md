@@ -34,8 +34,10 @@ table; decision list with success and error badges; detail view; pagination.
 - **Error**: the error message in place of the page.
 - **Empty**: no requests in the range give zero-valued KPIs and empty lists.
 - **Custom range**: the dates take effect when "Apply" is chosen.
-- **Signed-in non-admin**: the `/admin/analytics/*` routes require admin, so the calls answer `401` and the console
-  client redirects to the login page. The page has no permission state of its own (known gap).
+- **Signed-in non-admin** (OAuth session, role `user`, no admin API key): the `/admin/analytics/*` routes require
+  admin, so the page is replaced by the admin access state of the shell ("Admin access required", see
+  `shell/spec.md` States) and makes no admin request; a stored key that the server rejects is removed and the state
+  appears without a reload.
 
 ## API
 

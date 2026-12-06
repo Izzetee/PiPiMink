@@ -44,7 +44,7 @@ the progress of those operations.
 - **Operation running**: progress panel shown; the page polls the status endpoints about every 1.5 seconds and resumes
   polling when the user returns to the page during a run. The rows being processed are marked.
 - **Missing admin key**: amber prompt described above.
-- **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role. Known gap: design a permission state.
+- **Signed-in non-admin** (OAuth session, role `user`, no admin API key): the navigation still lists this page, but the page itself is replaced by the admin access state of the shell ("Admin access required", see `shell/spec.md` States); it makes no admin request. The state offers the admin key field when the instance reports an admin key. A stored key that the server rejects is removed and the state appears without a reload.
 
 ## API
 

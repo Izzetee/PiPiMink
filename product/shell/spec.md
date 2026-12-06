@@ -49,6 +49,15 @@ it), the theme toggle and "Log out".
 - **Loading**: while the session and the instance status load, a full-screen centred indigo spinner replaces the shell.
 - **First run**: an instance without an admin key and without models shows the setup wizard instead (section `setup`).
 - **Signed out**: with OAuth enabled and no session, the login screen replaces the shell (section `setup`).
+- **Admin access required**: with OAuth enabled, a signed-in user without role `admin` and without a stored admin API
+  key sees this state in place of each of the six pages (the pages do not mount and send no admin request); the
+  navigation and the user menu stay. It is the amber key prompt panel of the Providers page with a level-one heading
+  "Admin access required", the sentence "You are signed in as {name}. This page needs an administrator." and, only when
+  the instance reports an admin key, a visible label "Admin API key" above a password field and a "Use key" button that
+  stores the key and shows the page without a reload. Admins, browsers with a stored key and instances without OAuth see
+  the pages. A key the server rejects (`401`) is removed from the browser unless a new one replaced it meanwhile, and the
+  console stays where it is; only a `401` without a stored key leads to `/auth/login`. `/auth/me` is asked without the
+  stored key, so the identity is always the session's.
 - **Menu open**: the panel fades in (not with reduced motion); it closes after a choice and with Escape.
 
 ## Accessibility

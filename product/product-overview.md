@@ -19,7 +19,8 @@ exist, how they are tagged and scored, which providers feed them, and how reques
 
 - **Administrator**: runs the instance, owns providers, benchmarks, settings and users. Signs in with the admin API key
   or through OAuth.
-- **User** (OAuth sign-in only): sees the console and their own routing decisions in analytics.
+- **User** (OAuth sign-in only): sees the navigation and the user menu, but every page shows "Admin access required"
+  (with a field for the admin API key when the instance has one), because every console page uses admin-only APIs.
 
 ### Problems it solves
 
