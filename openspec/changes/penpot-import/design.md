@@ -278,8 +278,7 @@ Decisions for the owner at the plan gate (G0), each with its recommended default
 
 ## Approval
 
-Pending: task 4.1 records the owner's approval here as `design: approved <D6 frame and board names> (owner <UTC>)`,
-names only, never Penpot ids or links (finding S5).
+design: approved library/colors, library/typography, library/icons, library/components, shell/desktop/light, shell/desktop/dark, shell/mobile/light, shell/mobile/dark, screen/models/light, screen/models/dark, screen/providers/light, screen/config/light, screen/settings/light, screen/analytics/light, screen/users/light, screen/setup/light (owner 2026-12-06T20:38Z)
 
 ## PR text
 

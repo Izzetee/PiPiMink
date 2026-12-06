@@ -35,11 +35,11 @@ owner merged `penpot-library-rule` (G1). Prompts P1-P6, the run table D8 and che
 
 ## 2. Design session preparation (orchestrator)
 
-- [ ] 2.1 Designer worktree: a checkout of `docs/penpot-import` at task 1.4 that contains the merge of
+- [x] 2.1 Designer worktree: a checkout of `docs/penpot-import` at task 1.4 that contains the merge of
   `penpot-library-rule`; write `.plans/penpot-import/design/brief.md` and `plan.md`, both pointing to this change
   (D8); check: `git merge-base --is-ancestor <merge commit> HEAD && echo ok` prints `ok`,
   `git check-ignore -q .plans/penpot-import/design/brief.md && echo ok` prints `ok`
-- [ ] 2.2 `cd web/console && npm ci` in the designer worktree, before any launch time, then the icon count `<i>` for
+- [x] 2.2 `cd web/console && npm ci` in the designer worktree, before any launch time, then the icon count `<i>` for
   the prompts; check:
   `test -f web/console/node_modules/tailwindcss/theme.css && test -d web/console/node_modules/lucide-react/dist/esm/icons && echo ok`
   prints `ok`, the icon command of D3 prints `80` (another number replaces `80` in D8 and the prompts and is named in
@@ -51,28 +51,28 @@ Each run: the owner's G2, launch in the background with the run's prompt, checks
 the owner stops the server, design review ("Review") with at most three fix rounds (P5, each with G2 and checks 1-5),
 then `arbiter`.
 
-- [ ] 3.1 Run 1 tokens (P1); check: checks 1-5 pass with `library: penpot-import colors=64 typographies=40
+- [x] 3.1 Run 1 tokens (P1); check: checks 1-5 pass with `library: penpot-import colors=64 typographies=40
   components=0` and `2` new PNGs, both review verdicts `OK` or `OK with notes`, colour recompute mismatches `0`
-- [ ] 3.2 Run 2 components (P2), then the owner's "library OK" (G3); check: checks 1-5 pass with
+- [x] 3.2 Run 2 components (P2), then the owner's "library OK" (G3); check: checks 1-5 pass with
   `components=<35+i>` and `4` new PNGs, both verdicts `OK` or `OK with notes`, G3 given in the current session
-- [ ] 3.3 Run 3 shell (P3); check: checks 1-5 pass with `frames: expected=4 present=4 missing=0 extra=0 duplicate=0`,
+- [x] 3.3 Run 3 shell (P3); check: checks 1-5 pass with `frames: expected=4 present=4 missing=0 extra=0 duplicate=0`,
   `reuse: expected=10 missing=0` and `8` new PNGs, both verdicts `OK` or `OK with notes`, every `pairs:` entry is a
   `contrast.md` row that meets its minimum
-- [ ] 3.4 Run 4 sections (P4); check: checks 1-5 pass with `frames: expected=12 present=12 missing=0 extra=0
+- [x] 3.4 Run 4 sections (P4); check: checks 1-5 pass with `frames: expected=12 present=12 missing=0 extra=0
   duplicate=0`, `reuse: expected=31 missing=0` and `16` new PNGs, both verdicts `OK` or `OK with notes`, every
   `pairs:` entry is a `contrast.md` row that meets its minimum
-- [ ] 3.5 Run 5 final (P6), right before the owner's approval; check: checks 1-5 pass with the counts of run 4, both
+- [x] 3.5 Run 5 final (P6), right before the owner's approval; check: checks 1-5 pass with the counts of run 4, both
   `unlinked` scopes `0` and `16` new PNGs
 
 ## 4. Approval and PR
 
-- [ ] 4.1 After the owner's `design: approved` in the current session (G4): replace the pending line under "Approval"
+- [x] 4.1 After the owner's `design: approved` in the current session (G4): replace the pending line under "Approval"
   in `design.md` with `design: approved <D6 frame and board names> (owner <UTC>)` and update the known gap in
   `product/product-roadmap.md` (D9); check: `grep -c '^design: approved ' openspec/changes/penpot-import/design.md`
   prints `1`,
   `grep '^design: approved ' openspec/changes/penpot-import/design.md | grep -ciE 'https?://|[0-9a-f]{8}-[0-9a-f]{4}-'`
   prints `0`, `grep -c 'penpot-enable' product/product-roadmap.md` prints `0`, markdownlint passes
-- [ ] 4.2 Final checks on the branch; check: `cd web/console && npm ci && npx vitest run src/design-os.test.ts`
+- [x] 4.2 Final checks on the branch; check: `cd web/console && npm ci && npx vitest run src/design-os.test.ts`
   passes, `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes, `openspec validate --all --strict` passes, the
   secret grep and the public text check print `0`, the guardrail path count of `AGENTS.md` (workflow step 7) prints
   `0`, `git diff --name-only origin/main...HEAD | grep -cvE '^(product/design-system/penpot\.md|product/design-system/contrast\.md|product/product-roadmap\.md|openspec/project\.md|openspec/changes/penpot-import/)'`

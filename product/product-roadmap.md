@@ -25,8 +25,8 @@ Order follows the sidebar (Models, Providers, Config, Settings, Analytics, Users
 ## Known gaps
 
 - Web fonts load from a third-party CDN (self-hosting is backlog).
-- The console has a light and a dark theme but no screenshots or Penpot library yet (follow-up change
-  `penpot-enable`).
+- The Penpot library and the current console frames live in the maintainer's Penpot file (`penpot-import`); section
+  mobile frames and states are not drawn, and there are no screenshots.
 - There is no read-only banner for an instance whose configuration files are read-only.
 - Remaining accessibility gaps (follow-up `ui-a11y-controls`): labels of about 54 form controls and of the search and
   key fields and table checkboxes, tab roles with arrow keys, sort headers with `aria-sort` and keyboard row expansion,
