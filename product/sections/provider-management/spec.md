@@ -57,6 +57,6 @@ settings section).
 ## Accessibility
 
 Dialogs: the add and edit modal ("Add Provider" / "Edit Provider") and the delete confirmation carry `role="dialog"` (`alertdialog` for a confirmation without fields, described by its message) with `aria-modal="true"`, named by their visible title; opening moves focus to the first control (`data-autofocus`), Tab and Shift+Tab wrap inside, Escape cancels as the cancel button does, and closing returns focus to the opener, or to `main` when the opener is gone (`hooks/useDialog.ts`); their close buttons are named "Close". Form fields have visible labels; the icon buttons (edit, duplicate,
-delete) rely on icons and `title` text. The enable toggles (provider, model configurations, modal, each model config)
+delete) are named "Edit provider", "Duplicate provider" and "Delete provider". The enable toggles (provider, model configurations, modal, each model config)
 are named switches (`role="switch"`, `aria-checked`; names "Enable provider", "Model Configurations", "Enabled" and
 "Enable {config name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The error banner is an alert and the loading spinner a status message with text. Test results use colour and an icon plus text. Current facts, not a promise.

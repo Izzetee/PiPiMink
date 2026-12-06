@@ -63,8 +63,9 @@ it), the theme toggle and "Log out".
 ## Accessibility
 
 Current facts for the `a11y-reviewer`, not a promise. The remaining gaps are backlog for the change
-`ui-a11y-sections` (section dialogs, tabs, sort headers, icon-button names, target size, reflow); a design must not copy
-them.
+`ui-a11y-controls` (labels of about 54 form controls and of the search and key fields and table checkboxes, tab roles
+with arrow keys, sort headers with `aria-sort` and keyboard row expansion, pressed state of filter and range toggles,
+custom selects, reflow, a name for the icon-only "Reasoning" column header); a design must not copy them.
 
 - **Landmarks and names**: the navigation is a `nav` landmark named "Main"; its items are `button` elements named by
   their visible label, and the item of the current page carries `aria-current="page"`. The mobile menu button is named
@@ -84,6 +85,19 @@ them.
 - **Focus not obscured (2.4.11)**: the fixed bars carry `data-bottom-bar` (`"tall"` for the open benchmark log); the
   main area then has 7 rem (17 rem for the open log) of padding and scroll padding at the bottom, so a focused control
   scrolls clear of the bar.
+- **Section dialogs**: every dialog of the sections is a `role="dialog"` (`alertdialog` for a confirmation without
+  fields) with `aria-modal="true"`, named by its title; focus moves to its first control, Tab wraps inside, Escape
+  cancels and focus returns to the opener or `main` (`hooks/useDialog.ts`, which the mobile drawer shares for its Tab
+  wrap). Details are in the Accessibility line of each section.
+- **Icon-only buttons** carry an `aria-label` (a `title` alone does not count); buttons that show a secret carry
+  `aria-pressed`, buttons that expand content `aria-expanded`. A static scan in `design-os.test.ts` checks the names.
+- **Target size (2.5.8)**: every icon-only button measures at least 24 by 24 px (icon plus padding; the scan reads the
+  classes), and the small model configuration switch has an invisible hit area 24 px tall. These pass without change,
+  by size or by the spacing exception (estimated from classes, confirmed in the manual pass): the standard 36 by 20 px
+  switches (2 px of the 24 px circle lie beyond the track, with no target in that band), the 14 px checkboxes of the
+  model table (cell padding keeps 16 px to the next target and the rows are taller than 24 px), the inline Confirm and
+  Cancel buttons (about 23 px tall, 6 px apart), the category filter checkboxes inside their labels, and every text
+  button of at least `py-1` with `text-xs`.
 - **Status messages**: the full-screen loading spinner is a `role="status"` with the text "Loading".
 - **Active state** is shown by colour, a bar and `aria-current`.
 - **Motion**: with `prefers-reduced-motion: reduce` transitions and the menu fade-in stop; the spinners keep turning.

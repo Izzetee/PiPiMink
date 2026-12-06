@@ -28,5 +28,7 @@ Order follows the sidebar (Models, Providers, Config, Settings, Analytics, Users
 - The console has a light and a dark theme but no screenshots or Penpot library yet (follow-up change
   `penpot-enable`).
 - There is no read-only banner for an instance whose configuration files are read-only.
-- Remaining accessibility gaps: section dialogs, tab roles, sort headers, names for icon-only buttons, labels for
-  search fields, target size, reflow, permission states and auth errors that are only logged (`ui-a11y-sections`).
+- Remaining accessibility gaps (follow-up `ui-a11y-controls`): labels of about 54 form controls and of the search and
+  key fields and table checkboxes, tab roles with arrow keys, sort headers with `aria-sort` and keyboard row expansion,
+  pressed state of filter and range toggles, custom selects, reflow, a name for the icon-only "Reasoning" column
+  header.

@@ -55,43 +55,43 @@ they start with `product/`, `openspec/` or `CHANGELOG.md`. Each test is written 
 
 ## 4. Focus after inline section actions
 
-- [ ] 4.1 New `components/model-dashboard/ModelDetailPanel.test.tsx`, `components/config-and-benchmarks/TaskCard.test.tsx`,
+- [x] 4.1 New `components/model-dashboard/ModelDetailPanel.test.tsx`, `components/config-and-benchmarks/TaskCard.test.tsx`,
   `components/config-and-benchmarks/BenchmarksTab.test.tsx` and `components/auth/UsersTab.test.tsx` for the scenarios
   of "Focus after inline section actions" and "User row actions menu" (open, close and reopen of the delete user
   dialog); check: they fail before 4.2 to 4.4
-- [ ] 4.2 Inline confirmations of `ModelDetailPanel` and `TaskCard`: named group, Cancel `autoFocus`, focus return to
+- [x] 4.2 Inline confirmations of `ModelDetailPanel` and `TaskCard`: named group, Cancel `autoFocus`, focus return to
   the trigger, `main` after a confirmed deletion (design D8); check: `ModelDetailPanel.test.tsx` and `TaskCard.test.tsx`
   pass
-- [ ] 4.3 `TaskForm`: `useReturnFocus()` and `autoFocus` on its first field (design D8); check:
+- [x] 4.3 `TaskForm`: `useReturnFocus()` and `autoFocus` on its first field (design D8); check:
   `BenchmarksTab.test.tsx` passes
-- [ ] 4.4 `UsersTab` row actions: name, `aria-expanded`, `aria-controls`, Escape, focus before the delete dialog
+- [x] 4.4 `UsersTab` row actions: name, `aria-expanded`, `aria-controls`, Escape, focus before the delete dialog
   (design D8); check: `UsersTab.test.tsx` passes
-- [ ] 4.5 `product/sections/config-and-benchmarks/spec.md` (task form inline, confirmation focus),
+- [x] 4.5 `product/sections/config-and-benchmarks/spec.md` (task form inline, confirmation focus),
   `product/sections/model-dashboard/spec.md` (reset and delete confirmation focus) and `product/sections/auth/spec.md`
   (row actions) Accessibility lines; check: `grep -c 'task form and run dialog' product/sections/config-and-benchmarks/spec.md`
   prints `0`
 
 ## 5. Icon-only button names and target size
 
-- [ ] 5.1 Extend `design-os.test.ts` with the icon-only button scan (name and size rules, explicit width and height
+- [x] 5.1 Extend `design-os.test.ts` with the icon-only button scan (name and size rules, explicit width and height
   classes win over icon plus padding, switches excepted from size), the fixtures of "Unnamed icon button" and "Small
   icon button", and the model configuration switch hit-area check
   (design D9); new `components/model-dashboard/BenchmarkLog.test.tsx` for "Named log control"; check:
   `cd web/console && npx vitest run src/design-os.test.ts` fails and names the current unnamed and small buttons
-- [ ] 5.2 Names, `aria-pressed` and `aria-expanded` per design D9 in `ProviderDetail`, `FloatingActionBar`,
+- [x] 5.2 Names, `aria-pressed` and `aria-expanded` per design D9 in `ProviderDetail`, `FloatingActionBar`,
   `BenchmarkLog`, `ModelDetailPanel`, `RoutingDecisionsList`, `TaskCard`, `TaskForm`, `GroupsTab`, `ApiKeyVault`,
   `AuthProviderTab`, `SettingField` and `SetupPage`; check: the name rule of the scan and `BenchmarkLog.test.tsx` pass
-- [ ] 5.3 Padding fixes and the switch hit area per design D9 in `BenchmarkLog`, `AuthProviderTab`, `SettingField`,
+- [x] 5.3 Padding fixes and the switch hit area per design D9 in `BenchmarkLog`, `AuthProviderTab`, `SettingField`,
   `ApiKeyVault`, `TaskCard`, `UsersTab`, `RoutingDecisionsList`, `GroupsTab` and `ModelConfigTable`; check: the whole
   `design-os.test.ts` passes and `grep -rho 'role="switch"' web/console/src --include=*.tsx | wc -l` still prints `8`
-- [ ] 5.4 `product/shell/spec.md` Accessibility: icon-button names, the 24 px rule and the spacing list of design D9;
+- [x] 5.4 `product/shell/spec.md` Accessibility: icon-button names, the 24 px rule and the spacing list of design D9;
   the section Accessibility lines that mention `title`-only or unnamed icon buttons; check:
   `grep -c 'title. only\|has no name\|rely on icons and .title. text' product/shell/spec.md product/sections/*/spec.md`
   prints `0` for every file
 
 ## 6. Backlog, changelog and final checks
 
-- [ ] 6.1 "Known gaps" of `product/product-roadmap.md` and `product/design-system/contrast.md`, the remaining-gap
+- [x] 6.1 "Known gaps" of `product/product-roadmap.md` and `product/design-system/contrast.md`, the remaining-gap
   sentence of `product/shell/spec.md` and the backlog line of `openspec/project.md` name `ui-a11y-controls` with the
   list of proposal "Out of scope"; `CHANGELOG.md` line under `[Unreleased]` (admin access state, rejected key, Users
   errors, dialogs, focus, icon buttons); check: `grep -c 'ui-a11y-sections' product/product-roadmap.md

@@ -62,10 +62,10 @@ Console types: `web/console/src/types/model-dashboard.ts`. Client: `web/console/
 Rows, toggles and filters are native buttons, inputs and a table; the search field has a placeholder but no visible
 label. Sorting, selection and the status badges are shown by colour and icon, and the sort header is a clickable `th` cell (`onClick`
 on the cell, no button, no `aria-sort`), so it cannot be reached or operated with the keyboard. The enable toggle of
-each row is a named switch (`role="switch"`, `aria-checked`, label "Enable {model name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The floating bar's deselect button has a `title` only.
+each row is a named switch (`role="switch"`, `aria-checked`, label "Enable {model name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The floating bar's deselect button is named "Deselect all", the detail panel's collapse button "Close details".
 A status element that stays mounted announces when a model operation starts, finishes or fails; the progress bars are
-`role="progressbar"` with their value, but the polled numbers are not read out. The error banner is an alert and the
+`role="progressbar"` with their value, but the polled numbers are not read out. The inline confirmations of the detail panel (reset and delete) are groups named by their question ("Reset all data?", "Delete permanently?") with focus on "Cancel"; "Cancel" and a confirmed reset return focus to the trigger button and a confirmed deletion moves it to the page content (`main`). The error banner is an alert and the
 page loading spinner a status message with text. The selection bar and the benchmark log are fixed bars that the main
-area makes room for (see `shell`); the log's minimise button has no name. The model table, like
+area makes room for (see `shell`); the log's minimise button is named "Minimize benchmark log". The model table, like
 the score matrix and the user table, has no documented behaviour at 320 px width or 200 % text. These are current
 facts, not a promise.
