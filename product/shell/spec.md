@@ -21,11 +21,15 @@ is used today.
 ## Layout
 
 - **Desktop (md and wider)**: a left sidebar, collapsed to icons (64 px) and expanded (224 px) while the pointer is over
-  it. It holds the logo (square PiPiMink mark, text "PiPiMink" and "Console" when expanded), the navigation and the
-  user menu at the bottom. Collapsed items show their label as a tooltip (`title`).
-- **Mobile**: the sidebar is hidden. A header with a menu button and the logo opens the same sidebar as an overlay with
-  a dimmed backdrop; clicking the backdrop closes it.
-- The page content scrolls inside the main area; the shell itself fills the viewport.
+  it or keyboard focus is inside it. It holds the logo (square PiPiMink mark, text "PiPiMink" and "Console" when
+  expanded), the navigation and the user menu at the bottom. Collapsed items show their label as a tooltip (`title`) for
+  pointer users. The sidebar stacks above the fixed bottom bars.
+- **Mobile**: the sidebar is hidden. A header with a menu button and the logo opens the same sidebar as a drawer (a
+  modal dialog named "Navigation") with a dimmed backdrop and a close button (`X`, 32 by 32 px) in its logo row. The
+  backdrop, the close button and Escape close it; choosing an item closes it too. The drawer and its backdrop stack
+  above the fixed bottom bars.
+- The page content scrolls inside the main area; the shell itself fills the viewport. While a fixed bottom bar (settings
+  save bar, model selection bar, benchmark log) is shown, the main area reserves bottom space and scroll padding for it.
 
 ## User menu
 
@@ -45,29 +49,33 @@ it), the theme toggle and "Log out".
 - **Loading**: while the session and the instance status load, a full-screen centred indigo spinner replaces the shell.
 - **First run**: an instance without an admin key and without models shows the setup wizard instead (section `setup`).
 - **Signed out**: with OAuth enabled and no session, the login screen replaces the shell (section `setup`).
-- **Menu open**: the panel fades in; it closes after a choice.
+- **Menu open**: the panel fades in (not with reduced motion); it closes after a choice and with Escape.
 
 ## Accessibility
 
-Current facts for the `a11y-reviewer`, not a promise. The remaining gaps are backlog for the changes `ui-a11y-shell`
-(shell keyboard, status messages, focus hidden by the fixed bars, reduced motion) and `ui-a11y-sections` (section
-dialogs, tabs, sort headers, icon-button names, target size, reflow); a design must not copy them.
+Current facts for the `a11y-reviewer`, not a promise. The remaining gaps are backlog for the change
+`ui-a11y-sections` (section dialogs, tabs, sort headers, icon-button names, target size, reflow); a design must not copy
+them.
 
-- **Landmarks and names**: navigation items are `button` elements inside a `nav` landmark. Apart from the named toggle
-  switches (`role="switch"`) and `aria-hidden` on decorative icons, the console source has no `aria-*` or `role`
-  attribute. So the active item carries no `aria-current`, the
-  mobile menu button (icon only) has no accessible name, the user menu button has no `aria-expanded` or `aria-haspopup`,
-  and neither the user menu panel nor the mobile overlay is a labelled dialog or menu.
-- **Keyboard**: the desktop sidebar expands on pointer hover only, so a keyboard user never sees the labels, and the
-  collapsed items name themselves with a `title` tooltip that keyboard focus does not show. There is no Escape handling
-  in the console (0 uses), so the mobile overlay and the user menu do not close with Escape, and the overlay does not
-  move or trap focus.
+- **Landmarks and names**: the navigation is a `nav` landmark named "Main"; its items are `button` elements named by
+  their visible label, and the item of the current page carries `aria-current="page"`. The mobile menu button is named
+  "Menu" and carries `aria-expanded` and `aria-controls`; the drawer is a `role="dialog"` with `aria-modal="true"` named
+  "Navigation" and is `inert` while closed. The user menu button carries `aria-expanded` and `aria-controls` (the panel
+  is a plain group, not `role="menu"`).
+- **Keyboard**: keyboard focus inside the collapsed desktop sidebar expands it (`data-expanded`), so the labels show.
+  Opening the drawer moves focus to its first navigation item and makes the header and the page inert; Tab and Shift+Tab
+  wrap inside it; Escape closes the innermost open element (the user menu first, then the drawer) and returns focus to
+  the button that opened it; the close button and the backdrop do the same. Choosing an item closes the drawer and moves
+  focus to the page content (`main`, which shows the focus outline); so does reaching the desktop width. Navigation items
+  are buttons, not links.
 - **Focus indication**: one `:focus-visible` rule in `app.css` draws a solid 2 px outline in the `focusRing` colour
   (`indigo-600`, `indigo-400` in the dark theme and on the inverse surfaces `SaveBar` and `BenchmarkLog`, which carry
   `data-inverse`) on every focusable element; no component suppresses it. Elements at the edge of a scrolling or
-  clipping container draw it inward (`-outline-offset-2`). The fixed bottom bars can still cover a focused element
-  (`ui-a11y-shell`).
-- **Active state** is shown by colour and a bar only.
-- **Motion**: the menu fade-in (`animate-fade-in`) and the spinners (`animate-spin`) have no reduced-motion handling
-  (`motion-reduce` is used 0 times).
+  clipping container draw it inward (`-outline-offset-2`).
+- **Focus not obscured (2.4.11)**: the fixed bars carry `data-bottom-bar` (`"tall"` for the open benchmark log); the
+  main area then has 7 rem (17 rem for the open log) of padding and scroll padding at the bottom, so a focused control
+  scrolls clear of the bar.
+- **Status messages**: the full-screen loading spinner is a `role="status"` with the text "Loading".
+- **Active state** is shown by colour, a bar and `aria-current`.
+- **Motion**: with `prefers-reduced-motion: reduce` transitions and the menu fade-in stop; the spinners keep turning.
 - **Reflow and zoom**: no spec or check covers 320 px width or 200 % text; the shell hides the sidebar below `md`.

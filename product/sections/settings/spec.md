@@ -48,5 +48,5 @@ Console types: `web/console/src/types/settings.ts`. Client: `web/console/src/api
 Fields have visible labels and descriptions; toggles are named switches (`role="switch"`, `aria-checked`, named by the
 setting label) and selects are custom controls built from buttons and inputs; Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`.
 
-the show or hide secret button is an icon without a text label. The save bar is fixed to the bottom edge and is not a
-live region. Modals are full-screen overlays. Current facts, not a promise.
+the show or hide secret button is an icon without a text label. The save bar is fixed to the bottom edge; a status element that stays mounted announces the
+number of unsaved changes (also "No unsaved changes" after a save or discard) and the main area makes room for the bar. The error banner is an alert and the loading spinner a status message. Modals are full-screen overlays. Current facts, not a promise.
