@@ -136,7 +136,8 @@ export function ApiKeyVault({
                             e.stopPropagation()
                             setEditingKey(apiKey)
                           }}
-                          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
+                          aria-label={`Update ${apiKey.envVarName}`}
+                          className="p-[5px] rounded-md text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -145,7 +146,8 @@ export function ApiKeyVault({
                             e.stopPropagation()
                             setDeleteTarget(apiKey)
                           }}
-                          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
+                          aria-label={`Delete ${apiKey.envVarName}`}
+                          className="p-[5px] rounded-md text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -429,7 +431,9 @@ function EditKeyModal({
               />
               <button
                 onClick={() => setShowValue(!showValue)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                aria-label="Show value"
+                aria-pressed={showValue}
+                className="absolute right-1.5 p-1 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
               >
                 {showValue ? (
                   <EyeOff className="w-4 h-4" strokeWidth={1.5} />

@@ -269,7 +269,9 @@ function OAuthFields({
                 {field.secret && (
                   <button
                     onClick={() => setShowSecret(!showSecret)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                    aria-label="Show client secret"
+                    aria-pressed={showSecret}
+                    className="absolute right-1 p-1 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
                   >
                     {showSecret ? (
                       <EyeOff className="w-4 h-4" />

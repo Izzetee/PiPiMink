@@ -45,6 +45,7 @@ export function FloatingActionBar({
 
         <button
           onClick={onDeselectAll}
+          aria-label="Deselect all"
           className="p-1.5 rounded-md text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors ml-1"
           title="Deselect all"
         >

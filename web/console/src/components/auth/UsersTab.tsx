@@ -521,7 +521,7 @@ function AddLocalUserDialog({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+            className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
           >
             <X className="w-4 h-4" />
           </button>

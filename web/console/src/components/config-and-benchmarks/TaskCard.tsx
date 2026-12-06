@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { BenchmarkTask, BenchmarkResult, JudgeCriterion } from '@/types/config-and-benchmarks'
 import {
   ChevronDown,
@@ -94,6 +94,15 @@ export function TaskCard({
   onToggle,
 }: TaskCardProps) {
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const deleteRef = useRef<HTMLButtonElement>(null)
+  const returnFocus = useRef(false)
+
+  // The trigger is mounted again once the confirmation is gone: move focus back to it then.
+  useEffect(() => {
+    if (confirmDelete || !returnFocus.current) return
+    returnFocus.current = false
+    deleteRef.current?.focus()
+  }, [confirmDelete])
   const [showResults, setShowResults] = useState(false)
   const [expandedResultId, setExpandedResultId] = useState<string | null>(null)
   const ScoringIcon = scoringIcons[task.scoringMethod] ?? Beaker
@@ -111,7 +120,9 @@ export function TaskCard({
       <div className="flex items-center gap-3 px-4 py-3">
         <button
           onClick={onExpand}
-          className="flex-shrink-0 text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300 transition-colors"
+          aria-label={`Details of ${task.name}`}
+          aria-expanded={isExpanded}
+          className="flex-shrink-0 p-1 text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300 transition-colors"
         >
           {isExpanded ? (
             <ChevronDown className="w-4 h-4" strokeWidth={2} />
@@ -183,6 +194,7 @@ export function TaskCard({
         {/* Actions */}
         <div className="flex items-center gap-1 flex-shrink-0">
           <button
+            aria-label={`Edit ${task.name}`}
             onClick={onEdit}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
           >
@@ -191,9 +203,11 @@ export function TaskCard({
           {!task.builtin && (
             <>
               {confirmDelete ? (
-                <div className="flex items-center gap-1">
+                <div role="group" aria-label={`Delete ${task.name}?`} className="flex items-center gap-1">
                   <button
                     onClick={() => {
+                      // The card goes away with the task: leave focus on the page content.
+                      document.querySelector<HTMLElement>('main')?.focus()
                       onDelete?.()
                       setConfirmDelete(false)
                     }}
@@ -202,7 +216,11 @@ export function TaskCard({
                     Confirm
                   </button>
                   <button
-                    onClick={() => setConfirmDelete(false)}
+                    autoFocus
+                    onClick={() => {
+                      returnFocus.current = true
+                      setConfirmDelete(false)
+                    }}
                     className="px-2 py-1 text-[10px] font-medium rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                   >
                     Cancel
@@ -210,6 +228,8 @@ export function TaskCard({
                 </div>
               ) : (
                 <button
+                  ref={deleteRef}
+                  aria-label={`Delete ${task.name}`}
                   onClick={() => setConfirmDelete(true)}
                   className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                 >
@@ -286,7 +306,9 @@ export function TaskCard({
                           {hasResponse ? (
                             <button
                               onClick={() => setExpandedResultId(isResponseExpanded ? null : r.id)}
-                              className="flex-shrink-0 text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300 transition-colors"
+                              aria-label={`Response of ${r.modelName}`}
+                              aria-expanded={isResponseExpanded}
+                              className="flex-shrink-0 p-1.5 text-slate-500 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300 transition-colors"
                             >
                               {isResponseExpanded ? (
                                 <ChevronDown className="w-3 h-3" strokeWidth={2} />

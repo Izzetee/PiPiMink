@@ -179,6 +179,7 @@ export function ProviderDetail({
 
           <button
             onClick={onEdit}
+            aria-label="Edit provider"
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
             title="Edit provider"
           >
@@ -186,6 +187,7 @@ export function ProviderDetail({
           </button>
           <button
             onClick={onDuplicate}
+            aria-label="Duplicate provider"
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
             title="Duplicate provider"
           >
@@ -193,6 +195,7 @@ export function ProviderDetail({
           </button>
           <button
             onClick={onDelete}
+            aria-label="Delete provider"
             className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-colors"
             title="Delete provider"
           >
