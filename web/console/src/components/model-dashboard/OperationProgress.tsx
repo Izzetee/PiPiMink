@@ -55,6 +55,7 @@ export function OperationProgress({ operation }: OperationProgressProps) {
         role="progressbar"
         aria-label="Models"
         aria-valuenow={Math.round(modelProgress)}
+        aria-valuetext={`${operation.completedModels} of ${operation.totalModels} models`}
         aria-valuemin={0}
         aria-valuemax={100}
         className="h-1.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 overflow-hidden"
@@ -92,6 +93,7 @@ export function OperationProgress({ operation }: OperationProgressProps) {
             role="progressbar"
             aria-label="Tasks"
             aria-valuenow={Math.round(taskProgress)}
+            aria-valuetext={`${operation.completedTasks ?? 0} of ${operation.totalTasks ?? 0} tasks`}
             aria-valuemin={0}
             aria-valuemax={100}
             className="h-1 rounded-full bg-indigo-100 dark:bg-indigo-900/50 overflow-hidden"

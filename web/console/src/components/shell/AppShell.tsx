@@ -73,7 +73,11 @@ export function AppShell({
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
       if (!first || !last) return
-      if (e.shiftKey && document.activeElement === first) {
+      // Focus lost to the body or outside the drawer (an unmounted item): bring it back in.
+      if (!drawerRef.current.contains(document.activeElement)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      } else if (e.shiftKey && document.activeElement === first) {
         e.preventDefault()
         last.focus()
       } else if (!e.shiftKey && document.activeElement === last) {

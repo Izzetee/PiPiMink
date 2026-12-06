@@ -19,6 +19,7 @@ describe('OperationProgress', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '30')
     expect(bar).toHaveAttribute('aria-valuemin', '0')
     expect(bar).toHaveAttribute('aria-valuemax', '100')
+    expect(bar).toHaveAttribute('aria-valuetext', '3 of 10 models')
     expect(screen.queryByRole('progressbar', { name: 'Tasks' })).toBeNull()
   })
 

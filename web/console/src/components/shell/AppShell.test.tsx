@@ -184,6 +184,48 @@ describe('user menu', () => {
     expect(button).toHaveFocus()
   })
 
+  it('returns focus to its button after a theme choice, so Tab and Shift+Tab stay in the drawer', async () => {
+    const onToggleTheme = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <AppShell navigationItems={ITEMS} user={{ name: 'Admin' }} onToggleTheme={onToggleTheme}>
+        <p>Page</p>
+      </AppShell>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    const drawer = screen.getByRole('dialog', { name: 'Navigation' })
+    const button = within(drawer).getByRole('button', { name: 'Admin' })
+    await user.click(button)
+    await user.click(within(drawer).getByRole('button', { name: 'Dark mode' }))
+    expect(onToggleTheme).toHaveBeenCalled()
+    expect(button).toHaveFocus()
+    await user.keyboard('{Tab}')
+    expect(within(drawer).getByRole('button', { name: 'Close navigation' })).toHaveFocus()
+    await user.keyboard('{Shift>}{Tab}{/Shift}')
+    expect(button).toHaveFocus()
+  })
+
+  it('brings lost focus back into the drawer on Tab and Shift+Tab', async () => {
+    const s = setup()
+    await openDrawer(s)
+    const buttons = within(s.drawer).getAllByRole('button')
+    act(() => (document.activeElement as HTMLElement).blur())
+    expect(document.body).toHaveFocus()
+    await s.user.keyboard('{Tab}')
+    expect(buttons[0]).toHaveFocus()
+    act(() => (document.activeElement as HTMLElement).blur())
+    await s.user.keyboard('{Shift>}{Tab}{/Shift}')
+    expect(buttons[buttons.length - 1]).toHaveFocus()
+  })
+
+  it('closes when focus tabs out of the open menu', async () => {
+    const { user, sidebar } = setup()
+    const button = within(sidebar).getByRole('button', { name: 'Admin' })
+    await user.click(button)
+    await user.keyboard('{Tab}{Tab}{Tab}')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('takes the Escape of the drawer first: the menu closes, the drawer stays open', async () => {
     const s = setup()
     await openDrawer(s)
