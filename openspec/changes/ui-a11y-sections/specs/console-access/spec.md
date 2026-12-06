@@ -54,9 +54,9 @@ with the visible label "Admin API key" and a "Use key" button that stores the ke
 ### Requirement: A rejected admin API key does not leave the console
 
 When a console API request that carried the stored admin API key is answered with `401`, the console SHALL remove the
-stored key, SHALL NOT navigate to the sign-in page and SHALL fail the request with an error that names the status, so
-the page shows it. A signed-in user without the admin role SHALL then see the admin access state without a reload. A
-`401` answer to a request without a stored key SHALL still navigate to `/auth/login`.
+stored key only if it still equals the sent key, SHALL NOT navigate to the sign-in page and SHALL fail the request with
+an error naming the status. A signed-in user without the admin role SHALL then see the admin access state without a
+reload. A `401` to a request without a key SHALL still navigate to `/auth/login`.
 
 #### Scenario: Rejected key
 
@@ -65,13 +65,36 @@ the page shows it. A signed-in user without the admin role SHALL then see the ad
 - **THEN** the request rejects with an error containing `401`, `window.location.href` is unchanged and the stored key
   is empty
 
+#### Scenario: Key replaced meanwhile
+
+- **WHEN** a GET request is sent with the stored key `old-key`, the key `new-key` is stored before its answer arrives
+  and the answer is `401` (`web/console/src/api/client.test.ts`, deferred `fetch`)
+- **THEN** the request rejects with an error containing `401`, `window.location.href` is unchanged and
+  `localStorage.getItem('pipimink-api-key')` returns `new-key`
+
 #### Scenario: No stored key
 
 - **WHEN** no admin API key is stored and a GET request is answered with `401`
 - **THEN** the request rejects with an error containing `401` and `window.location.href` is `/auth/login`
 
-#### Scenario: Back to the admin access state
+### Requirement: The signed-in identity does not depend on the admin API key
 
-- **WHEN** a signed-in user with role `user` and a stored admin API key sees the Providers page and the stored key is
-  removed because a request was rejected (`web/console/src/App.test.tsx`)
-- **THEN** the heading "Admin access required" replaces the Providers page without a reload
+The console SHALL ask the server for the signed-in user without sending the stored admin API key, so a stored key,
+accepted or rejected, SHALL neither hide nor replace the identity of the OAuth session. When the stored key is removed,
+the console SHALL decide between the page and the admin access state from that session identity without a reload.
+
+#### Scenario: Start with a rejected key
+
+- **WHEN** OAuth is enabled, the session user "Ada" has role `user`, the stored admin API key `stale-key` is rejected by
+  the server (`/auth/me` answers `200` with `authenticated:false` to a request carrying it, `/providers` answers `401`)
+  and the console opens `/console/providers` (`web/console/src/App.auth.test.tsx`, real `useAuth`, stubbed `fetch`)
+- **THEN** the sign-in page is not shown, the heading "Admin access required" appears, the stored key is empty,
+  `window.location.href` is unchanged and the `/auth/me` request carried no `X-API-Key` header
+
+#### Scenario: Key rejected after start
+
+- **WHEN** OAuth is enabled, the session user "Ada" has role `user`, the stored key `good-key` is accepted at start and
+  the Providers page is shown, then the server rejects `good-key` and the page's next request is answered with `401`
+  (`web/console/src/App.auth.test.tsx`, real `useAuth`)
+- **THEN** the heading "Admin access required" replaces the Providers page without a reload, the sign-in page is not
+  shown and the state names "Ada"

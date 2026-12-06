@@ -127,14 +127,22 @@ that opened it when it closes.
 ### Requirement: User row actions menu
 
 The actions button of a user row SHALL be named after the user, expose whether its menu is open, close the open menu on
-Escape with focus back on the button, and receive focus when the delete user dialog it led to is cancelled.
+Escape with focus back on the button, and receive focus when the delete user dialog it led to closes. The delete user
+dialog SHALL start with an empty reason each time it opens.
 
 #### Scenario: User row actions
 
-- **WHEN** the user activates "Actions for Ada", presses Escape, activates it again, chooses "Delete User" and then
-  "Cancel" in the dialog (`web/console/src/components/auth/UsersTab.test.tsx`)
-- **THEN** the button first has `aria-expanded="true"`, after Escape `aria-expanded="false"` with focus on it, and
-  after "Cancel" the dialog is gone and "Actions for Ada" has focus
+- **WHEN** the user activates "Actions for Ada", presses Escape, activates it again, chooses "Delete User"
+  (`web/console/src/components/auth/UsersTab.test.tsx`)
+- **THEN** the button first has `aria-expanded="true"`, after Escape `aria-expanded="false"` with focus on it, and then
+  the dialog named "Delete User — GDPR Data Purge" has focus on its reason field
+
+#### Scenario: Delete user dialog closes and reopens
+
+- **WHEN** the delete user dialog for "Ada" is open, the user types "test" into the reason field and presses Escape,
+  then opens it again through "Actions for Ada" and "Delete User" and activates "Cancel" (`UsersTab.test.tsx`)
+- **THEN** after Escape and after "Cancel" the dialog is gone and "Actions for Ada" has focus, and on the second
+  opening the reason field has focus and is empty
 
 ### Requirement: Icon-only buttons are named
 
@@ -169,16 +177,18 @@ spacing of WCAG 2.2 success criterion 2.5.8, as listed in `product/shell/spec.md
 #### Scenario: Current console passes
 
 - **WHEN** the Design OS test scans `web/console/src`
-- **THEN** no icon-only button measures less than 24 px in width or height, computed from its size classes or from its
-  icon size plus its padding
+- **THEN** no icon-only button measures less than 24 px in width or height, computed from its width and height classes
+  when present (its padding lies inside them), else from its icon size plus its padding
 
 #### Scenario: Small icon button
 
-- **WHEN** the scan runs on the fixtures `<button aria-label="x" className="p-0.5"><Minus className="w-3 h-3" /></button>`
-  and `<button aria-label="x"><Eye className="w-4 h-4" /></button>`
-- **THEN** they fail with the computed sizes 16 and 16, and the fixtures
-  `<button aria-label="x" className="p-1"><X className="w-4 h-4" /></button>` and
-  `<button aria-label="x" className="p-[5px]"><X className="w-3.5 h-3.5" /></button>` pass with 24
+- **WHEN** the scan runs on the fixtures `<button aria-label="x" className="p-0.5"><Minus className="w-3 h-3" /></button>`,
+  `<button aria-label="x"><Eye className="w-4 h-4" /></button>` and
+  `<button aria-label="x" className="w-4 h-4 p-1"><X className="w-4 h-4" /></button>`
+- **THEN** each fails with the computed sizes 16 and 16, and the fixtures
+  `<button aria-label="x" className="p-1"><X className="w-4 h-4" /></button>`,
+  `<button aria-label="x" className="p-[5px]"><X className="w-3.5 h-3.5" /></button>` and
+  `<button aria-label="x" className="w-6 h-6"><X className="w-4 h-4" /></button>` pass with 24
 
 #### Scenario: Model configuration switch
 
