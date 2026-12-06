@@ -17,7 +17,7 @@ owner merged `penpot-library-rule` (G1). Prompts P1-P6, the run table D8 and che
 - [x] 1.3 Commit locally, explicit paths, `docs(design): Penpot library naming rule and drift count`; check:
   `git config user.email | grep -c '@users\.noreply\.github\.com$'` prints `1`, the staged secret grep of `AGENTS.md`
   prints `0`, the public text check prints `0`
-- [ ] 1.4 Extend task 1.1 (D9): the `unlinked` meaning in `product/design-system/penpot.md` states the `texts`
+- [x] 1.4 Extend task 1.1 (D9): the `unlinked` meaning in `product/design-system/penpot.md` states the `texts`
   substitute of D7 (font attributes family, size, weight, line height, letter spacing
   matching no library typography; the plugin API returns no typography reference on `Text` or `TextRange`; expected
   `0`; the owner spot-checks the real link in the Penpot UI before approval); commit locally, explicit paths,

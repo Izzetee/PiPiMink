@@ -116,8 +116,13 @@ Meaning of the fields:
   components: any component outside the table and `Icon/…`).
 - `value` counts colours or typographies whose value differs from the token (tolerance above). Components and icons
   have no value field.
-- `unlinked` counts fills and strokes without a library colour and texts without a library typography in its scope:
-  `library` is the boards that hold the main components, `frames` the boards named `shell/…` and `screen/…`.
+- `unlinked` counts fills and strokes without a library colour in its scope: `library` is the boards that hold the main
+  components, `frames` the boards named `shell/…` and `screen/…`. Its `texts` field is a substitute for the typography
+  link: it counts the texts in the scope whose font attributes (family, size, weight, line height, letter spacing), in
+  any of their ranges, match no library typography. The plugin API returns no typography reference on `Text` or
+  `TextRange`, so the link cannot be read back; a detached text with the same attributes passes. The expected value is
+  `0`, and the owner spot-checks the real link in the Penpot UI before approval: the design panel shows a library
+  typography name, not detached font values.
 
 A design session that draws console frames also reports `frames: expected=<n> present=<n> missing=<n> extra=<n>
 duplicate=<n>` (top-level boards named `shell/…` or `screen/…` against the expected set; `duplicate` counts names that
