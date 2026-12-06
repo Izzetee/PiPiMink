@@ -90,7 +90,7 @@ export function AnalyticsPage() {
   if (loading) {
     return (
       <div className="p-6 flex items-center justify-center min-h-[300px]">
-        <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+        <div role="status" className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
           <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
           <span className="text-sm">Loading analytics...</span>
         </div>
@@ -101,7 +101,7 @@ export function AnalyticsPage() {
   if (error) {
     return (
       <div className="p-6">
-        <div className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300">
+        <div role="alert" className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300">
           {error}
         </div>
       </div>

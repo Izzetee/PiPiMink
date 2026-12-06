@@ -49,6 +49,7 @@ describe('App', () => {
     render(<App />)
     // Loader2 renders an SVG with the animate-spin class
     expect(document.querySelector('.animate-spin')).toBeTruthy()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
   })
 
   it('shows SetupPage when needsSetup', () => {

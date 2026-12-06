@@ -11,12 +11,14 @@ const operationLabels: Record<string, string> = {
   discover: 'Discovering models',
 }
 
+export const operationLabel = (operation: Operation) => operationLabels[operation.type] || 'Processing'
+
 export function OperationProgress({ operation }: OperationProgressProps) {
   const modelProgress =
     operation.totalModels > 0
       ? (operation.completedModels / operation.totalModels) * 100
       : 0
-  const label = operationLabels[operation.type] || 'Processing'
+  const label = operationLabel(operation)
 
   const showTaskBar =
     operation.type === 'benchmark' &&
@@ -49,7 +51,14 @@ export function OperationProgress({ operation }: OperationProgressProps) {
         </div>
       </div>
 
-      <div className="h-1.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 overflow-hidden">
+      <div
+        role="progressbar"
+        aria-label="Models"
+        aria-valuenow={Math.round(modelProgress)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-1.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 overflow-hidden"
+      >
         <div
           className="h-full rounded-full bg-indigo-500 dark:bg-indigo-400 transition-all duration-500 ease-out"
           style={{ width: `${modelProgress}%` }}
@@ -79,7 +88,14 @@ export function OperationProgress({ operation }: OperationProgressProps) {
             </div>
           </div>
 
-          <div className="h-1 rounded-full bg-indigo-100 dark:bg-indigo-900/50 overflow-hidden">
+          <div
+            role="progressbar"
+            aria-label="Tasks"
+            aria-valuenow={Math.round(taskProgress)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-1 rounded-full bg-indigo-100 dark:bg-indigo-900/50 overflow-hidden"
+          >
             <div
               className="h-full rounded-full bg-indigo-300 dark:bg-indigo-600 transition-all duration-500 ease-out"
               style={{ width: `${taskProgress}%` }}

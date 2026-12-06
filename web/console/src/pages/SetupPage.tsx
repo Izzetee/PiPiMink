@@ -193,7 +193,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 </div>
 
                 {keyError && (
-                  <p className="text-xs text-red-700 dark:text-red-400">{keyError}</p>
+                  <p role="alert" className="text-xs text-red-700 dark:text-red-400">{keyError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">
@@ -261,7 +261,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 )}
 
                 {providerError && (
-                  <p className="text-xs text-red-700 dark:text-red-400">{providerError}</p>
+                  <p role="alert" className="text-xs text-red-700 dark:text-red-400">{providerError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">
@@ -325,7 +325,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 )}
 
                 {discoverError && (
-                  <p className="text-xs text-red-700 dark:text-red-400">{discoverError}</p>
+                  <p role="alert" className="text-xs text-red-700 dark:text-red-400">{discoverError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">

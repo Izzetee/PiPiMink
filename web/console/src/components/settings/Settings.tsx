@@ -124,9 +124,6 @@ export function Settings({
             )}
           </div>
         </div>
-
-        {/* Spacer for save bar */}
-        {pendingChanges.length > 0 && <div className="h-20" />}
       </div>
 
       {/* Global save bar */}
