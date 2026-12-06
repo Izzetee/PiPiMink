@@ -16,13 +16,14 @@ interface MainNavProps {
 
 export function MainNav({ items, expanded, onNavigate }: MainNavProps) {
   return (
-    <nav className="flex flex-col gap-1 px-2">
+    <nav aria-label="Main" className="flex flex-col gap-1 px-2">
       {items.map((item) => {
         const Icon = item.icon
         return (
           <button
             key={item.href}
             onClick={() => onNavigate?.(item.href)}
+            aria-current={item.isActive ? 'page' : undefined}
             title={!expanded ? item.label : undefined}
             className={`
               group relative flex items-center gap-3 rounded-lg px-3 py-2.5

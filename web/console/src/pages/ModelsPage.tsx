@@ -99,31 +99,39 @@ export function ModelsPage() {
     [findModel, models, loadModels]
   )
 
+  // Publish the end state first (the status region announces it), then clear it. Only a terminal state is cleared,
+  // so an operation started within the delay stays.
+  const finishOperation = useCallback((op: Operation) => {
+    setActiveOperation(op)
+    setTimeout(() => setActiveOperation((cur) => (cur === op ? null : cur)), 2000)
+  }, [])
+
   const handleDiscover = useCallback(async () => {
-    setActiveOperation({
-      type: 'discover',
-      status: 'running',
-      totalModels: 0,
-      completedModels: 0,
-      currentModel: 'Scanning providers...',
-      startedAt: new Date().toISOString(),
-    })
+    const startedAt = new Date().toISOString()
+    const op = { type: 'discover', totalModels: 0, completedModels: 0, currentModel: '', startedAt } as const
+    setActiveOperation({ ...op, status: 'running', currentModel: 'Scanning providers...' })
     try {
       await discoverModels()
       await loadModels()
+      finishOperation({ ...op, status: 'completed' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Discovery failed')
-    } finally {
-      setActiveOperation(null)
+      finishOperation({ ...op, status: 'failed' })
     }
-  }, [loadModels])
+  }, [loadModels, finishOperation])
 
   const startPolling = useCallback(
     (opType: 'tag' | 'benchmark', fetcher: typeof fetchTagStatus) => {
       if (pollRef.current) clearInterval(pollRef.current)
+      let lastTotal = 0
+      let lastCompleted = 0
+      let startedAt = new Date().toISOString()
       pollRef.current = setInterval(async () => {
         try {
           const s = await fetcher()
+          lastTotal = s.total
+          lastCompleted = s.completed
+          startedAt = s.startedAt
           if (s.status === 'running') {
             setActiveOperation({
               type: opType,
@@ -138,26 +146,34 @@ export function ModelsPage() {
               logEntries: s.logEntries ?? [],
             })
           } else {
-            setActiveOperation({
+            if (pollRef.current) clearInterval(pollRef.current)
+            pollRef.current = null
+            loadModels()
+            finishOperation({
               type: opType,
-              status: 'completed',
+              status: s.status === 'failed' ? 'failed' : 'completed',
               totalModels: s.total,
               completedModels: s.completed,
               currentModel: '',
               startedAt: s.startedAt,
             })
-            if (pollRef.current) clearInterval(pollRef.current)
-            pollRef.current = null
-            loadModels()
-            setTimeout(() => setActiveOperation(null), 2000)
           }
         } catch {
+          // The status region announces the failure; no error banner, so it is not announced twice.
           if (pollRef.current) clearInterval(pollRef.current)
           pollRef.current = null
+          finishOperation({
+            type: opType,
+            status: 'failed',
+            totalModels: lastTotal,
+            completedModels: lastCompleted,
+            currentModel: '',
+            startedAt,
+          })
         }
       }, 1500)
     },
-    [loadModels]
+    [loadModels, finishOperation]
   )
 
   // Clean up polling on unmount
@@ -349,8 +365,9 @@ export function ModelsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div role="status" className="flex items-center justify-center h-64">
         <Loader2 className="w-6 h-6 text-indigo-600 dark:text-indigo-400 animate-spin" strokeWidth={2} />
+        <span className="sr-only">Loading</span>
       </div>
     )
   }
@@ -398,7 +415,7 @@ export function ModelsPage() {
 
       {/* Error banner */}
       {error && (
-        <div className="mx-5 mt-5 lg:mx-6 lg:mt-6 rounded-xl border border-red-200 bg-red-50/60 dark:border-red-500/20 dark:bg-red-950/30 px-4 py-3">
+        <div role="alert" className="mx-5 mt-5 lg:mx-6 lg:mt-6 rounded-xl border border-red-200 bg-red-50/60 dark:border-red-500/20 dark:bg-red-950/30 px-4 py-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-red-700 dark:text-red-400 shrink-0" strokeWidth={1.75} />
             <p className="text-sm text-red-700 dark:text-red-300">{error}</p>

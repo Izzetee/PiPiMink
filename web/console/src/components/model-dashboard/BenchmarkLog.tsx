@@ -23,6 +23,7 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
     return (
       <button
         data-inverse
+        data-bottom-bar
         onClick={() => setMinimized(false)}
         className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 dark:bg-slate-950/90 text-slate-300 text-xs font-mono shadow-lg backdrop-blur-sm border border-slate-700/50 hover:bg-slate-800/90 dark:hover:bg-slate-900/90 transition-colors"
       >
@@ -34,7 +35,7 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
   }
 
   return (
-    <div data-inverse className="fixed bottom-4 right-4 z-50 w-80 rounded-lg shadow-xl border border-slate-700/50 overflow-hidden backdrop-blur-sm">
+    <div data-inverse data-bottom-bar="tall" className="fixed bottom-4 right-4 z-50 w-80 rounded-lg shadow-xl border border-slate-700/50 overflow-hidden backdrop-blur-sm">
       {/* Title bar */}
       <div className="flex items-center justify-between px-3 py-1.5 bg-slate-800/95 dark:bg-slate-900/95 border-b border-slate-700/50">
         <div className="flex items-center gap-2">

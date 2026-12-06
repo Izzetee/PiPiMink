@@ -209,11 +209,12 @@ export function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div role="status" className="flex items-center justify-center h-64">
         <Loader2
           className="w-6 h-6 text-indigo-600 dark:text-indigo-400 animate-spin"
           strokeWidth={2}
         />
+        <span className="sr-only">Loading</span>
       </div>
     )
   }
@@ -264,7 +265,7 @@ export function SettingsPage() {
 
       {/* Error banner */}
       {error && (
-        <div className="mx-5 mt-5 lg:mx-6 lg:mt-6 rounded-xl border border-red-200 bg-red-50/60 dark:border-red-500/20 dark:bg-red-950/30 px-4 py-3">
+        <div role="alert" className="mx-5 mt-5 lg:mx-6 lg:mt-6 rounded-xl border border-red-200 bg-red-50/60 dark:border-red-500/20 dark:bg-red-950/30 px-4 py-3">
           <div className="flex items-center gap-2">
             <AlertCircle
               className="w-4 h-4 text-red-700 dark:text-red-400 shrink-0"

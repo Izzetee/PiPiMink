@@ -31,8 +31,9 @@ function AppLayout() {
 
   if (isLoading || setupLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
+      <div role="status" className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
         <Loader2 className="w-8 h-8 text-indigo-600 dark:text-indigo-400 animate-spin" />
+        <span className="sr-only">Loading</span>
       </div>
     )
   }

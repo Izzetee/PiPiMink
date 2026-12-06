@@ -6,7 +6,7 @@ import type {
   BenchmarkCategory,
 } from '@/types/model-dashboard'
 import { StatCards } from './StatCards'
-import { OperationProgress } from './OperationProgress'
+import { OperationProgress, operationLabel } from './OperationProgress'
 import { BenchmarkPills } from './BenchmarkPills'
 import { ModelDetailPanel } from './ModelDetailPanel'
 import { FloatingActionBar } from './FloatingActionBar'
@@ -214,6 +214,14 @@ export function ModelDashboard({
 
   return (
     <div className="p-5 lg:p-6 space-y-5">
+      {/* Stays mounted so a screen reader announces start, end and failure; the progress numbers are not read out. */}
+      <p role="status" className="sr-only">
+        {activeOperation &&
+          (activeOperation.status === 'running'
+            ? operationLabel(activeOperation)
+            : `${operationLabel(activeOperation)} ${activeOperation.status === 'failed' ? 'failed' : 'finished'}`)}
+      </p>
+
       {activeOperation && activeOperation.status === 'running' && (
         <OperationProgress operation={activeOperation} />
       )}

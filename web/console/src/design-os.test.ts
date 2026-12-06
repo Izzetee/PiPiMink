@@ -701,4 +701,24 @@ describe('Design OS app.css rules', () => {
     has(`::placeholder { color: var(${step(colors.roles.light.placeholder as string)});`)
     has(`@variant dark { ::placeholder { color: var(${step(colors.roles.dark.placeholder as string)}); } }`)
   })
+
+  it('stops transitions and animations with reduced motion, spinners excepted', () => {
+    hasRe(/@media \(prefers-reduced-motion: reduce\) \{ \*:not\(\.animate-spin\), ::before, ::after \{[^}]*animation-duration: 0\.01ms !important;[^}]*animation-iteration-count: 1 !important;[^}]*transition-duration: 0\.01ms !important;/)
+  })
+
+  it('reserves space and scroll padding for the fixed bottom bars', () => {
+    const rem = (selector: string) => {
+      const block = flat.match(new RegExp(`${selector.replace(/[[\]().]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? ''
+      return ['padding-bottom', 'scroll-padding-bottom'].map((p) => Number(block.match(new RegExp(`${p}: ([\\d.]+)rem`))?.[1] ?? 0))
+    }
+    expect(rem('main:has([data-bottom-bar])').every((n) => n >= 7), 'main:has([data-bottom-bar]) needs 7rem').toBe(true)
+    expect(rem('main:has([data-bottom-bar="tall"])').every((n) => n >= 17), 'main:has([data-bottom-bar="tall"]) needs 17rem').toBe(true)
+  })
+
+  it('marks the three bottom bars with data-bottom-bar', () => {
+    const problems = ['components/settings/SaveBar.tsx', 'components/model-dashboard/FloatingActionBar.tsx', 'components/model-dashboard/BenchmarkLog.tsx']
+      .filter((f) => !/\bdata-bottom-bar\b/.test(read(resolve(__dirname, f))))
+    expect(problems.map((f) => `${f}: no data-bottom-bar`)).toEqual([])
+    expect(read(resolve(__dirname, 'components/model-dashboard/BenchmarkLog.tsx'))).toContain('data-bottom-bar="tall"')
+  })
 })

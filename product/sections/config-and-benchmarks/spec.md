@@ -58,4 +58,4 @@ Console types: `web/console/src/types/config-and-benchmarks.ts`. Client: `web/co
 The tabs are plain buttons (no tablist roles). Form controls carry visible labels; the strictness control and the
 thumbs icons convey meaning with text next to them. Cards expand with a chevron button. The task enable toggle is a named switch (`role="switch"`, `aria-checked`,
 label "Enable {task name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The task form and run dialog
-are full-screen overlays without a promised focus trap. Current facts, not a promise.
+are full-screen overlays without a promised focus trap. The error banner is an alert and the loading spinner a status message with text. Current facts, not a promise.

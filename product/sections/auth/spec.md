@@ -54,4 +54,4 @@ Console types: `web/console/src/types/auth.ts`. Client: `web/console/src/api/aut
 Tabs are plain buttons without tab roles. The auto-provision toggle is a named switch (`role="switch"`,
 `aria-checked`, named by its field label). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. Destructive actions use a dedicated modal with a required reason. Role and
 status are shown by a word as well as by colour. Table headers are `th` cells; the search fields have placeholders but
-no visible labels. Errors that are only logged to the console are not announced. Current facts, not a promise.
+no visible labels. The Users page loading spinner is a status message with text. Errors that are only logged to the console are not announced. Current facts, not a promise.

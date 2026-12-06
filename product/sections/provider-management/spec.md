@@ -60,4 +60,4 @@ The add and edit modal and the confirm dialog are full-screen overlays; the code
 handling that this file can promise. Form fields have visible labels; the icon buttons (edit, duplicate,
 delete) rely on icons and `title` text. The enable toggles (provider, model configurations, modal, each model config)
 are named switches (`role="switch"`, `aria-checked`; names "Enable provider", "Model Configurations", "Enabled" and
-"Enable {config name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. Test results use colour and an icon plus text. Current facts, not a promise.
+"Enable {config name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The error banner is an alert and the loading spinner a status message with text. Test results use colour and an icon plus text. Current facts, not a promise.

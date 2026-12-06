@@ -71,3 +71,25 @@
 @utility animate-fade-in {
   animation: fade-in 150ms ease-out;
 }
+
+/* Fixed bottom bars (data-bottom-bar) must not hide the focused control (WCAG 2.4.11): the content area reserves space
+   for them and scrolls a focused control clear of them. The later "tall" rule wins for the open benchmark log. */
+main:has([data-bottom-bar]) {
+  padding-bottom: 7rem;
+  scroll-padding-bottom: 7rem;
+}
+main:has([data-bottom-bar="tall"]) {
+  padding-bottom: 17rem;
+  scroll-padding-bottom: 17rem;
+}
+
+/* Reduced motion: no transitions or fade-in; spinners keep turning to show ongoing work. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

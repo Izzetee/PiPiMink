@@ -16,7 +16,7 @@ export function FloatingActionBar({
   if (selectedCount === 0) return null
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 animate-fade-in">
+    <div data-bottom-bar className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 animate-fade-in">
       <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm shadow-lg dark:border-slate-600 dark:bg-slate-800/95">
         <span className="text-sm font-medium text-slate-700 dark:text-slate-300 mr-1">
           <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 text-xs font-semibold tabular-nums mr-1.5">

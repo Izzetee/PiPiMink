@@ -51,4 +51,4 @@ other users only their own), but non-admins cannot reach them today.
 
 Charts are drawn with styled elements and carry their values as visible text next to them; success and error are shown
 by an icon and a word as well as by colour; model colours are not the only identifier because names are printed. The
-range presets and tabs are plain buttons without tab roles. Detail rows expand in place. Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. Current facts, not a promise.
+range presets and tabs are plain buttons without tab roles. Detail rows expand in place. Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The error message is an alert and the "Loading analytics..." line a status message. Current facts, not a promise.
