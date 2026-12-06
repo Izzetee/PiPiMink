@@ -75,7 +75,16 @@ he designs. The steps below are the owner's; the commands are never run by an ag
    permission persists for the Penpot origin; reset it in the browser's site settings if wanted.
 5. Keep the tab active and the plugin open. No other browser window is open and you do not browse: only the Penpot tab,
    in this Chromium. Quit every other browser (Safari, Firefox, any without Local Network Access).
-6. Stop the server immediately after the session. It runs only during a design session.
+6. Stop the server as soon as the `ux-designer` run ends, before any review starts; the next run starts again at step 1.
+
+### Library assets
+
+A `ux-designer` run may create and maintain Penpot library colours, typographies and components only when the
+orchestrator's prompt carries a `library:` line from an approved OpenSpec change; it marks them with the change's slug
+(shared plugin data `pipimink`/`created-by`). Each run logs asset counts and a fingerprint of all other assets and of the
+shapes of `main` and `library`, and `design-iteration` stops on a mismatch; the designer computes these lines itself, so
+they catch slips, not intent. The named version before each run and your look before `design: approved` are the main
+control.
 
 ### Accepted risk on 4401 and 4402
 
@@ -85,7 +94,7 @@ A caller of 4401, while the plugin is connected or posing as it on 4402, could w
 Local Network Access covers browser requests to loopback from Chromium 142; its coverage of WebSocket connections (4402)
 is unverified (chromestatus lists it for 147).
 Local processes outside the browser are not covered by it: only the rule that no agent but `ux-designer` contacts
-`localhost:4400-4402`, and the server running only during a design session, limit them. The owner accepts this risk
+`localhost:4400-4402`, and the server running only during a `ux-designer` run, limit them. The owner accepts this risk
 for this repository by merging the change that adds this section (a guardrail change, owner merge only).
 
 ### Version pin
