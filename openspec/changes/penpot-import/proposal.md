@@ -14,19 +14,22 @@ a Penpot library that mirrors the Design OS tokens and the current console scree
   Penpot colour per colour role and theme and per status colour of `product/design-system/colors.json` (64 today), one
   typography per type step and weight of `typography.json` plus one mono typography per step (40 today), a fixed list
   of 35 components (buttons, inputs, switch, badges, cards, navigation items, alerts, sidebar and mobile header, with
-  focus, hover, error and disabled variants where the console has them) and the icon components they use. Names follow
-  the tokens (design D3).
+  focus, hover, error and disabled variants where the console has them) and one icon component per `lucide-react` icon
+  the console imports (80 today). Names follow the tokens (design D3).
 - **Console screens** (frames on `wip/penpot-import`, moved to `main` by the owner after his approval): the shell on
   desktop (sidebar) and mobile (open drawer) in light and dark, the main screen of each of the seven sections in the
-  light theme and the model dashboard in the dark theme, all from library instances (design D6).
+  light theme and the model dashboard in the dark theme, all from library instances (design D6). Five designer runs
+  (tokens, components, shell, sections, final check), each reviewed before the next (design D8).
 - **Design OS stays the source of the tokens**: a new `product/design-system/penpot.md` states the naming rule, the
-  component list, how values are derived and a read-only drift count that compares the Penpot library with
-  `colors.json` and `typography.json` (names, values, counts only). Every later `design-iteration` can re-run it.
+  component list, the icon rule, how values are derived and the read-only drift and unlinked counts that compare the
+  Penpot library with `colors.json` and `typography.json` (count lines only, no code). Every later
+  `design-iteration` can re-run them.
 - **Roadmap**: row 11 of `openspec/project.md` is renamed from `penpot-enable` to `penpot-import`; the known gap in
   `product/product-roadmap.md` names this change.
-- **Prerequisite (decision Q1)**: the current `.pi/agents/ux-designer.md` forbids changing library assets. The
-  recommended path is a separate small guardrail change, merged by the owner, that lets `ux-designer` create library
-  assets for an approved change (create-only, asset counts logged). Step 1 of this change waits for it.
+- **Prerequisite**: the current `.pi/agents/ux-designer.md` forbids changing library assets. The separate guardrail
+  change `penpot-library-rule` (owner merge) lets `ux-designer` create library assets when the orchestrator's prompt
+  grants them, change or delete only assets marked with the change's slug, and checks a fingerprint of everything
+  else after every run. This change waits for its merge.
 
 ## Capabilities
 
@@ -49,8 +52,8 @@ None.
 - Console code and tests, `web/console`: none. Go code: none.
 - Database schema: none. HTTP API (Swagger in `docs/`): none. Environment variable names: none. `providers.json`
   fields: none. Docker image: none.
-- Guardrail paths: none in this change. With Q1 = A, the prerequisite change edits `.pi/agents/ux-designer.md` (owner
-  merge, its own PR).
+- Guardrail paths: none in this change. The prerequisite `penpot-library-rule` edits `.pi/agents/ux-designer.md`,
+  `.pi/skills/design-iteration/SKILL.md` and `docs/agents.md` (owner merge, its own PR).
 - `CHANGELOG.md`: no entry (nothing changes for operators).
 
 ## Out of scope
@@ -62,4 +65,4 @@ None.
 - A script or CI job that contacts Penpot (only `ux-designer` reaches the Penpot MCP server).
 - Self-hosted fonts, `ui-a11y-sections` gaps (the frames show the console as it is; a design must not copy the known
   gaps as intended behaviour, `product/shell/spec.md`).
-- The guardrail edit of `.pi/agents/ux-designer.md` itself (prerequisite change, Q1).
+- The guardrail edits themselves (`penpot-library-rule`).

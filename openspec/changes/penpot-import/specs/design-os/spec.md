@@ -12,17 +12,18 @@ and `dark`. The read-only drift count described in `product/design-system/penpot
 #### Scenario: Current tokens
 
 - **WHEN** `ux-designer` runs the read-only drift count against the current `colors.json`
-- **THEN** it reports `colors expected=64 missing=0 extra=0 value=0`
+- **THEN** it reports `drift: colors expected=64 present=64 missing=0 extra=0 value=0`
 
 #### Scenario: Role missing in Penpot
 
 - **WHEN** `colors.json` gains a role that the Penpot library lacks
-- **THEN** the drift count reports `missing=1` and names the colour, for example `light/newRole`
+- **THEN** the drift count reports `missing=1` for colours and `handoff.md` names the colour under `## Count names`,
+  for example `light/newRole`
 
 #### Scenario: Value changed in Penpot only
 
 - **WHEN** a library colour's value differs from its token by more than one step per 8-bit channel or in opacity
-- **THEN** the drift count reports `value=1` and names the colour
+- **THEN** the drift count reports `value=1` for colours and `handoff.md` names the colour under `## Count names`
 
 ### Requirement: Penpot typographies mirror the type scale
 
@@ -33,39 +34,58 @@ token's family, size, weight and line height, and no other typography in the gro
 #### Scenario: Current type scale
 
 - **WHEN** `ux-designer` runs the read-only drift count against the current `typography.json`
-- **THEN** it reports `typographies expected=40 missing=0 extra=0 value=0`
+- **THEN** it reports `drift: typographies expected=40 present=40 missing=0 extra=0 value=0`
 
 #### Scenario: Font changed in Penpot only
 
 - **WHEN** a library typography uses a family other than the token's (`Inter` or `JetBrains Mono`)
-- **THEN** the drift count reports `value=1` and names the typography
+- **THEN** the drift count reports `value=1` for typographies and `handoff.md` names the typography under
+  `## Count names`
 
 ### Requirement: Library components use only library assets
 
-The library SHALL hold every component of the list in `product/design-system/penpot.md`, and every fill, stroke and
-text of those components SHALL refer to a library colour or typography. Focus variants SHALL draw a solid 2 px outline
-in the `focusRing` colour, as the console does.
+The library SHALL hold every component of the list in `product/design-system/penpot.md` and one `Icon/<Name>`
+component per `lucide-react` icon that the console imports outside tests, and every fill, stroke and text of those
+components SHALL refer to a library colour or typography. Focus variants SHALL draw a solid 2 px outline in the
+`focusRing` colour, as the console does.
 
 #### Scenario: Component list complete
 
 - **WHEN** the drift count runs against the component list of `penpot.md`
-- **THEN** it reports `components expected=35 missing=0 extra=0`
+- **THEN** it reports `drift: components expected=35 present=35 missing=0 extra=0`
+
+#### Scenario: Icons complete
+
+- **WHEN** the icon command of `penpot.md` prints `<i>` and the drift count runs
+- **THEN** it reports `drift: icons expected=<i> present=<i> missing=0 extra=0`
 
 #### Scenario: No unlinked styles
 
 - **WHEN** the unlinked count runs on the library boards
-- **THEN** it reports `unlinked fills=0 strokes=0 texts=0`
+- **THEN** it reports `unlinked: scope=library fills=0 strokes=0 texts=0`
 
 ### Requirement: Console frames from the library
 
-The design page SHALL hold frames of the shell (desktop sidebar and open mobile drawer, light and dark), of the main
-screen of each of the seven sections in the light theme and of the model dashboard in the dark theme, built from
-library component instances, colours and typographies only, showing the console's current labels and order.
+The design page SHALL hold exactly the twelve frames of the shell (desktop sidebar and open mobile drawer, light and
+dark), of the main screen of each of the seven sections in the light theme and of the model dashboard in the dark
+theme, each name once, built from library component instances, colours and typographies only, each containing the
+component instances the change's design requires for it, and showing the console's current labels and order.
 
 #### Scenario: Frame set
 
-- **WHEN** the drift count lists the frames of the page `wip/penpot-import` (before the owner moves them)
-- **THEN** it reports `frames=12` (boards named `shell/…` or `screen/…`) and `unlinked fills=0 strokes=0 texts=0`
+- **WHEN** the count lines run on the page `wip/penpot-import` (before the owner moves the frames)
+- **THEN** they report `frames: expected=12 present=12 missing=0 extra=0 duplicate=0`, `reuse: expected=32 missing=0`
+  and `unlinked: scope=frames fills=0 strokes=0 texts=0`
+
+#### Scenario: Duplicate frame name
+
+- **WHEN** two boards on the page are named `screen/models/light`
+- **THEN** the frame line reports `duplicate=1` and the run's checks fail
+
+#### Scenario: Shell drawn without its component
+
+- **WHEN** a section frame shows a sidebar drawn from plain shapes instead of an instance of `Shell/Sidebar-Collapsed`
+- **THEN** the reuse line reports `missing=1` and `handoff.md` names the frame and the component under `## Count names`
 
 #### Scenario: Contrast of the frames
 
@@ -76,10 +96,11 @@ library component instances, colours and typographies only, showing the console'
 ### Requirement: Design OS is the source of the tokens
 
 A colour or type token SHALL change in `product/design-system/` first, through an OpenSpec change; the Penpot library
-follows it in a later design session. A change made in Penpot alone SHALL count as drift.
+follows it in a later design session that names the affected colours or typographies for maintenance. A change made in
+Penpot alone SHALL count as drift.
 
 #### Scenario: Token changed in Design OS
 
 - **WHEN** a merged change alters a role in `colors.json` and the library is not updated yet
-- **THEN** the next drift count reports `value=1` for that colour, and the design session updates the Penpot colour,
-  never the token
+- **THEN** the next drift count reports `value=1` for colours, and the design session updates the Penpot colour, never
+  the token
