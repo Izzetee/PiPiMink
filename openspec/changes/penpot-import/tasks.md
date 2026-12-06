@@ -52,7 +52,7 @@ then `arbiter`.
   `reuse: expected=10 missing=0` and `8` new PNGs, both verdicts `OK` or `OK with notes`, every `pairs:` entry is a
   `contrast.md` row that meets its minimum
 - [ ] 3.4 Run 4 sections (P4); check: checks 1-5 pass with `frames: expected=12 present=12 missing=0 extra=0
-  duplicate=0`, `reuse: expected=32 missing=0` and `16` new PNGs, both verdicts `OK` or `OK with notes`, every
+  duplicate=0`, `reuse: expected=31 missing=0` and `16` new PNGs, both verdicts `OK` or `OK with notes`, every
   `pairs:` entry is a `contrast.md` row that meets its minimum
 - [ ] 3.5 Run 5 final (P6), right before the owner's approval; check: checks 1-5 pass with the counts of run 4, both
   `unlinked` scopes `0` and `16` new PNGs

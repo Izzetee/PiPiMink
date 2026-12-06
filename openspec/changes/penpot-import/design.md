@@ -84,12 +84,12 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   | `screen/models/light`, `screen/models/dark` | stat cards, filters, search, model table | `Shell/Sidebar-Collapsed`, `Card/Stat`, `Input`, `Switch` |
   | `screen/providers/light` | provider list and the first provider's detail | `Shell/Sidebar-Collapsed`, `Card/Panel` |
   | `screen/config/light` | tab Benchmarks: task cards and score matrix | `Shell/Sidebar-Collapsed`, `Card/Panel`, `Switch` |
-  | `screen/settings/light` | tab Routing with fields and switches, no unsaved changes | `Shell/Sidebar-Collapsed`, `Input`, `Switch` |
+  | `screen/settings/light` | tab Routing with its select fields, no unsaved changes | `Shell/Sidebar-Collapsed`, `Input` |
   | `screen/analytics/light` | time range, KPI cards, usage charts, routing decision log | `Shell/Sidebar-Collapsed`, `Card/Stat` |
   | `screen/users/light` | tab Auth provider | `Shell/Sidebar-Collapsed`, `Input` |
   | `screen/setup/light` | setup wizard, step 1, without the shell | `Input`, `Button/Primary` |
 
-  The four shell frames hold 10 required pairs, all twelve 32. The dark Models frame is part of the contract (spec
+  The four shell frames hold 10 required pairs, all twelve 31. The dark Models frame is part of the contract (spec
   "Console frames from the library"); another section would need a plan revision (finding R4).
 - **D7 Count lines, read-only, counts only.** One read-only `execute_code` call returns these lines and nothing else:
 
@@ -128,7 +128,7 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   | 1 tokens | P1 | 64 colours, 40 typographies, boards `library/colors`, `library/typography` | `colors=64 typographies=40 components=0` | drift colors, typographies; unlinked library | `2` |
   | 2 components | P2 | `<i>` icon components, the 35 of D5, boards `library/icons`, `library/components` | `colors=64 typographies=40 components=<35+i>` | all drift lines; unlinked library | `4` |
   | 3 shell | P3 | the four `shell/…` frames | as run 2 | all drift lines; unlinked frames; `frames: expected=4`, `reuse: expected=10` | `8` |
-  | 4 sections | P4 | the eight `screen/…` frames | as run 2 | all drift lines; unlinked frames; `frames: expected=12`, `reuse: expected=32` | `16` |
+  | 4 sections | P4 | the eight `screen/…` frames | as run 2 | all drift lines; unlinked frames; `frames: expected=12`, `reuse: expected=31` | `16` |
   | 5 final | P6 | nothing (no Penpot write) | as run 2 | lines of run 4 plus unlinked library | `16` |
 
   `frames` lines must read `present=<expected> missing=0 extra=0 duplicate=0`, `reuse` lines `missing=0`. `<i>` is the

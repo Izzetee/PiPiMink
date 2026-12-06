@@ -77,7 +77,7 @@ component instances the change's design requires for it, and showing the console
 #### Scenario: Frame set
 
 - **WHEN** the count lines run on the page `wip/penpot-import` (before the owner moves the frames)
-- **THEN** they report `frames: expected=12 present=12 missing=0 extra=0 duplicate=0`, `reuse: expected=32 missing=0`
+- **THEN** they report `frames: expected=12 present=12 missing=0 extra=0 duplicate=0`, `reuse: expected=31 missing=0`
   and `unlinked: scope=frames fills=0 strokes=0 texts=0`, with `texts` counted as in the scenario "No unlinked styles"
 
 #### Scenario: Duplicate frame name
