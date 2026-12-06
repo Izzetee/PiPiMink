@@ -25,7 +25,7 @@ owner merged `penpot-library-rule` (G1). Prompts P1-P6, the run table D8 and che
   `grep -c 'TextRange' product/design-system/penpot.md` prints `1`,
   ``grep -cE '^```(js|javascript|ts)' product/design-system/penpot.md`` prints `0`, markdownlint passes, the staged
   secret grep of `AGENTS.md` prints `0`, the public text check prints `0`
-- [ ] 1.5 Add the 12 rows of D9 to `product/design-system/contrast.md` (9 at the end of the light table, 3 at the end
+- [x] 1.5 Add the 12 rows of D9 to `product/design-system/contrast.md` (9 at the end of the light table, 3 at the end
   of the dark table) and the method sentence of D9 (finding A23), before task 3.4 closes (its `pairs:` check reads
   this file); commit locally, explicit paths, `docs(design): contrast rows for Penpot frame pairs`; check:
   `cd web/console && npm ci && npx vitest run src/design-os.test.ts` passes, markdownlint passes,
