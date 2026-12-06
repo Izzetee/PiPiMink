@@ -62,7 +62,10 @@ components SHALL refer to a library colour or typography. Focus variants SHALL d
 #### Scenario: No unlinked styles
 
 - **WHEN** the unlinked count runs on the library boards
-- **THEN** it reports `unlinked: scope=library fills=0 strokes=0 texts=0`
+- **THEN** it reports `unlinked: scope=library fills=0 strokes=0 texts=0`, where `texts` counts the texts whose font
+  attributes (family, size, weight, line height, letter spacing), in any of their ranges, match no library typography:
+  a named substitute for the typography link, because the Penpot plugin API returns no typography reference on `Text`
+  or `TextRange`
 
 ### Requirement: Console frames from the library
 
@@ -75,7 +78,7 @@ component instances the change's design requires for it, and showing the console
 
 - **WHEN** the count lines run on the page `wip/penpot-import` (before the owner moves the frames)
 - **THEN** they report `frames: expected=12 present=12 missing=0 extra=0 duplicate=0`, `reuse: expected=32 missing=0`
-  and `unlinked: scope=frames fills=0 strokes=0 texts=0`
+  and `unlinked: scope=frames fills=0 strokes=0 texts=0`, with `texts` counted as in the scenario "No unlinked styles"
 
 #### Scenario: Duplicate frame name
 

@@ -17,10 +17,18 @@ owner merged `penpot-library-rule` (G1). Prompts P1-P6, the run table D8 and che
 - [x] 1.3 Commit locally, explicit paths, `docs(design): Penpot library naming rule and drift count`; check:
   `git config user.email | grep -c '@users\.noreply\.github\.com$'` prints `1`, the staged secret grep of `AGENTS.md`
   prints `0`, the public text check prints `0`
+- [ ] 1.4 Extend task 1.1 (D9): the `unlinked` meaning in `product/design-system/penpot.md` states the `texts`
+  substitute of D7 (font attributes family, size, weight, line height, letter spacing
+  matching no library typography; the plugin API returns no typography reference on `Text` or `TextRange`; expected
+  `0`; the owner spot-checks the real link in the Penpot UI before approval); commit locally, explicit paths,
+  `docs(design): penpot.md unlinked texts substitute`; check:
+  `grep -c 'TextRange' product/design-system/penpot.md` prints `1`,
+  ``grep -cE '^```(js|javascript|ts)' product/design-system/penpot.md`` prints `0`, markdownlint passes, the staged
+  secret grep of `AGENTS.md` prints `0`, the public text check prints `0`
 
 ## 2. Design session preparation (orchestrator)
 
-- [ ] 2.1 Designer worktree: a checkout of `docs/penpot-import` at task 1.3 that contains the merge of
+- [ ] 2.1 Designer worktree: a checkout of `docs/penpot-import` at task 1.4 that contains the merge of
   `penpot-library-rule`; write `.plans/penpot-import/design/brief.md` and `plan.md`, both pointing to this change
   (D8); check: `git merge-base --is-ancestor <merge commit> HEAD && echo ok` prints `ok`,
   `git check-ignore -q .plans/penpot-import/design/brief.md && echo ok` prints `ok`
@@ -73,6 +81,9 @@ then `arbiter`.
   the plugin as `## Penpot` of `docs/agents.md` describes (one Penpot tab only); stop the server as soon as the run
   reports, before the reviews.
 - Say "library OK" after the review of run 2 (G3) and `design: approved` after run 5 (G4), each in the current session.
+- Before `design: approved` (G4), spot-check the typography link of a sample of texts in the frames and the library
+  components in the Penpot UI: the design panel shows a library typography name, not detached font values. The count
+  `texts=0` only proves matching font attributes, because the plugin API returns no typography reference.
 - Move the four `library/…` boards to the page `library` and the twelve frames to `main`, save a named version; delete
   the page `wip/penpot-import` yourself if you want (agents never do).
 - Merge the PR or give the GO line `<UTC> #<n> @ <head>`. No release needed: nothing changes for operators.

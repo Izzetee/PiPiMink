@@ -107,9 +107,13 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   names; icons `Icon/…`), `missing` expected names absent, `extra` names in the group that are not expected (for
   components: any component outside D5 and `Icon/…`), `value` colours or typographies whose value differs from the token
   (D4 tolerance); components and icons have no value field. `unlinked` counts fills and strokes without a library colour
-  and texts without a library typography in the scope (`library`: the four `library/…` boards; `frames`: the `shell/…`
-  and `screen/…` boards). `frames` looks at the top-level boards of `wip/penpot-import` named `shell/…` or `screen/…`
-  against the run's D6 names: `missing` names absent, `extra` such boards outside the set, `duplicate` names that occur
+  in the scope (`library`: the four `library/…` boards; `frames`: the `shell/…` and `screen/…` boards); its `texts`
+  counts the texts in the scope whose font attributes (family, size, weight, line height, letter spacing), in any of
+  their ranges, match no library typography. This is a named substitute for the typography link: the Penpot plugin API
+  returns no typography reference on `Text` or `TextRange`, so the link cannot be read back. The expected value stays
+  `0`; the owner spot-checks the real link in the Penpot UI before G4. `frames` looks at the top-level boards of
+  `wip/penpot-import` named `shell/…` or `screen/…` against the run's D6 names: `missing` names absent, `extra` such
+  boards outside the set, `duplicate` names that occur
   more than once. `reuse` counts the run's (frame, required instance) pairs of D6 and those without a match. When a
   count other than `expected` or `present` is not `0`, `handoff.md` lists the names under `## Count names` (asset and
   frame names only); the checks read the count lines only (finding R7).
@@ -117,7 +121,7 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   (P5) repeat the numbers of their run. Every run returns all three sections and exports every board of
   `wip/penpot-import`, so PNGs accumulate and no run needs a mode outside the agent file (finding R1). The four drift
   lines hold `missing=0 extra=0` (and `value=0` where present) from the run that creates the group on; `unlinked` is
-  `0` for the run's scope.
+  `0` for the run's scope (`texts` as the D7 substitute).
 
   | Run | Prompt | Builds | `library:` counts | Count lines | New PNGs |
   | --- | --- | --- | --- | --- | --- |
@@ -132,9 +136,10 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   the prompts.
 - **D9 Repository diff.** `product/design-system/penpot.md` (sections: source rule; colour names and values with the
   `jq` count; typography names and values; the component table of D5; icons with the command of D3; the drift and
-  unlinked lines of D7 with their meaning and when to run them: at the end of every design session that touches the
-  library and after any token change). It describes output lines only and holds no code: the designer writes its own
-  read-only call (finding S6). Roadmap row 11 of `openspec/project.md` names `penpot-import` with the text "Penpot
+  unlinked lines of D7 with their meaning, including the `texts` substitute and the owner's spot check, and when to run
+  them: at the end of every design session that touches the library and after any token change). It describes output
+  lines only and holds no code: the designer writes its own read-only call (finding S6). Roadmap row 11 of
+  `openspec/project.md` names `penpot-import` with the text "Penpot
   library (colours, typographies, components) and the current console screens from the Design OS files, with a token
   drift count", size M, depends on 9, 10 and `penpot-library-rule`, merge "GO or owner". The known gap in
   `product/product-roadmap.md` says the library and frames live in the maintainer's Penpot file (`penpot-import`) and
@@ -198,8 +203,9 @@ Each counts only as an owner message in the current session; a ledger entry is a
   bind check, connects the plugin (`docs/agents.md`, `## Penpot`) and says it is ready; after the run's report he stops
   the server, before any review starts (finding S4).
 - **G3** (Q3) "library OK" after the review of run 2, before run 3.
-- **G4** `design: approved` for the four boards and twelve frames after run 5; the orchestrator records it in the
-  ledger between child runs.
+- **G4** `design: approved` for the four boards and twelve frames after run 5, given after the owner spot-checked the
+  typography link of a sample of texts in the frames and library components in the Penpot UI (D7 `texts` is a
+  substitute); the orchestrator records it in the ledger between child runs.
 - **G5** the owner moves the boards to `library` and the frames to `main` and saves a named version.
 - **G6** the PR merge: GO line or owner merge (no guardrail path in the diff).
 
@@ -234,7 +240,12 @@ Each counts only as an owner message in the current session; a ledger entry is a
 - [Five runs, each with owner start and stop] → small, separately reviewed batches; a run that needs more than three
   fix rounds goes to `arbiter`, then the owner, who may split the remaining runs into a follow-up change.
 - [Required instances cannot prove every visual element is an instance] → they prove the shell and key components are
-  reused; `unlinked` proves every fill, stroke and text uses the library; the reviewers see the rest.
+  reused; `unlinked` proves every fill and stroke uses the library and every text matches a library typography by its
+  font attributes (D7); the reviewers see the rest.
+- [The plugin API returns no typography reference on `Text` or `TextRange`, so `texts=0` proves matching font
+  attributes, not a link: a detached text with the same attributes passes and would miss a later typography change] →
+  P2-P4 ask for linked texts; the owner spot-checks the link in the Penpot UI before G4 (Handoff); after a typography
+  change the drift count flags such a text unless its old attributes still match another typography.
 
 ## Migration Plan
 
@@ -292,7 +303,8 @@ the owner; they are not part of this repository. No console, Go or test change.
 - `npx markdownlint-cli2 "**/*.md" "#node_modules"`
 - `openspec validate --all --strict`
 - Count lines of the final design run: colours, typographies, components and icons `missing=0 extra=0` (`value=0`
-  for colours and typographies), unlinked styles `0`, twelve frames without duplicates, required instances complete.
+  for colours and typographies), unlinked fills, strokes and texts `0` (texts: font attributes that match no library
+  typography), twelve frames without duplicates, required instances complete.
 
 ## Checklist
 
