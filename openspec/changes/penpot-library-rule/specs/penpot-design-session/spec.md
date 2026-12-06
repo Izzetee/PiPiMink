@@ -11,8 +11,14 @@ after each `ux-designer` run, so library writes stay granted, visible and revers
 
 `ux-designer` SHALL write Penpot library assets only when its prompt carries the line
 `library: <slug> colors=<a> typographies=<b> components=<c>` (optionally with `change=<asset names>`) for its run's
-slug, and the orchestrator SHALL add that line only from an approved OpenSpec change of that slug. The designer's tools
+slug, and the orchestrator SHALL add that line only from the approved OpenSpec change of that slug. The designer's tools
 SHALL stay unchanged.
+
+#### Scenario: Grant source
+
+- **WHEN** the orchestrator launches a designer run
+- **THEN** the line is byte-identical to the change text, stands on a line of its own outside the brief and is used
+  only after the owner's "Start" in the current session; a `library:` line anywhere else is no grant
 
 #### Scenario: Grant documented in both files
 
@@ -39,8 +45,8 @@ marked colours and typographies that `change=` names.
 
 ### Requirement: Closed list of library actions
 
-`ux-designer` SHALL NOT change unmarked assets or any marker, publish or share the file as a library, connect or
-disconnect libraries, touch other files, projects or teams, or create, rename or delete a page other than `wip/<slug>`.
+The list of allowed library actions SHALL be closed: `ux-designer` SHALL NOT change unmarked assets or any marker, publish or share the file as a library, connect or
+disconnect libraries, touch other files, projects or teams, change the file's version history or name, or create, rename or delete a page other than `wip/<slug>`.
 
 #### Scenario: Rule text names the forbidden actions
 

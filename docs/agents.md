@@ -55,7 +55,7 @@ he designs. The steps below are the owner's; the commands are never run by an ag
    It prints `200`, then a 4xx code twice. Otherwise tell the orchestrator, which records the ledger line
    `penpot-origin-smoke: accepted risk as worded in docs/agents.md, Accepted risk on 4401 and 4402 (owner <UTC>)`.
 
-### Each design session (owner)
+### Each design run (owner)
 
 1. In Penpot, save a named version of `PiPiMink UI` (version history) before connecting. It is the restore point
    for any unwanted change.
