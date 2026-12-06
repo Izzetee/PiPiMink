@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.7.0] — Hardening, Container Platform Readiness & Accessibility
+
 ### Changed
 
 - Console accessibility (sections): a signed-in OAuth user without the admin role and without an admin API key now sees "Admin access required" (with a field for the admin API key when the instance has one) instead of pages that failed and bounced to the sign-in page; an admin API key that the server rejects is removed from the browser instead of redirecting, and the console asks for the signed-in user without it; the Users page shows its errors as alerts; the eight section dialogs are named modal dialogs (focus moves in and stays inside, Escape cancels, focus returns); inline confirmations, the benchmark task form and the user row actions keep keyboard focus; every icon-only button has a name and is at least 24 by 24 px, kept so by a test.
