@@ -25,6 +25,13 @@ owner merged `penpot-library-rule` (G1). Prompts P1-P6, the run table D8 and che
   `grep -c 'TextRange' product/design-system/penpot.md` prints `1`,
   ``grep -cE '^```(js|javascript|ts)' product/design-system/penpot.md`` prints `0`, markdownlint passes, the staged
   secret grep of `AGENTS.md` prints `0`, the public text check prints `0`
+- [ ] 1.5 Add the 12 rows of D9 to `product/design-system/contrast.md` (9 at the end of the light table, 3 at the end
+  of the dark table) and the method sentence of D9 (finding A23), before task 3.4 closes (its `pairs:` check reads
+  this file); commit locally, explicit paths, `docs(design): contrast rows for Penpot frame pairs`; check:
+  `cd web/console && npm ci && npx vitest run src/design-os.test.ts` passes, markdownlint passes,
+  `awk '/^## Light theme$/{f=1;next} /^## /{f=0} f&&/[0-9] \|$/{n++} END{print n+0}' product/design-system/contrast.md`
+  prints `79` (70 + 9) and the same command with `Dark theme` prints `71` (68 + 3), the staged secret grep of
+  `AGENTS.md` prints `0`, the public text check prints `0`
 
 ## 2. Design session preparation (orchestrator)
 
@@ -68,7 +75,7 @@ then `arbiter`.
 - [ ] 4.2 Final checks on the branch; check: `cd web/console && npm ci && npx vitest run src/design-os.test.ts`
   passes, `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes, `openspec validate --all --strict` passes, the
   secret grep and the public text check print `0`, the guardrail path count of `AGENTS.md` (workflow step 7) prints
-  `0`, `git diff --name-only origin/main...HEAD | grep -cvE '^(product/design-system/penpot\.md|product/product-roadmap\.md|openspec/project\.md|openspec/changes/penpot-import/)'`
+  `0`, `git diff --name-only origin/main...HEAD | grep -cvE '^(product/design-system/penpot\.md|product/design-system/contrast\.md|product/product-roadmap\.md|openspec/project\.md|openspec/changes/penpot-import/)'`
   prints `0`
 - [ ] 4.3 Push `docs/penpot-import` and open the PR with the PR text of `design.md` (orchestrator); check: `ci-ok` is
   green on the reviewed head

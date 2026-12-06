@@ -143,8 +143,22 @@ automation that contacts Penpot outside `ux-designer`, new designer modes.
   library (colours, typographies, components) and the current console screens from the Design OS files, with a token
   drift count", size M, depends on 9, 10 and `penpot-library-rule`, merge "GO or owner". The known gap in
   `product/product-roadmap.md` says the library and frames live in the maintainer's Penpot file (`penpot-import`) and
-  that section mobile frames and states are not drawn. No `CHANGELOG.md` line (nothing changes for operators), no test
-  change (`design-os.test.ts` keeps passing).
+  that section mobile frames and states are not drawn. `product/design-system/contrast.md` gets the 12 text and
+  background pairs the frames use that meet their minimum but have no row (owner decision A15, a11y review of run 4),
+  appended to the end of each table, minimum `4.5`, Colours and Ratio as `design-os.test.ts` computes them. Light (9):
+  `activeText` on `page` (indigo-700 on slate-50, 7.71); `activeText` on `surface` (indigo-700 on white, 8.07);
+  `activeText` on `indigo-50/80 on page` (indigo-700 on indigo-50/80 on slate-50, 7.31); `link` on
+  `indigo-50/80 on page` (indigo-600 on indigo-50/80 on slate-50, 5.84); `activeText` on `indigo-50/40 on surface`
+  (indigo-700 on indigo-50/40 on white, 7.72); `success.text` on `indigo-50/40 on surface` (emerald-700 on
+  indigo-50/40 on white, 5.14); `textMuted` on `indigo-50/40 on surface` (slate-500 on indigo-50/40 on white, 4.56);
+  `textMuted` on `slate-50/50 on page` (slate-500 on slate-50/50 on slate-50, 4.55); `slate-800/75` on
+  `white/75 on page` (slate-800/75 on white/75 on slate-50, 6.47). Dark (3): `activeText` on `activeSurface on page`
+  (indigo-300 on indigo-950/50 on slate-900, 8.46); `activeText` on `indigo-950/40 on page` (indigo-300 on
+  indigo-950/40 on slate-900, 8.55); `link` on `indigo-950/40 on page` (indigo-400 on indigo-950/40 on slate-900,
+  5.51). Its method paragraph gets one sentence after the compositing rule (finding A23): "A background written
+  `<fill> on <base>` (a translucent step or role on a named base, such as `indigo-50/80 on page`) is composited over
+  that base." The test recomputes every row; with these rows it passes (checked while planning). No `CHANGELOG.md`
+  line (nothing changes for operators), no test change (`design-os.test.ts` keeps passing).
 - **D10 Sample data.** Provider names from `providers.example.json` (`openai`, `anthropic`, `local`), public model
   names, users `Ada Example` (`ada@example.com`), base URLs `https://api.openai.com` and `http://localhost:11434`. No
   real instance data, host, person or employer.
@@ -279,8 +293,9 @@ Body:
 OpenSpec change `penpot-import`. Adds `product/design-system/penpot.md`: how the console's Penpot library mirrors the
 Design OS tokens (colour and typography names derived from `colors.json` and `typography.json`, the list of 35
 components, the console's icons, how values are derived) and the read-only drift count that a design session runs to
-compare the library with the tokens. Design OS stays the source of the tokens. Renames roadmap row 11 to
-`penpot-import` and updates the known gap in `product/product-roadmap.md`.
+compare the library with the tokens. Design OS stays the source of the tokens. Adds rows to
+`product/design-system/contrast.md` for the text and background pairs the frames use (all meet their minimum). Renames
+roadmap row 11 to `penpot-import` and updates the known gap in `product/product-roadmap.md`.
 
 The library and the frames of the current console screens were built in the maintainer's Penpot file and approved by
 the owner; they are not part of this repository. No console, Go or test change.
