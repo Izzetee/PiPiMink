@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { MainNav, type NavItem } from './MainNav'
 import { UserMenu } from './UserMenu'
@@ -31,6 +31,67 @@ export function AppShell({
 }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [sidebarHovered, setSidebarHovered] = useState(false)
+  const [sidebarFocused, setSidebarFocused] = useState(false)
+  const sidebarExpanded = sidebarHovered || sidebarFocused
+  const drawerId = useId()
+  const drawerRef = useRef<HTMLElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  const returnFocusTo = useRef<'menu' | 'main' | null>(null)
+
+  const closeDrawer = useCallback((focusTo: 'menu' | 'main') => {
+    returnFocusTo.current = focusTo
+    setMobileOpen(false)
+  }, [])
+
+  // Focus moves after the commit: the content column is inert until then, and the drawer is inert once closed.
+  useEffect(() => {
+    if (mobileOpen) {
+      drawerRef.current?.querySelector<HTMLElement>('nav button')?.focus()
+      return
+    }
+    const target = returnFocusTo.current === 'menu' ? menuButtonRef.current : returnFocusTo.current === 'main' ? mainRef.current : null
+    returnFocusTo.current = null
+    target?.focus()
+  }, [mobileOpen])
+
+  // While the drawer is open: Escape closes it (unless the user menu took it), Tab wraps inside it, and reaching the
+  // desktop width closes it, because the menu button is hidden there.
+  useEffect(() => {
+    if (!mobileOpen) return
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        closeDrawer('menu')
+        return
+      }
+      if (e.key !== 'Tab' || !drawerRef.current) return
+      const focusable = [
+        ...drawerRef.current.querySelectorAll<HTMLElement>(
+          'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => !(el as HTMLButtonElement).disabled)
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) return
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    const desktop = window.matchMedia('(min-width: 768px)')
+    const onBreakpoint = (e: MediaQueryListEvent) => {
+      if (e.matches) closeDrawer('main')
+    }
+    document.addEventListener('keydown', onKeyDown)
+    desktop.addEventListener('change', onBreakpoint)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      desktop.removeEventListener('change', onBreakpoint)
+    }
+  }, [mobileOpen, closeDrawer])
 
   return (
     <div
@@ -39,15 +100,20 @@ export function AppShell({
     >
       {/* Desktop sidebar */}
       <aside
+        data-expanded={sidebarExpanded}
         className={`
-          hidden md:flex flex-col h-full shrink-0
+          relative z-50 hidden md:flex flex-col h-full shrink-0
           bg-white dark:bg-slate-800
           border-r border-slate-200 dark:border-slate-700
           transition-all duration-200 ease-out
-          ${sidebarHovered ? 'w-56' : 'w-16'}
+          ${sidebarExpanded ? 'w-56' : 'w-16'}
         `}
         onMouseEnter={() => setSidebarHovered(true)}
         onMouseLeave={() => setSidebarHovered(false)}
+        onFocus={() => setSidebarFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setSidebarFocused(false)
+        }}
       >
         {/* Logo */}
         <div className="flex items-center gap-2.5 px-4 py-4 border-b border-slate-100 dark:border-slate-700/50 min-h-[56px]">
@@ -58,7 +124,7 @@ export function AppShell({
           />
           <div
             className={`overflow-hidden transition-all duration-200 ${
-              sidebarHovered ? 'opacity-100 w-auto' : 'opacity-0 w-0'
+              sidebarExpanded ? 'opacity-100 w-auto' : 'opacity-0 w-0'
             }`}
           >
             <span className="font-semibold text-sm text-slate-800 dark:text-slate-200 whitespace-nowrap">
@@ -74,7 +140,7 @@ export function AppShell({
         <div className="flex-1 py-3 overflow-y-auto">
           <MainNav
             items={navigationItems}
-            expanded={sidebarHovered}
+            expanded={sidebarExpanded}
             onNavigate={onNavigate}
           />
         </div>
@@ -83,7 +149,7 @@ export function AppShell({
         <div className="border-t border-slate-100 dark:border-slate-700/50 py-2">
           <UserMenu
             user={user}
-            expanded={sidebarHovered}
+            expanded={sidebarExpanded}
             onLogout={onLogout}
             onToggleTheme={onToggleTheme}
             isDark={isDark}
@@ -94,15 +160,22 @@ export function AppShell({
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-40 md:hidden"
-          onClick={() => setMobileOpen(false)}
+          data-testid="drawer-backdrop"
+          className="fixed inset-0 bg-black/40 z-55 md:hidden"
+          onClick={() => closeDrawer('menu')}
         />
       )}
 
       {/* Mobile drawer */}
       <aside
+        ref={drawerRef}
+        id={drawerId}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation"
+        inert={!mobileOpen}
         className={`
-          fixed inset-y-0 left-0 z-50 w-64 flex flex-col
+          fixed inset-y-0 left-0 z-60 w-64 flex flex-col
           bg-white dark:bg-slate-800
           border-r border-slate-200 dark:border-slate-700
           transform transition-transform duration-200 ease-out md:hidden
@@ -124,6 +197,13 @@ export function AppShell({
               Console
             </span>
           </div>
+          <button
+            onClick={() => closeDrawer('menu')}
+            aria-label="Close navigation"
+            className="ml-auto p-1.5 rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+          >
+            <X className="w-5 h-5" strokeWidth={1.5} />
+          </button>
         </div>
 
         {/* Navigation */}
@@ -132,7 +212,7 @@ export function AppShell({
             items={navigationItems}
             expanded
             onNavigate={(href) => {
-              setMobileOpen(false)
+              closeDrawer('main')
               onNavigate?.(href)
             }}
           />
@@ -151,18 +231,18 @@ export function AppShell({
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div inert={mobileOpen} className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile header */}
         <header className="md:hidden flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
           <button
-            onClick={() => setMobileOpen(!mobileOpen)}
+            ref={menuButtonRef}
+            onClick={() => setMobileOpen(true)}
+            aria-label="Menu"
+            aria-expanded={mobileOpen}
+            aria-controls={drawerId}
             className="p-1.5 rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
-            {mobileOpen ? (
-              <X className="w-5 h-5" strokeWidth={1.5} />
-            ) : (
-              <Menu className="w-5 h-5" strokeWidth={1.5} />
-            )}
+            <Menu className="w-5 h-5" strokeWidth={1.5} />
           </button>
           <div className="flex items-center gap-2">
             <img
@@ -177,7 +257,7 @@ export function AppShell({
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main ref={mainRef} tabIndex={-1} className="flex-1 overflow-auto -outline-offset-2">{children}</main>
       </div>
     </div>
   )

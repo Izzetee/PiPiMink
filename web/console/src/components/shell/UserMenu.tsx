@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { LogOut, Moon, Sun, ChevronUp } from 'lucide-react'
 
 interface UserMenuProps {
@@ -22,6 +22,8 @@ const roleColors = {
 export function UserMenu({ user, expanded, onLogout, onToggleTheme, isDark }: UserMenuProps) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const panelId = useId()
 
   // Close on outside click
   useEffect(() => {
@@ -46,9 +48,23 @@ export function UserMenu({ user, expanded, onLogout, onToggleTheme, isDark }: Us
     .slice(0, 2)
 
   return (
-    <div ref={menuRef} className="relative px-2">
+    <div
+      ref={menuRef}
+      className="relative px-2"
+      onKeyDown={(e) => {
+        // The innermost open element takes Escape; preventDefault keeps the drawer's listener from closing too.
+        if (e.key === 'Escape' && open) {
+          e.preventDefault()
+          setOpen(false)
+          buttonRef.current?.focus()
+        }
+      }}
+    >
       <button
+        ref={buttonRef}
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         title={!expanded ? user.name : undefined}
         className={`
           w-full flex items-center gap-3 rounded-lg px-3 py-2.5
@@ -63,7 +79,7 @@ export function UserMenu({ user, expanded, onLogout, onToggleTheme, isDark }: Us
             className="w-7 h-7 rounded-full shrink-0 object-cover"
           />
         ) : (
-          <span className="w-7 h-7 rounded-full shrink-0 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center justify-center">
+          <span aria-hidden="true" className="w-7 h-7 rounded-full shrink-0 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center justify-center">
             {initials}
           </span>
         )}
@@ -89,7 +105,7 @@ export function UserMenu({ user, expanded, onLogout, onToggleTheme, isDark }: Us
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute bottom-full left-2 right-2 mb-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg py-1 z-50 animate-fade-in min-w-[180px]">
+        <div id={panelId} className="absolute bottom-full left-2 right-2 mb-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg py-1 z-50 animate-fade-in min-w-[180px]">
           {/* User info */}
           <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
             <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{user.name}</p>
