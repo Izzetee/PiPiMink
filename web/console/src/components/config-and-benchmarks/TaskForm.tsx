@@ -5,6 +5,7 @@ import type {
   JudgeCriterion,
 } from '@/types/config-and-benchmarks'
 import { X, Save, Plus } from 'lucide-react'
+import { useReturnFocus } from '@/hooks/useDialog'
 
 interface TaskFormProps {
   task?: BenchmarkTask | null
@@ -32,6 +33,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
   const [enabled, setEnabled] = useState(task?.enabled ?? true)
 
   const isEditing = !!task
+  useReturnFocus()
 
   function addCriterion() {
     setJudgeCriteria([...judgeCriteria, { name: '', description: '' }])
@@ -77,6 +79,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
         <button
           type="button"
           onClick={onCancel}
+          aria-label="Close form"
           className="p-1 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
         >
           <X className="w-4 h-4" strokeWidth={2} />
@@ -91,6 +94,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
           </label>
           <input
             type="text"
+            autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -239,6 +243,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
                 <button
                   type="button"
                   onClick={() => removeCriterion(i)}
+                  aria-label={`Remove criterion ${i + 1}`}
                   disabled={judgeCriteria.length <= 1}
                   className="flex-shrink-0 p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                 >

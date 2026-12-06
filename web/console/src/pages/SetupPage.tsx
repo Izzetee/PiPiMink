@@ -185,6 +185,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                   />
                   <button
                     onClick={handleGenerateKey}
+                    aria-label="Generate random key"
                     className="px-3 py-2 text-sm rounded-lg border border-slate-200 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
                     title="Generate random key"
                   >

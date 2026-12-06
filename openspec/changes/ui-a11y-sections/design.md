@@ -44,12 +44,13 @@ See proposal.md (Why). Facts from the code at planning time (after `ui-a11y-shel
 ## Design approval
 
 This change alters the look of `web/console` (a new admin access state; icon buttons up to 8 px larger). There is no
-`design: approved` line for it yet, so it needs one of the following before implementation (decision Q2):
+`design: approved` line for it yet, so it needs one of the following before implementation (decision Q2, decided below):
 
-- **Waiver (recommended)**, as for `ui-a11y`: the owner waives the `design-iteration`; the orchestrator then records
-  his line here as `design: approved waiver <UTC> (owner, decision Q2 a of ui-a11y-sections; no Penpot frames)`. It
-  covers exactly the visible changes below.
-- **Penpot frame for the admin access state** (light and dark, page `wip/ui-a11y-sections`), after the `penpot-import`
+- **Waiver** (decided 2026-12-06 (owner), Q2 a), as for `ui-a11y`: the owner waived the `design-iteration`. It covers
+  exactly the visible changes below.
+
+  `design: approved waiver 2026-12-06T15:26Z (owner, decision Q2 a of ui-a11y-sections; no Penpot frames)`
+- **Penpot frame for the admin access state** (not chosen; light and dark, page `wip/ui-a11y-sections`), after the `penpot-import`
   library exists; the padding changes stay waived.
 
 Visible changes, nothing else (no layout, spacing scale, typography, token or new component style):
@@ -76,7 +77,7 @@ conformance claim, screen-reader automation.
 
 ## Decisions
 
-- **D1 Split** (pending Q1). The `ui-a11y-sections` backlog item names nine gap groups. This change takes the ones the
+- **D1 Split** (decided 2026-12-06 (owner), Q1 a). The `ui-a11y-sections` backlog item names nine gap groups. This change takes the ones the
   owner asked for (permission state, dialogs and section focus, target size, the section known gaps) plus the names of
   the icon-only buttons, which the target-size scan inspects anyway. Associating about 54 form labels, tab roles, sort
   headers and keyboard row expansion, pressed states, custom selects and reflow form `ui-a11y-controls`: control-level
@@ -199,13 +200,13 @@ conformance claim, screen-reader automation.
 
 ## Owner decisions (plan gate)
 
-- **Q1 Split**: (a) this change as planned, the control-level gaps go to `ui-a11y-controls` (recommended); (b) one
+- **Q1 Split** (decided 2026-12-06 (owner): a): (a) this change as planned, the control-level gaps go to `ui-a11y-controls`; (b) one
   change with every gap of the backlog item (L to XL, likely more than one review round); (c) as (a), but the model
   table's sort headers and keyboard row expansion (keyboard blockers, WCAG 2.1.1) move into this change.
-- **Q2 Design gate**: (a) waiver as for `ui-a11y`, no Penpot frames, limited to the visible changes listed under
-  "Design approval" (recommended); (b) one Penpot frame for the admin access state after `penpot-import`, the rest
+- **Q2 Design gate** (decided 2026-12-06 (owner): a): (a) waiver as for `ui-a11y`, no Penpot frames, limited to the visible changes listed under
+  "Design approval"; (b) one Penpot frame for the admin access state after `penpot-import`, the rest
   waived; (c) a full `design-iteration` for every visible change.
-- **Q3 Models page for non-admins**: (a) the admin access state on all six pages, Models included (recommended); (b) a
+- **Q3 Models page for non-admins** (decided 2026-12-06 (owner): a): (a) the admin access state on all six pages, Models included; (b) a
   read-only model list for non-admins with the actions hidden (larger, needs a design).
 
 ## Risks / Trade-offs

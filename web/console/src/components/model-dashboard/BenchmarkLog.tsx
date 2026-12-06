@@ -46,7 +46,8 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
         </div>
         <button
           onClick={() => setMinimized(true)}
-          className="p-0.5 rounded text-slate-400 hover:text-slate-300 hover:bg-slate-700 transition-colors"
+          aria-label="Minimize benchmark log"
+          className="p-1.5 rounded text-slate-400 hover:text-slate-300 hover:bg-slate-700 transition-colors"
         >
           <Minus className="w-3 h-3" strokeWidth={2} />
         </button>

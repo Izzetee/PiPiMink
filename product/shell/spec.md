@@ -49,13 +49,24 @@ it), the theme toggle and "Log out".
 - **Loading**: while the session and the instance status load, a full-screen centred indigo spinner replaces the shell.
 - **First run**: an instance without an admin key and without models shows the setup wizard instead (section `setup`).
 - **Signed out**: with OAuth enabled and no session, the login screen replaces the shell (section `setup`).
+- **Admin access required**: with OAuth enabled, a signed-in user without role `admin` and without a stored admin API
+  key sees this state in place of each of the six pages (the pages do not mount and send no admin request); the
+  navigation and the user menu stay. It is the amber key prompt panel of the Providers page with a level-one heading
+  "Admin access required", the sentence "You are signed in as {name}. This page needs an administrator." and, only when
+  the instance reports an admin key, a visible label "Admin API key" above a password field and a "Use key" button that
+  stores the key and shows the page without a reload. Admins, browsers with a stored key and instances without OAuth see
+  the pages. A key the server rejects (`401`) is removed from the browser unless a new one replaced it meanwhile, and the
+  console stays where it is (the state then shows the alert "Key rejected (401)", the key field points to it, and focus
+  moves to the page content whenever this state appears or goes away); only a `401` without a stored key leads to `/auth/login`. `/auth/me` is asked without the
+  stored key, so the identity is always the session's.
 - **Menu open**: the panel fades in (not with reduced motion); it closes after a choice and with Escape.
 
 ## Accessibility
 
 Current facts for the `a11y-reviewer`, not a promise. The remaining gaps are backlog for the change
-`ui-a11y-sections` (section dialogs, tabs, sort headers, icon-button names, target size, reflow); a design must not copy
-them.
+`ui-a11y-controls` (labels of about 54 form controls and of the search and key fields and table checkboxes, tab roles
+with arrow keys, sort headers with `aria-sort` and keyboard row expansion, pressed state of filter and range toggles,
+custom selects, reflow, a name for the icon-only "Reasoning" column header); a design must not copy them.
 
 - **Landmarks and names**: the navigation is a `nav` landmark named "Main"; its items are `button` elements named by
   their visible label, and the item of the current page carries `aria-current="page"`. The mobile menu button is named
@@ -75,6 +86,19 @@ them.
 - **Focus not obscured (2.4.11)**: the fixed bars carry `data-bottom-bar` (`"tall"` for the open benchmark log); the
   main area then has 7 rem (17 rem for the open log) of padding and scroll padding at the bottom, so a focused control
   scrolls clear of the bar.
+- **Section dialogs**: every dialog of the sections is a `role="dialog"` (`alertdialog` for a confirmation without
+  fields) with `aria-modal="true"`, named by its title; focus moves to its first control, Tab wraps inside, Escape
+  cancels and focus returns to the opener or `main` (`hooks/useDialog.ts`, which the mobile drawer shares for its Tab
+  wrap). Details are in the Accessibility line of each section.
+- **Icon-only buttons** carry an `aria-label` (a `title` alone does not count); buttons that show a secret carry
+  `aria-pressed`, buttons that expand content `aria-expanded`. A static scan in `design-os.test.ts` checks the names.
+- **Target size (2.5.8)**: every icon-only button measures at least 24 by 24 px (icon plus padding; the scan reads the
+  classes), and the small model configuration switch has an invisible hit area 24 px tall. These pass without change,
+  by size or by the spacing exception (estimated from classes, confirmed in the manual pass): the standard 36 by 20 px
+  switches (2 px of the 24 px circle lie beyond the track, with no target in that band), the 14 px checkboxes of the
+  model table (cell padding keeps 16 px to the next target and the rows are taller than 24 px), the inline Confirm and
+  Cancel buttons (about 23 px tall, 6 px apart), the category filter checkboxes inside their labels, and every text
+  button of at least `py-1` with `text-xs`.
 - **Status messages**: the full-screen loading spinner is a `role="status"` with the text "Loading".
 - **Active state** is shown by colour, a bar and `aria-current`.
 - **Motion**: with `prefers-reduced-motion: reduce` transitions and the menu fade-in stop; the spinners keep turning.

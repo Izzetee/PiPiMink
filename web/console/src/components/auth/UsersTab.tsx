@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { useDialog } from '@/hooks/useDialog'
 import type { User, UserRole } from '@/types/auth'
 import {
   Search,
@@ -30,7 +31,8 @@ export function UsersTab({
   const [filterSource, setFilterSource] = useState<'all' | string>('all')
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null)
   const [deleteUser, setDeleteUser] = useState<User | null>(null)
-  const [deleteReason, setDeleteReason] = useState('')
+  const actionRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const menuId = useId()
   const [showAddUser, setShowAddUser] = useState(false)
   const [sortField, setSortField] = useState<'name' | 'lastLogin' | 'requestCount'>('name')
   const [sortAsc, setSortAsc] = useState(true)
@@ -65,14 +67,6 @@ export function UsersTab({
     else {
       setSortField(field)
       setSortAsc(true)
-    }
-  }
-
-  function handleDelete() {
-    if (deleteUser && deleteReason.trim()) {
-      onDelete?.(deleteUser.id, deleteReason.trim())
-      setDeleteUser(null)
-      setDeleteReason('')
     }
   }
 
@@ -262,8 +256,24 @@ export function UsersTab({
                   <td className="px-6 py-3 text-xs font-mono text-slate-600 dark:text-slate-300">
                     {formatTokens(user.tokenUsage)}
                   </td>
-                  <td className="px-6 py-3 relative">
+                  <td
+                    className="px-6 py-3 relative"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && menuOpenId === user.id) {
+                        e.preventDefault()
+                        setMenuOpenId(null)
+                        actionRefs.current.get(user.id)?.focus()
+                      }
+                    }}
+                  >
                     <button
+                      ref={(el) => {
+                        if (el) actionRefs.current.set(user.id, el)
+                        else actionRefs.current.delete(user.id)
+                      }}
+                      aria-label={`Actions for ${user.name}`}
+                      aria-expanded={menuOpenId === user.id}
+                      aria-controls={menuOpenId === user.id ? menuId : undefined}
                       onClick={() =>
                         setMenuOpenId(
                           menuOpenId === user.id ? null : user.id
@@ -274,9 +284,11 @@ export function UsersTab({
                       <MoreVertical className="w-4 h-4" />
                     </button>
                     {menuOpenId === user.id && (
-                      <div className="absolute right-6 top-full z-20 w-36 bg-white dark:bg-slate-700 rounded-lg shadow-lg border border-slate-200 dark:border-slate-600 py-1">
+                      <div id={menuId} className="absolute right-6 top-full z-20 w-36 bg-white dark:bg-slate-700 rounded-lg shadow-lg border border-slate-200 dark:border-slate-600 py-1">
                         <button
                           onClick={() => {
+                            // The dialog returns focus to the element focused when it opens.
+                            actionRefs.current.get(user.id)?.focus()
                             setDeleteUser(user)
                             setMenuOpenId(null)
                           }}
@@ -352,81 +364,15 @@ export function UsersTab({
 
       {/* Delete User Dialog */}
       {deleteUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => {
-              setDeleteUser(null)
-              setDeleteReason('')
-            }}
-          />
-          <div className="relative bg-white dark:bg-slate-800 rounded-xl shadow-xl max-w-md w-full border border-slate-200 dark:border-slate-700">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertTriangle className="w-5 h-5 text-red-700 dark:text-red-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    Delete User — GDPR Data Purge
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    This action cannot be undone
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="px-6 py-4 space-y-4">
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                Are you sure you want to delete{' '}
-                <strong>{deleteUser.name}</strong> ({deleteUser.email})?
-              </p>
-
-              <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-3 text-sm text-red-700 dark:text-red-300 space-y-1">
-                <p className="font-medium">The following data will be permanently deleted:</p>
-                <ul className="list-disc list-inside text-xs space-y-0.5">
-                  <li>All routing decision logs ({deleteUser.requestCount.toLocaleString()} records)</li>
-                  <li>Token usage history ({formatTokens(deleteUser.tokenUsage)} tokens)</li>
-                  <li>Benchmark results and metrics</li>
-                  <li>Session and authentication data</li>
-                </ul>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                  Reason for deletion <span className="text-red-700 dark:text-red-400">*</span>
-                </label>
-                <textarea
-                  value={deleteReason}
-                  onChange={(e) => setDeleteReason(e.target.value)}
-                  rows={3}
-                  placeholder="e.g., GDPR deletion request via HR ticket #1234"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-red-500 resize-none"
-                />
-              </div>
-            </div>
-
-            <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-700/50 flex justify-end gap-2">
-              <button
-                onClick={() => {
-                  setDeleteUser(null)
-                  setDeleteReason('')
-                }}
-                className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={!deleteReason.trim()}
-                className="px-4 py-2 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                Delete & Purge Data
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteUserDialog
+          user={deleteUser}
+          formatTokens={formatTokens}
+          onConfirm={(reason) => {
+            onDelete?.(deleteUser.id, reason)
+            setDeleteUser(null)
+          }}
+          onClose={() => setDeleteUser(null)}
+        />
       )}
 
       {/* Add Local User Dialog */}
@@ -437,6 +383,103 @@ export function UsersTab({
         />
       )}
     </>
+  )
+}
+
+// --- Delete User Dialog ---
+
+function DeleteUserDialog({
+  user,
+  formatTokens,
+  onConfirm,
+  onClose,
+}: {
+  user: User
+  formatTokens: (n: number) => string
+  onConfirm: (reason: string) => void
+  onClose: () => void
+}) {
+  const [reason, setReason] = useState('')
+  const titleId = useId()
+  const reasonId = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onClose)
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative bg-white dark:bg-slate-800 rounded-xl shadow-xl max-w-md w-full border border-slate-200 dark:border-slate-700"
+      >
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/30 flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5 text-red-700 dark:text-red-400" aria-hidden="true" />
+            </div>
+            <div>
+              <h3 id={titleId} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                Delete User — GDPR Data Purge
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                This action cannot be undone
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-6 py-4 space-y-4">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Are you sure you want to delete{' '}
+            <strong>{user.name}</strong> ({user.email})?
+          </p>
+
+          <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-3 text-sm text-red-700 dark:text-red-300 space-y-1">
+            <p className="font-medium">The following data will be permanently deleted:</p>
+            <ul className="list-disc list-inside text-xs space-y-0.5">
+              <li>All routing decision logs ({user.requestCount.toLocaleString()} records)</li>
+              <li>Token usage history ({formatTokens(user.tokenUsage)} tokens)</li>
+              <li>Benchmark results and metrics</li>
+              <li>Session and authentication data</li>
+            </ul>
+          </div>
+
+          <div>
+            <label htmlFor={reasonId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+              Reason for deletion <span className="text-red-700 dark:text-red-400">*</span>
+            </label>
+            <textarea
+              id={reasonId}
+              data-autofocus
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              placeholder="e.g., GDPR deletion request via HR ticket #1234"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-red-500 resize-none"
+            />
+          </div>
+        </div>
+
+        <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-700/50 flex justify-end gap-2">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => { if (reason.trim()) onConfirm(reason.trim()) }}
+            disabled={!reason.trim()}
+            className="px-4 py-2 text-sm font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Delete & Purge Data
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -452,6 +495,10 @@ function AddLocalUserDialog({
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<UserRole>('user')
+  const titleId = useId()
+  const nameId = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onClose)
 
   function handleSubmit() {
     if (name.trim() && email.trim()) {
@@ -463,24 +510,33 @@ function AddLocalUserDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white dark:bg-slate-800 rounded-xl shadow-xl max-w-sm w-full border border-slate-200 dark:border-slate-700">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative bg-white dark:bg-slate-800 rounded-xl shadow-xl max-w-sm w-full border border-slate-200 dark:border-slate-700"
+      >
         <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-700/50">
-          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <h3 id={titleId} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
             Add Local User
           </h3>
           <button
             onClick={onClose}
-            className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+            aria-label="Close"
+            className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="px-6 py-4 space-y-3">
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor={nameId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Name
             </label>
             <input
+              id={nameId}
+              data-autofocus
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}

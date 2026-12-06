@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { useDialog } from '@/hooks/useDialog'
 import type { ApiKey, ProviderOption } from '@/types/settings'
 import {
   KeyRound,
@@ -135,7 +136,8 @@ export function ApiKeyVault({
                             e.stopPropagation()
                             setEditingKey(apiKey)
                           }}
-                          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
+                          aria-label={`Update ${apiKey.envVarName}`}
+                          className="p-[5px] rounded-md text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -144,7 +146,8 @@ export function ApiKeyVault({
                             e.stopPropagation()
                             setDeleteTarget(apiKey)
                           }}
-                          className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
+                          aria-label={`Delete ${apiKey.envVarName}`}
+                          className="p-[5px] rounded-md text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -259,6 +262,12 @@ function AddKeyModal({
   onSave: (envVarName: string, value: string) => void
   onClose: () => void
 }) {
+  const titleId = useId()
+  const envLabelId = useId()
+  const envValueId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onClose)
   const [selectedEnv, setSelectedEnv] = useState(preselectEnvVar)
   const [value, setValue] = useState('')
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -267,13 +276,14 @@ function AddKeyModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md mx-4 rounded-xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md mx-4 rounded-xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700">
-          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <h3 id={titleId} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
             Add API Key
           </h3>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
@@ -282,15 +292,28 @@ function AddKeyModal({
 
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label id={envLabelId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Environment Variable
             </label>
-            <div className="relative">
+            {/* Escape closes an open list first; the dialog closes on the next Escape. */}
+            <div
+              className="relative"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && dropdownOpen) {
+                  e.preventDefault()
+                  setDropdownOpen(false)
+                  triggerRef.current?.focus()
+                }
+              }}
+            >
               <button
+                ref={triggerRef}
+                aria-labelledby={`${envLabelId} ${envValueId}`}
+                data-autofocus
                 onClick={() => setDropdownOpen(!dropdownOpen)}
                 className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-500 transition-colors"
               >
-                <span className={selectedEnv ? 'font-mono text-xs' : 'text-slate-500 dark:text-slate-300'}>
+                <span id={envValueId} className={selectedEnv ? 'font-mono text-xs' : 'text-slate-500 dark:text-slate-300'}>
                   {selectedEnv || 'Select env var...'}
                 </span>
                 <ChevronDown aria-hidden="true" className="w-4 h-4 text-slate-500 dark:text-slate-300" strokeWidth={1.5} />
@@ -371,15 +394,19 @@ function EditKeyModal({
   onSave: (newValue: string) => void
   onClose: () => void
 }) {
+  const titleId = useId()
+  const valueId = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onClose)
   const [value, setValue] = useState('')
   const [showValue, setShowValue] = useState(false)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md mx-4 rounded-xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md mx-4 rounded-xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            <h3 id={titleId} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Update API Key
             </h3>
             <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
@@ -388,6 +415,7 @@ function EditKeyModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
@@ -405,11 +433,13 @@ function EditKeyModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label htmlFor={valueId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               New Value
             </label>
             <div className="relative">
               <input
+                id={valueId}
+                data-autofocus
                 type={showValue ? 'text' : 'password'}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
@@ -418,7 +448,9 @@ function EditKeyModal({
               />
               <button
                 onClick={() => setShowValue(!showValue)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                aria-label="Show value"
+                aria-pressed={showValue}
+                className="absolute right-1.5 p-1 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
               >
                 {showValue ? (
                   <EyeOff className="w-4 h-4" strokeWidth={1.5} />
@@ -461,9 +493,13 @@ function DeleteKeyDialog({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const titleId = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onCancel)
+  const descId = useId()
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-sm mx-4 rounded-xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700 p-5">
+      <div ref={ref} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descId} className="w-full max-w-sm mx-4 rounded-xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-200 dark:border-slate-700 p-5">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center">
             <Trash2
@@ -472,10 +508,10 @@ function DeleteKeyDialog({
             />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            <h3 id={titleId} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Delete API Key
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p id={descId} className="text-xs text-slate-500 dark:text-slate-400">
               This cannot be undone
             </p>
           </div>
@@ -489,6 +525,7 @@ function DeleteKeyDialog({
         </p>
         <div className="flex items-center justify-end gap-2">
           <button
+            data-autofocus
             onClick={onCancel}
             className="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
           >

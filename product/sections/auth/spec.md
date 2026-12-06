@@ -33,10 +33,11 @@ cards with rule lists; audit timeline; add-user and delete-user modals.
 - **Loading**: centred indigo spinner.
 - **Empty**: the users table and the audit log show an empty message where they have one; the Groups tab renders its
   header and no cards when the list is empty (no empty message), and is absent without a connected provider.
-- **Error**: a failed change is logged to the browser console only; the page shows no message and reloads its data only
-  after a successful change.
+- **Error**: a failed load or change is shown in a dismissible red banner with the alert role above the tabs (the copy
+  of the Providers page banner, "Dismiss"); the load error leaves the tabs with empty data. The page reloads its data
+  only after a successful change.
 - **Not configured**: provider card with "Not configured".
-- **Signed-in non-admin** (OAuth session, no admin API key): the `Users` item is still in the navigation. The page loads admin-only data (`/admin/auth/*`), so its first call is answered with 401 and the console leaves for `/auth/login`; there is no permission state and no admin key prompt on this page. Known gap: design a permission state, and show errors on the page instead of the browser console.
+- **Signed-in non-admin** (OAuth session, role `user`, no admin API key): the navigation still lists this page, but the page itself is replaced by the admin access state of the shell ("Admin access required", see `shell/spec.md` States); it makes no admin request. The state offers the admin key field when the instance reports an admin key. A stored key that the server rejects is removed and the state appears without a reload.
 
 ## API
 
@@ -52,6 +53,6 @@ Console types: `web/console/src/types/auth.ts`. Client: `web/console/src/api/aut
 ## Accessibility
 
 Tabs are plain buttons without tab roles. The auto-provision toggle is a named switch (`role="switch"`,
-`aria-checked`, named by its field label). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. Destructive actions use a dedicated modal with a required reason. Role and
+`aria-checked`, named by its field label). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. Dialogs: the add local user and delete user ("Delete User — GDPR Data Purge", focus on the reason field) modals carry `role="dialog"` (`alertdialog` for a confirmation without fields, described by its message) with `aria-modal="true"`, named by their visible title; opening moves focus to the first control (`data-autofocus`), Tab and Shift+Tab wrap inside, Escape cancels as the cancel button does, and closing returns focus to the opener, or to `main` when the opener is gone (`hooks/useDialog.ts`); their close buttons are named "Close". The row actions button is named "Actions for {name}" and carries `aria-expanded` and `aria-controls`; its one-item menu is a disclosure that closes with Escape (focus back on the button), and "Delete User" focuses the button first so the dialog returns focus there. Destructive actions use a dedicated modal with a required reason. Role and
 status are shown by a word as well as by colour. Table headers are `th` cells; the search fields have placeholders but
-no visible labels. The Users page loading spinner is a status message with text. Errors that are only logged to the console are not announced. Current facts, not a promise.
+no visible labels. The Users page loading spinner is a status message with text. Errors are shown in an alert banner and announced. Current facts, not a promise.

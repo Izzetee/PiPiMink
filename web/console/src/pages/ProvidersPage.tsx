@@ -9,6 +9,7 @@ import {
   testProvider,
   updateModelConfigs,
 } from '@/api'
+import { useKeyRemoved } from '@/hooks/useKeyRemoved'
 import type { Provider, ModelConfig } from '@/types/provider-management'
 import { Loader2, AlertCircle, Key } from 'lucide-react'
 import { getApiKey, setApiKey } from '@/api'
@@ -19,6 +20,7 @@ export function ProvidersPage() {
   const [error, setError] = useState<string | null>(null)
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [showApiKeyPrompt, setShowApiKeyPrompt] = useState(false)
+  useKeyRemoved(() => setShowApiKeyPrompt(true))
 
   const loadProviders = useCallback(async () => {
     try {

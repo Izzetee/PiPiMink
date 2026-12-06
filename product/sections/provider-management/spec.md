@@ -39,7 +39,7 @@ overrides for providers whose models live at different endpoints (for example on
   duplicate provider").
 - **Testing**: the test control shows a spinner while the request runs.
 - **Disabled provider**: shown with a "Disabled" state; its models take no part in routing.
-- **Signed-in non-admin** (OAuth session, no admin API key): the navigation still lists this page. Its admin API calls are answered with 401, and the console then leaves for `/auth/login` (`api/client.ts`); there is no permission or read-only state. The admin key prompt appears when the browser holds no stored key, whatever the role. Known gap: design a permission state.
+- **Signed-in non-admin** (OAuth session, role `user`, no admin API key): the navigation still lists this page, but the page itself is replaced by the admin access state of the shell ("Admin access required", see `shell/spec.md` States); it makes no admin request. The state offers the admin key field when the instance reports an admin key. A stored key that the server rejects is removed and the state appears without a reload.
 
 ## API
 
@@ -56,8 +56,7 @@ settings section).
 
 ## Accessibility
 
-The add and edit modal and the confirm dialog are full-screen overlays; the code sets no `role="dialog"`, focus trap or Escape
-handling that this file can promise. Form fields have visible labels; the icon buttons (edit, duplicate,
-delete) rely on icons and `title` text. The enable toggles (provider, model configurations, modal, each model config)
+Dialogs: the add and edit modal ("Add Provider" / "Edit Provider") and the delete confirmation carry `role="dialog"` (`alertdialog` for a confirmation without fields, described by its message) with `aria-modal="true"`, named by their visible title; opening moves focus to the first control (`data-autofocus`), Tab and Shift+Tab wrap inside, Escape cancels as the cancel button does, and closing returns focus to the opener, or to `main` when the opener is gone (`hooks/useDialog.ts`); their close buttons are named "Close". Form fields have visible labels; the icon buttons (edit, duplicate,
+delete) are named "Edit provider", "Duplicate provider" and "Delete provider". The enable toggles (provider, model configurations, modal, each model config)
 are named switches (`role="switch"`, `aria-checked`; names "Enable provider", "Model Configurations", "Enabled" and
 "Enable {config name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The error banner is an alert and the loading spinner a status message with text. Test results use colour and an icon plus text. Current facts, not a promise.

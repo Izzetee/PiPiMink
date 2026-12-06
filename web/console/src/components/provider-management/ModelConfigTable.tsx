@@ -347,7 +347,7 @@ export function ModelConfigTable({
                     e.stopPropagation()
                     onToggle(config.id, !config.enabled)
                   }}
-                  className={`relative w-6 h-3.5 rounded-full transition-colors shrink-0 ${
+                  className={`relative before:absolute before:inset-x-0 before:-inset-y-[5px] w-6 h-3.5 rounded-full transition-colors shrink-0 ${
                     config.enabled
                       ? 'bg-indigo-500 dark:bg-indigo-400'
                       : 'bg-slate-500 dark:bg-slate-500 dark:ring-1 dark:ring-inset dark:ring-slate-400'

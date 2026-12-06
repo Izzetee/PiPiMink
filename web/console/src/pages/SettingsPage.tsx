@@ -11,6 +11,7 @@ import {
   setApiKey,
   fetchAdminStatus,
 } from '@/api'
+import { useKeyRemoved } from '@/hooks/useKeyRemoved'
 import type {
   SettingsMap,
   ProviderOption,
@@ -54,6 +55,7 @@ export function SettingsPage() {
   const [pendingChanges, setPendingChanges] = useState<PendingChange[]>([])
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [showApiKeyPrompt, setShowApiKeyPrompt] = useState(false)
+  useKeyRemoved(() => setShowApiKeyPrompt(true))
 
   const loadAll = useCallback(async () => {
     try {

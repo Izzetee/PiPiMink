@@ -11,8 +11,11 @@ import type {
 
 // --- Auth flow ---
 
-export function fetchAuthMe(): Promise<AuthMeResponse> {
-  return apiGet<AuthMeResponse>('/auth/me')
+// Public route, asked without the stored admin API key so the identity is always the session's.
+export async function fetchAuthMe(): Promise<AuthMeResponse> {
+  const res = await fetch('/auth/me', { headers: { 'Content-Type': 'application/json' } })
+  if (!res.ok) throw new Error(`GET /auth/me: ${res.status} ${res.statusText}`)
+  return res.json() as Promise<AuthMeResponse>
 }
 
 export function logout(): Promise<{ ok: boolean }> {

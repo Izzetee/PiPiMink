@@ -67,12 +67,14 @@ export function RoutingDecisionsList({
         <div className="flex items-center gap-1">
           <button
             onClick={onPrevPage}
+            aria-label="Previous page"
             className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <ChevronLeft className="w-4 h-4" strokeWidth={2} />
           </button>
           <button
             onClick={onNextPage}
+            aria-label="Next page"
             className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           >
             <ChevronRight className="w-4 h-4" strokeWidth={2} />
@@ -149,7 +151,8 @@ export function RoutingDecisionsList({
               </h4>
               <button
                 onClick={() => setSelectedId(null)}
-                className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors"
+                aria-label="Close detail"
+                className="p-[5px] rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors"
               >
                 <X className="w-3.5 h-3.5" strokeWidth={2} />
               </button>

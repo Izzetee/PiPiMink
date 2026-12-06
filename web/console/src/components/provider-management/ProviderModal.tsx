@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { useDialog } from '@/hooks/useDialog'
 import type { Provider, ProviderType } from '@/types/provider-management'
 import { X } from 'lucide-react'
 
@@ -18,6 +19,10 @@ interface ProviderModalProps {
 
 export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps) {
   const enabledLabelId = useId()
+  const titleId = useId()
+  const nameId = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onClose)
   const [form, setForm] = useState({
     name: provider?.name ?? '',
     type: (provider?.type ?? 'openai-compatible') as ProviderType,
@@ -45,14 +50,21 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700/50">
-          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <h2 id={titleId} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
             {isEdit ? 'Edit Provider' : 'Add Provider'}
           </h2>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={2} />
@@ -63,10 +75,11 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Name */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor={nameId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
               Name <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
+              id={nameId}
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}

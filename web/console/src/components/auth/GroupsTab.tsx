@@ -175,7 +175,8 @@ function GroupCard({
                 </div>
                 <button
                   onClick={() => onRemoveRule?.(group.id, rule.id)}
-                  className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 transition-colors shrink-0"
+                  aria-label="Remove rule"
+                  className="p-[5px] rounded hover:bg-red-50 dark:hover:bg-red-900/20 text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 transition-colors shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

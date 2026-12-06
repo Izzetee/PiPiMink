@@ -12,6 +12,7 @@ import {
   testTaggingPrompt,
   fetchModels,
 } from '@/api'
+import { useKeyRemoved } from '@/hooks/useKeyRemoved'
 import type {
   BenchmarkTask,
   BenchmarkResult,
@@ -46,6 +47,7 @@ export function ConfigPage() {
   const [benchmarkJudge, setBenchmarkJudge] = useState<string | undefined>()
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [showApiKeyPrompt, setShowApiKeyPrompt] = useState(false)
+  useKeyRemoved(() => setShowApiKeyPrompt(true))
 
   // modelSources: modelName -> source for lookup
   const modelSourcesRef = useRef<Map<string, string>>(new Map())

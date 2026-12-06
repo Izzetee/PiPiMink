@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { useDialog } from '@/hooks/useDialog'
 import { X, Play, Check } from 'lucide-react'
 
 interface RunBenchmarksDialogProps {
@@ -13,6 +14,10 @@ export function RunBenchmarksDialog({
   onClose,
 }: RunBenchmarksDialogProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set(modelNames))
+  const titleId = useId()
+  const descId = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useDialog(ref, onClose)
 
   function toggle(name: string) {
     setSelected((prev) => {
@@ -40,19 +45,27 @@ export function RunBenchmarksDialog({
       />
 
       {/* Dialog */}
-      <div className="relative w-full max-w-md mx-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xl">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        className="relative w-full max-w-md mx-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700/50">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            <h3 id={titleId} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Run Benchmarks
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p id={descId} className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Select models to evaluate against enabled tasks
             </p>
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="p-1 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" strokeWidth={2} />
@@ -62,6 +75,7 @@ export function RunBenchmarksDialog({
         {/* Model list */}
         <div className="px-5 py-3">
           <button
+            data-autofocus
             onClick={toggleAll}
             className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors mb-2"
           >

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type {
   Model,
   DetailTab,
@@ -53,6 +53,23 @@ export function ModelDetailPanel({
 }: ModelDetailPanelProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>('overview')
   const [confirmAction, setConfirmAction] = useState<'reset' | 'delete' | null>(null)
+  const resetRef = useRef<HTMLButtonElement>(null)
+  const deleteRef = useRef<HTMLButtonElement>(null)
+  const returnTo = useRef<'reset' | 'delete' | null>(null)
+  const resetQuestionId = useId()
+  const deleteQuestionId = useId()
+
+  // The trigger is mounted again once the confirmation is gone: move focus back to it then.
+  useEffect(() => {
+    if (confirmAction !== null || !returnTo.current) return
+    ;(returnTo.current === 'reset' ? resetRef : deleteRef).current?.focus()
+    returnTo.current = null
+  }, [confirmAction])
+
+  function endConfirm(action: 'reset' | 'delete') {
+    returnTo.current = action
+    setConfirmAction(null)
+  }
 
   const tabs: { key: DetailTab; label: string }[] = [
     { key: 'overview', label: 'Overview' },
@@ -101,6 +118,7 @@ export function ModelDetailPanel({
             </div>
             <button
               onClick={onCollapse}
+              aria-label="Close details"
               className="p-1.5 rounded-md text-slate-500 hover:text-slate-600 hover:bg-slate-200/50 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:bg-slate-700/50 transition-colors"
             >
               <ChevronUp className="w-4 h-4" strokeWidth={1.75} />
@@ -268,16 +286,17 @@ export function ModelDetailPanel({
                     </h4>
                     <div className="flex flex-wrap gap-2">
                       {confirmAction === 'reset' ? (
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-red-700 dark:text-red-400">Reset all data?</span>
+                        <div role="group" aria-labelledby={resetQuestionId} className="flex items-center gap-1.5">
+                          <span id={resetQuestionId} className="text-[10px] text-red-700 dark:text-red-400">Reset all data?</span>
                           <button
-                            onClick={() => { onResetModel?.(model.id); setConfirmAction(null) }}
+                            onClick={() => { onResetModel?.(model.id); endConfirm('reset') }}
                             className="px-2 py-1 text-[10px] font-medium rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors"
                           >
                             Confirm
                           </button>
                           <button
-                            onClick={() => setConfirmAction(null)}
+                            autoFocus
+                            onClick={() => endConfirm('reset')}
                             className="px-2 py-1 text-[10px] font-medium rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                           >
                             Cancel
@@ -285,6 +304,7 @@ export function ModelDetailPanel({
                         </div>
                       ) : (
                         <button
+                          ref={resetRef}
                           onClick={() => setConfirmAction('reset')}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                         >
@@ -293,16 +313,22 @@ export function ModelDetailPanel({
                         </button>
                       )}
                       {confirmAction === 'delete' ? (
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-red-700 dark:text-red-400">Delete permanently?</span>
+                        <div role="group" aria-labelledby={deleteQuestionId} className="flex items-center gap-1.5">
+                          <span id={deleteQuestionId} className="text-[10px] text-red-700 dark:text-red-400">Delete permanently?</span>
                           <button
-                            onClick={() => { onDeleteModel?.(model.id); setConfirmAction(null) }}
+                            onClick={() => {
+                              // The row of this panel goes away with the model: leave focus on the page content.
+                              document.querySelector<HTMLElement>('main')?.focus()
+                              onDeleteModel?.(model.id)
+                              setConfirmAction(null)
+                            }}
                             className="px-2 py-1 text-[10px] font-medium rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors"
                           >
                             Confirm
                           </button>
                           <button
-                            onClick={() => setConfirmAction(null)}
+                            autoFocus
+                            onClick={() => endConfirm('delete')}
                             className="px-2 py-1 text-[10px] font-medium rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors"
                           >
                             Cancel
@@ -310,6 +336,7 @@ export function ModelDetailPanel({
                         </div>
                       ) : (
                         <button
+                          ref={deleteRef}
                           onClick={() => setConfirmAction('delete')}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                         >

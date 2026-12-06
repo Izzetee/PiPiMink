@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
+import { wrapTab } from '@/hooks/useDialog'
 import { MainNav, type NavItem } from './MainNav'
 import { UserMenu } from './UserMenu'
 
@@ -64,26 +65,7 @@ export function AppShell({
         closeDrawer('menu')
         return
       }
-      if (e.key !== 'Tab' || !drawerRef.current) return
-      const focusable = [
-        ...drawerRef.current.querySelectorAll<HTMLElement>(
-          'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        ),
-      ].filter((el) => !(el as HTMLButtonElement).disabled)
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (!first || !last) return
-      // Focus lost to the body or outside the drawer (an unmounted item): bring it back in.
-      if (!drawerRef.current.contains(document.activeElement)) {
-        e.preventDefault()
-        ;(e.shiftKey ? last : first).focus()
-      } else if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first.focus()
-      }
+      if (drawerRef.current) wrapTab(drawerRef.current, e)
     }
     const desktop = window.matchMedia('(min-width: 768px)')
     const onBreakpoint = (e: MediaQueryListEvent) => {

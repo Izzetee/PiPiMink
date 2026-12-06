@@ -192,6 +192,6 @@ the two inverse-surface files (checked as pairs, above). Progress bars, chart ba
 
 ## Known gaps
 
-- Dialogs, tab roles, sort headers, names for icon-only buttons, labels for search fields, target size of small
-  icon buttons, reflow, permission states and auth errors that are only logged: `ui-a11y-sections`.
+- Form control labels, tab roles, sort headers and row keyboard, pressed states, custom selects and reflow:
+  `ui-a11y-controls`.
 - A background-aware contrast check of rendered pages and `eslint-plugin-jsx-a11y`: backlog.

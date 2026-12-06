@@ -412,6 +412,77 @@ function backgrounds(colors: Colors, theme: Theme, names: string[]): { name: str
   return names.map((name) => ({ name, rgb: over(roleSpec(colors, theme, name) as string, over(mustRole(colors, theme, 'surface'), [1, 1, 1])) }))
 }
 
+const MIN_TARGET = 24
+
+/** Size in px of a spacing class value: `4` and `1.5` are 4 px units, `[5px]` is given in px. */
+function spacingPx(v: string): number | undefined {
+  const px = v.match(/^\[(\d+(?:\.\d+)?)px\]$/)
+  if (px) return Number(px[1])
+  return /^\d+(?:\.\d+)?$/.test(v) ? Number(v) * 4 : undefined
+}
+
+/** Classes without variants (`sm:`, `hover:`) that appear in any string of the className attribute, last one wins. */
+function classSizes(el: ts.JsxOpeningLikeElement | undefined): Record<string, number> {
+  const out: Record<string, number> = {}
+  const cls = el && attrOf(el, 'className')
+  if (!cls) return out
+  for (const lit of literalsOf(cls)) {
+    for (const raw of lit.text.split(/\s+/)) {
+      const m = raw.match(/^(min-w|min-h|px|py|p|w|h|size)-(.+)$/)
+      const v = m ? spacingPx(m[2] as string) : undefined
+      if (m && v !== undefined) out[m[1] as string] = v
+    }
+  }
+  return out
+}
+
+const unwrap = (n: ts.Expression): ts.Expression => (ts.isParenthesizedExpression(n) ? unwrap(n.expression) : n)
+
+/** Icons shown by a child expression: capitalised self-closing elements, in a condition or `&&` too; undefined when anything else is shown. */
+function iconsOf(n: ts.Node): ts.JsxSelfClosingElement[] | undefined {
+  if (ts.isJsxText(n)) return n.containsOnlyTriviaWhiteSpaces ? [] : undefined
+  if (ts.isJsxSelfClosingElement(n)) return /^[A-Z]/.test(n.tagName.getText()) ? [n] : undefined
+  if (ts.isJsxExpression(n)) return n.expression ? iconsOf(n.expression) : []
+  if (!ts.isExpression(n)) return undefined
+  const e = unwrap(n)
+  if (e.kind === ts.SyntaxKind.NullKeyword) return []
+  if (ts.isConditionalExpression(e)) {
+    const [a, b] = [iconsOf(e.whenTrue), iconsOf(e.whenFalse)]
+    return a && b ? [...a, ...b] : undefined
+  }
+  if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return iconsOf(e.right)
+  return ts.isJsxSelfClosingElement(e) ? iconsOf(e) : undefined
+}
+
+/** Name and size problems of one icon-only `button` (design D9); other elements and switches (own rule) give none. */
+function iconButtonProblems(el: ts.JsxOpeningLikeElement, at: (n: ts.Node) => string): string[] {
+  if (el.tagName.getText() !== 'button' || attrText(el, 'role') === 'switch' || !ts.isJsxElement(el.parent)) return []
+  const parts = el.parent.children.map(iconsOf)
+  if (parts.some((p) => !p)) return []
+  const icons = parts.flatMap((p) => p as ts.JsxSelfClosingElement[])
+  if (icons.length === 0) return []
+  const problems: string[] = []
+  if (!attrOf(el, 'aria-label') && !attrOf(el, 'aria-labelledby')) problems.push(`${at(el)}: icon-only button has no accessible name (aria-label or aria-labelledby; a title does not count)`)
+  const c = classSizes(el)
+  const iconSize = (axis: 'w' | 'h') => Math.max(...icons.map((i) => { const z = classSizes(i); return z[axis] ?? z.size ?? 24 }))
+  const dim = (axis: 'w' | 'h') => {
+    const own = c[axis] ?? c.size
+    const pad = c[axis === 'w' ? 'px' : 'py'] ?? c.p ?? 0
+    return Math.max(own ?? iconSize(axis) + 2 * pad, c[axis === 'w' ? 'min-w' : 'min-h'] ?? 0)
+  }
+  const [w, h] = [dim('w'), dim('h')]
+  if (w < MIN_TARGET || h < MIN_TARGET) problems.push(`${at(el)}: icon-only button measures ${w} by ${h} px, below ${MIN_TARGET} by ${MIN_TARGET}`)
+  return problems
+}
+
+/** Height in px of the hit area of a switch: its `h-` class plus an invisible `before:-inset-y-[Npx]` on both sides. */
+function switchHitHeight(el: ts.JsxOpeningLikeElement): number {
+  const cls = attrOf(el, 'className')
+  const text = cls ? literalsOf(cls).map((l) => l.text).join(' ') : ''
+  const extra = Number(text.match(/(?:^|\s)before:-inset-y-\[(\d+(?:\.\d+)?)px\]/)?.[1] ?? 0)
+  return (classSizes(el).h ?? 0) + 2 * extra
+}
+
 /** `opts.inverse`: a file whose surfaces are dark in both themes; each text colour is checked against the backgrounds of its own element and its ancestors, and the pairs are collected in `opts.pairs` as `theme|fg|bg`. */
 function scanSource(file: string, source: string, colors: Colors, opts: { inverse?: boolean; pairs?: Set<string> } = {}): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -533,6 +604,7 @@ function scanSource(file: string, source: string, colors: Colors, opts: { invers
         }
       }
     }
+    problems.push(...iconButtonProblems(el, at))
     if (attrText(el, 'role') === 'switch') {
       const missing = [attrOf(el, 'aria-checked') ? '' : 'aria-checked', attrOf(el, 'aria-label') || attrOf(el, 'aria-labelledby') ? '' : 'accessible name'].filter(Boolean)
       if (missing.length) problems.push(`${at(el)}: switch is missing ${missing.join(' and ')}`)
@@ -672,6 +744,49 @@ describe('Design OS console scan', () => {
     expect(faint.some((p) => p.includes('(dark)'))).toBe(true)
     expect(scan('const a = <button role="switch" className="bg-slate-500" />').join()).toContain('missing aria-checked and accessible name')
     expect(scan('const a = <button role="switch" aria-checked="true" aria-label="x" className="bg-indigo-500 dark:bg-indigo-400" />')).toEqual([])
+  })
+
+  it('names and sizes icon-only buttons', () => {
+    const unnamed = [
+      '<button className="p-1"><X className="w-4 h-4" /></button>',
+      '<button title="Close" className="p-1"><X className="w-4 h-4" /></button>',
+      '<button className="p-1">{open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}</button>',
+    ]
+    for (const f of unnamed) expect(scan(`const a = ${f}`).join(), f).toContain('no accessible name')
+    expect(scan('const a = <button aria-label="Close" className="p-1"><X className="w-4 h-4" /></button>')).toEqual([])
+    expect(scan('const a = <button aria-labelledby="t" className="p-1"><X className="w-4 h-4" /></button>')).toEqual([])
+    // Content other than icons is a name of its own.
+    expect(scan('const a = <button className="p-1"><X className="w-4 h-4" /> Close</button>')).toEqual([])
+    expect(scan('const a = <button className="p-1">{open ? <X className="w-4 h-4" /> : label}</button>')).toEqual([])
+  })
+
+  it('measures icon-only buttons against 24 px', () => {
+    const small = [
+      '<button aria-label="x" className="p-0.5"><Minus className="w-3 h-3" /></button>',
+      '<button aria-label="x"><Eye className="w-4 h-4" /></button>',
+      '<button aria-label="x" className="w-4 h-4 p-1"><X className="w-4 h-4" /></button>',
+    ]
+    for (const f of small) expect(scan(`const a = ${f}`).join(), f).toContain('measures 16 by 16 px')
+    const ok = [
+      '<button aria-label="x" className="p-1"><X className="w-4 h-4" /></button>',
+      '<button aria-label="x" className="p-[5px]"><X className="w-3.5 h-3.5" /></button>',
+      '<button aria-label="x" className="w-6 h-6"><X className="w-4 h-4" /></button>',
+      '<button aria-label="x" className="min-w-6 min-h-6"><X className="w-4 h-4" /></button>',
+      '<button aria-label="x" className="p-1 sm:p-0 hover:p-0"><X className="size-4" /></button>',
+    ]
+    for (const f of ok) expect(scan(`const a = ${f}`), f).toEqual([])
+    // A switch is measured by its hit area instead.
+    expect(scan('const a = <button role="switch" aria-checked="true" aria-label="x" className="bg-indigo-500 dark:bg-indigo-400 w-6 h-3.5" />')).toEqual([])
+  })
+
+  it('extends the hit area of the model configuration switch to 24 px', () => {
+    const file = 'components/provider-management/ModelConfigTable.tsx'
+    const sf = ts.createSourceFile(file, read(resolve(__dirname, file)), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const toggle = allOpeningElements(sf).find((el) => attrText(el, 'role') === 'switch' && (attrText(el, 'aria-label') ?? '').includes('Enable'))
+    expect(toggle, 'no switch named "Enable {config name}"').toBeDefined()
+    expect(switchHitHeight(toggle as ts.JsxOpeningLikeElement)).toBeGreaterThanOrEqual(MIN_TARGET)
+    const fixture = ts.createSourceFile('F.tsx', 'const a = <button role="switch" className="w-6 h-3.5" />', ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    expect(switchHitHeight(allOpeningElements(fixture)[0] as ts.JsxOpeningLikeElement)).toBe(14)
   })
 
   it('fails outline-none in any variant', () => {

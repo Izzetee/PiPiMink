@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Users, Loader2 } from 'lucide-react'
+import { useState, useEffect, useCallback, useReducer } from 'react'
+import { Users, Loader2, AlertCircle } from 'lucide-react'
 import { AuthAndUsers } from '@/components/auth'
 import {
   fetchAuthProviders,
@@ -23,6 +23,11 @@ export function UsersPage() {
   const [groups, setGroups] = useState<Group[]>([])
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  // The counter keys the alert, so a repeated message is a new element and is announced again.
+  const [{ text: error, count: errorCount }, setError] = useReducer(
+    (state: { text: string | null; count: number }, text: string | null) => ({ text, count: state.count + 1 }),
+    { text: null, count: 0 },
+  )
 
   const loadData = useCallback(async () => {
     try {
@@ -36,8 +41,9 @@ export function UsersPage() {
       setUsers(u)
       setGroups(g)
       setAuditLog(a)
+      setError(null)
     } catch (err) {
-      console.error('Failed to load auth data:', err)
+      setError(err instanceof Error ? err.message : 'Failed to load auth data')
     } finally {
       setIsLoading(false)
     }
@@ -50,7 +56,7 @@ export function UsersPage() {
       await saveAuthProvider(provider)
       await loadData()
     } catch (err) {
-      console.error('Failed to save provider:', err)
+      setError(err instanceof Error ? err.message : 'Failed to save provider')
     }
   }, [loadData])
 
@@ -59,7 +65,7 @@ export function UsersPage() {
       await testAuthProvider(providerId)
       await loadData()
     } catch (err) {
-      console.error('Failed to test provider:', err)
+      setError(err instanceof Error ? err.message : 'Failed to test provider')
     }
   }, [loadData])
 
@@ -68,7 +74,7 @@ export function UsersPage() {
       await changeUserRole(userId, role)
       await loadData()
     } catch (err) {
-      console.error('Failed to change user role:', err)
+      setError(err instanceof Error ? err.message : 'Failed to change user role')
     }
   }, [loadData])
 
@@ -77,7 +83,7 @@ export function UsersPage() {
       await deleteUser(userId, reason)
       await loadData()
     } catch (err) {
-      console.error('Failed to delete user:', err)
+      setError(err instanceof Error ? err.message : 'Failed to delete user')
     }
   }, [loadData])
 
@@ -86,7 +92,7 @@ export function UsersPage() {
       await addLocalUser(name, email, role)
       await loadData()
     } catch (err) {
-      console.error('Failed to add local user:', err)
+      setError(err instanceof Error ? err.message : 'Failed to add local user')
     }
   }, [loadData])
 
@@ -95,7 +101,7 @@ export function UsersPage() {
       await changeGroupRole(groupId, role)
       await loadData()
     } catch (err) {
-      console.error('Failed to change group role:', err)
+      setError(err instanceof Error ? err.message : 'Failed to change group role')
     }
   }, [loadData])
 
@@ -104,7 +110,7 @@ export function UsersPage() {
       await addRoutingRule(groupId, rule)
       await loadData()
     } catch (err) {
-      console.error('Failed to add routing rule:', err)
+      setError(err instanceof Error ? err.message : 'Failed to add routing rule')
     }
   }, [loadData])
 
@@ -113,7 +119,7 @@ export function UsersPage() {
       await removeRoutingRule(groupId, ruleId)
       await loadData()
     } catch (err) {
-      console.error('Failed to remove routing rule:', err)
+      setError(err instanceof Error ? err.message : 'Failed to remove routing rule')
     }
   }, [loadData])
 
@@ -132,6 +138,23 @@ export function UsersPage() {
         <Users className="w-6 h-6 text-indigo-600 dark:text-indigo-400" strokeWidth={1.75} />
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Users</h1>
       </div>
+      {error && (
+        <div key={errorCount} role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50/60 dark:border-red-500/20 dark:bg-red-950/30 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-700 dark:text-red-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+            <button
+              onClick={() => {
+                setError(null)
+                document.querySelector<HTMLElement>('main')?.focus()
+              }}
+              className="ml-auto text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
       <AuthAndUsers
         authProviders={providers}
         users={users}
