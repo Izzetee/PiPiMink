@@ -56,7 +56,8 @@ it), the theme toggle and "Log out".
   the instance reports an admin key, a visible label "Admin API key" above a password field and a "Use key" button that
   stores the key and shows the page without a reload. Admins, browsers with a stored key and instances without OAuth see
   the pages. A key the server rejects (`401`) is removed from the browser unless a new one replaced it meanwhile, and the
-  console stays where it is; only a `401` without a stored key leads to `/auth/login`. `/auth/me` is asked without the
+  console stays where it is (the state then shows the alert "Key rejected (401)", the key field points to it, and focus
+  moves to the page content whenever this state appears or goes away); only a `401` without a stored key leads to `/auth/login`. `/auth/me` is asked without the
   stored key, so the identity is always the session's.
 - **Menu open**: the panel fades in (not with reduced motion); it closes after a choice and with Escape.
 

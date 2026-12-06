@@ -13,6 +13,7 @@ import {
   updateModelReasoning,
   fetchModelBenchmarkResults,
 } from '@/api'
+import { useKeyRemoved } from '@/hooks/useKeyRemoved'
 import type {
   Model,
   DashboardStats,
@@ -41,6 +42,7 @@ export function ModelsPage() {
   const [benchmarkJudge, setBenchmarkJudge] = useState<string | undefined>()
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [showApiKeyPrompt, setShowApiKeyPrompt] = useState(false)
+  useKeyRemoved(() => setShowApiKeyPrompt(true))
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const loadModels = useCallback(async () => {

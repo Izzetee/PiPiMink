@@ -4,12 +4,14 @@ import { Key } from 'lucide-react'
 interface AdminRequiredProps {
   userName: string
   canUseKey: boolean
+  keyRejected?: boolean
   onUseKey: (key: string) => void
 }
 
-export function AdminRequired({ userName, canUseKey, onUseKey }: AdminRequiredProps) {
+export function AdminRequired({ userName, canUseKey, keyRejected = false, onUseKey }: AdminRequiredProps) {
   const [value, setValue] = useState('')
   const inputId = useId()
+  const rejectedId = useId()
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -26,6 +28,10 @@ export function AdminRequired({ userName, canUseKey, onUseKey }: AdminRequiredPr
           <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5 mb-2">
             You are signed in as {userName}. This page needs an administrator.
           </p>
+          {/* The live region stays mounted so the text, added after a rejection, is announced. */}
+          <p id={rejectedId} role="alert" className="text-xs font-medium text-red-700 dark:text-red-300 mb-2 empty:hidden">
+            {keyRejected ? 'Key rejected (401)' : ''}
+          </p>
           {canUseKey && (
             <form onSubmit={submit}>
               <label htmlFor={inputId} className="block text-xs font-medium text-amber-800 dark:text-amber-300 mb-1">
@@ -36,6 +42,8 @@ export function AdminRequired({ userName, canUseKey, onUseKey }: AdminRequiredPr
                   id={inputId}
                   type="password"
                   autoComplete="off"
+                  required
+                  aria-describedby={keyRejected ? rejectedId : undefined}
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   className="flex-1 max-w-xs px-3 py-1.5 text-sm rounded-lg border border-slate-500 bg-white dark:border-slate-400 dark:bg-slate-800 dark:text-slate-200"

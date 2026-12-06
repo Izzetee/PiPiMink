@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { StrictMode, useRef, useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi, describe, it, expect } from 'vitest'
@@ -89,5 +89,40 @@ describe('useDialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Open' })).toBeNull()
     expect(screen.getByTestId('main')).toHaveFocus()
+  })
+
+  it('keeps initial focus under StrictMode', async () => {
+    const user = userEvent.setup()
+    render(<StrictMode><Demo /></StrictMode>)
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus()
+  })
+
+  it('does not steal focus from a form that replaces the dialog', async () => {
+    const user = userEvent.setup()
+    function Swap() {
+      const [which, setWhich] = useState<'none' | 'a' | 'b'>('none')
+      return (
+        <main tabIndex={-1}>
+          <button onClick={() => setWhich('a')}>Open</button>
+          {which === 'a' && <Form key="a" onSwitch={() => setWhich('b')} />}
+          {which === 'b' && <Form key="b" autoFocusField />}
+        </main>
+      )
+    }
+    function Form({ onSwitch, autoFocusField }: { onSwitch?: () => void; autoFocusField?: boolean }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useDialog(ref, () => {})
+      return (
+        <div ref={ref} role="dialog" aria-label="Form">
+          <button onClick={onSwitch}>Switch</button>
+          {autoFocusField && <input aria-label="Field B" autoFocus />}
+        </div>
+      )
+    }
+    render(<StrictMode><Swap /></StrictMode>)
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    await user.click(screen.getByRole('button', { name: 'Switch' }))
+    expect(screen.getByRole('textbox', { name: 'Field B' })).toHaveFocus()
   })
 })

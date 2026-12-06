@@ -263,6 +263,9 @@ function AddKeyModal({
   onClose: () => void
 }) {
   const titleId = useId()
+  const envLabelId = useId()
+  const envValueId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
   const [selectedEnv, setSelectedEnv] = useState(preselectEnvVar)
@@ -289,16 +292,28 @@ function AddKeyModal({
 
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label id={envLabelId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Environment Variable
             </label>
-            <div className="relative">
+            {/* Escape closes an open list first; the dialog closes on the next Escape. */}
+            <div
+              className="relative"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && dropdownOpen) {
+                  e.preventDefault()
+                  setDropdownOpen(false)
+                  triggerRef.current?.focus()
+                }
+              }}
+            >
               <button
+                ref={triggerRef}
+                aria-labelledby={`${envLabelId} ${envValueId}`}
                 data-autofocus
                 onClick={() => setDropdownOpen(!dropdownOpen)}
                 className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-500 transition-colors"
               >
-                <span className={selectedEnv ? 'font-mono text-xs' : 'text-slate-500 dark:text-slate-300'}>
+                <span id={envValueId} className={selectedEnv ? 'font-mono text-xs' : 'text-slate-500 dark:text-slate-300'}>
                   {selectedEnv || 'Select env var...'}
                 </span>
                 <ChevronDown aria-hidden="true" className="w-4 h-4 text-slate-500 dark:text-slate-300" strokeWidth={1.5} />
@@ -380,6 +395,7 @@ function EditKeyModal({
   onClose: () => void
 }) {
   const titleId = useId()
+  const valueId = useId()
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
   const [value, setValue] = useState('')
@@ -417,11 +433,12 @@ function EditKeyModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label htmlFor={valueId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               New Value
             </label>
             <div className="relative">
               <input
+                id={valueId}
                 data-autofocus
                 type={showValue ? 'text' : 'password'}
                 value={value}

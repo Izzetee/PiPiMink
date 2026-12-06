@@ -38,11 +38,26 @@ describe('UsersPage errors', () => {
     loadOk()
     api.changeUserRole.mockRejectedValue(new Error('PUT /admin/auth/users/u1/role: 500'))
 
-    render(<UsersPage />)
+    render(<main tabIndex={-1} data-testid="main"><UsersPage /></main>)
     await user.click(await screen.findByRole('button', { name: 'Change role' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('PUT /admin/auth/users/u1/role: 500')
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(screen.getByTestId('main')).toHaveFocus()
+  })
+
+  it('renders a repeated message as a new alert element, so it is announced again', async () => {
+    const user = userEvent.setup()
+    loadOk()
+    api.changeUserRole.mockRejectedValue(new Error('PUT /admin/auth/users/u1/role: 500'))
+
+    render(<UsersPage />)
+    await user.click(await screen.findByRole('button', { name: 'Change role' }))
+    const first = await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: 'Change role' }))
+
+    await waitFor(() => expect(screen.getByRole('alert')).not.toBe(first))
+    expect(screen.getByRole('alert')).toHaveTextContent('PUT /admin/auth/users/u1/role: 500')
   })
 })

@@ -26,10 +26,12 @@ export function wrapTab(container: HTMLElement, e: KeyboardEvent): void {
 }
 
 // Remembers the focused element while rendering (before React's autoFocus moves it) and gives focus back on unmount:
-// to that element, or to the page content when it is gone.
+// to that element, or to the page content when it is gone. Only when focus was lost (on the body): a replacement form
+// that took focus already, or a StrictMode effect replay with the dialog still open, keeps it.
 export function useReturnFocus(): void {
   const [opener] = useState(() => document.activeElement)
   useEffect(() => () => {
+    if (document.activeElement && document.activeElement !== document.body) return
     const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected
       ? opener
       : document.querySelector<HTMLElement>('main')

@@ -20,6 +20,7 @@ interface ProviderModalProps {
 export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps) {
   const enabledLabelId = useId()
   const titleId = useId()
+  const nameId = useId()
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
   const [form, setForm] = useState({
@@ -74,10 +75,11 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Name */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor={nameId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
               Name <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
+              id={nameId}
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}

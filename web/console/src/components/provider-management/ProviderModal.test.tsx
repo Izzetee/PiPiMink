@@ -22,6 +22,7 @@ describe('ProviderModal', () => {
 
     expect(screen.getByRole('dialog', { name: 'Add Provider' })).toHaveAttribute('aria-modal', 'true')
     expect(screen.getAllByRole('textbox')[0]).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveFocus()
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 

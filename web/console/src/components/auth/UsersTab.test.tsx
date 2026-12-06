@@ -47,6 +47,7 @@ describe('UsersTab row actions', () => {
     const dialog = screen.getByRole('dialog', { name: 'Delete User — GDPR Data Purge' })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(reasonField()).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: /Reason for deletion/ })).toBe(reasonField())
   })
 
   it('closes with Escape or Cancel, returns focus and reopens with an empty reason', async () => {

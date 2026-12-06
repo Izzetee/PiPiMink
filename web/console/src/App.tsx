@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router'
 import { Cpu, Network, Wrench, Settings, BarChart3, Users, Loader2 } from 'lucide-react'
 import { AppShell, AdminRequired, type NavItem } from '@/components/shell'
@@ -31,6 +31,23 @@ function AppLayout() {
   const { user, isAuthenticated, oauthEnabled, isLoading, logout } = useAuth()
   const { needsSetup, status, isLoading: setupLoading, refetch: refetchSetup } = useSetupStatus()
   const storedKey = useSyncExternalStore(subscribeApiKey, getApiKey)
+  const needsAdmin = oauthEnabled && isAuthenticated && user?.role !== 'admin' && !storedKey
+
+  // A key that disappears (rejected with 401) is reported in the admin access state; a new key clears the message.
+  const [keyRejected, setKeyRejected] = useState(false)
+  const prevKey = useRef(storedKey)
+  useEffect(() => {
+    if (storedKey) setKeyRejected(false)
+    else if (prevKey.current) setKeyRejected(true)
+    prevKey.current = storedKey
+  }, [storedKey])
+
+  // The focused element unmounts when the gate switches; focus the page content instead of losing it to the body.
+  const prevNeedsAdmin = useRef(needsAdmin)
+  useEffect(() => {
+    if (prevNeedsAdmin.current !== needsAdmin) document.querySelector<HTMLElement>('main')?.focus()
+    prevNeedsAdmin.current = needsAdmin
+  }, [needsAdmin])
 
   if (isLoading || setupLoading) {
     return (
@@ -57,11 +74,11 @@ function AppLayout() {
     : { name: 'Admin', role: 'admin' as const }
 
   // A signed-in non-admin without an admin key cannot use any admin page; do not mount them (no admin request).
-  const needsAdmin = oauthEnabled && isAuthenticated && user?.role !== 'admin' && !storedKey
   const gate = (page: React.ReactElement) => needsAdmin
     ? <AdminRequired
         userName={user?.name || user?.email || 'a user'}
         canUseKey={status?.adminKeyConfigured === true}
+        keyRejected={keyRejected}
         onUseKey={setApiKey}
       />
     : page

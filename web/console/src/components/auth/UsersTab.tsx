@@ -401,6 +401,7 @@ function DeleteUserDialog({
 }) {
   const [reason, setReason] = useState('')
   const titleId = useId()
+  const reasonId = useId()
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
 
@@ -447,10 +448,11 @@ function DeleteUserDialog({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor={reasonId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
               Reason for deletion <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <textarea
+              id={reasonId}
               data-autofocus
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -494,6 +496,7 @@ function AddLocalUserDialog({
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<UserRole>('user')
   const titleId = useId()
+  const nameId = useId()
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
 
@@ -528,10 +531,11 @@ function AddLocalUserDialog({
         </div>
         <div className="px-6 py-4 space-y-3">
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor={nameId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Name
             </label>
             <input
+              id={nameId}
               data-autofocus
               type="text"
               value={name}

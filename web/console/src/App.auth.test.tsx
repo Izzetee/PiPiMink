@@ -93,5 +93,9 @@ describe('App with the real auth hooks', () => {
     expect(screen.queryByTestId('login-page')).toBeNull()
     expect(screen.getAllByText(/Ada/).length).toBeGreaterThan(0)
     expect(window.location.href).toBe(before)
+    // The rejection is announced and tied to the key field; focus moved to the page content, not lost to the body.
+    expect(screen.getByRole('alert')).toHaveTextContent('Key rejected (401)')
+    expect(screen.getByLabelText('Admin API key')).toHaveAccessibleDescription('Key rejected (401)')
+    expect(document.querySelector('main')).toHaveFocus()
   })
 })

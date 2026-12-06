@@ -97,4 +97,12 @@ the console SHALL decide between the page and the admin access state from that s
   the Providers page is shown, then the server rejects `good-key` and the page's next request is answered with `401`
   (`web/console/src/App.auth.test.tsx`, real `useAuth`)
 - **THEN** the heading "Admin access required" replaces the Providers page without a reload, the sign-in page is not
-  shown and the state names "Ada"
+  shown and the state names "Ada"; an alert "Key rejected (401)" is announced and the key field is described by it, and
+  focus moves to the page content
+
+#### Scenario: Key rejected with OAuth off
+
+- **WHEN** OAuth is off, a stale admin key is stored and the Providers page's request is answered with `401`
+  (`web/console/src/pages/ProvidersPage.test.tsx`)
+- **THEN** the key is removed, the page shows its "Admin API key required" prompt without a reload, and Save stores a
+  replacement key; the same holds for the Models, Config and Settings pages
