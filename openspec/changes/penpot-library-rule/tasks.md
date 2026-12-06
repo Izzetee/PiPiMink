@@ -14,8 +14,8 @@ only. Wording and decisions: `design.md` (D1-D7, "Wording").
 - [x] 1.4 Commit locally with explicit paths, `chore(agents): Penpot library rule and asset check for ux-designer`;
   check: `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes, `openspec validate --all --strict` passes,
   `git config user.email | grep -c '@users\.noreply\.github\.com$'` prints `1`, the staged secret grep and the public
-  text check of `AGENTS.md` print `0`, the guardrail count of `AGENTS.md` (workflow step 7) prints `3`, and
-  `git diff --name-only origin/main...HEAD | grep -cvE '^(\.pi/agents/ux-designer\.md|\.pi/skills/design-iteration/SKILL\.md|docs/agents\.md|openspec/changes/penpot-library-rule/)'`
+  text check of `AGENTS.md` print `0`, the guardrail count of `AGENTS.md` (workflow step 7) prints `4`, and
+  `git diff --name-only origin/main...HEAD | grep -cvE '^(AGENTS\.md|\.pi/agents/ux-designer\.md|\.pi/skills/design-iteration/SKILL\.md|docs/agents\.md|openspec/changes/penpot-library-rule/)'`
   prints `0`
 
 ## 2. Review and PR (orchestrator)
