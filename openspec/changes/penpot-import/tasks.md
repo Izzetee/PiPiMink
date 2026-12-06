@@ -5,16 +5,16 @@ owner merged `penpot-library-rule` (G1). Prompts P1-P6, the run table D8 and che
 
 ## 1. Repository docs (implementer, branch `docs/penpot-import`)
 
-- [ ] 1.1 Write `product/design-system/penpot.md` (design D3, D4, D5 with one table row per component, D7 drift and
+- [x] 1.1 Write `product/design-system/penpot.md` (design D3, D4, D5 with one table row per component, D7 drift and
   unlinked lines, D9; no code block); check: the two `jq` commands of D3 print `64` and `40`, the icon command of D3
   prints `80`,
   ``grep -cE '^\| `(Button|Input|Switch|Badge|Card|NavItem|Alert|Shell)/' product/design-system/penpot.md`` prints
   `35`, ``grep -cE '^```(js|javascript|ts)' product/design-system/penpot.md`` prints `0`,
   `cd web/console && npm ci && npx vitest run src/design-os.test.ts` passes, markdownlint passes
-- [ ] 1.2 Rename roadmap row 11 of `openspec/project.md` to `penpot-import` (D9); check:
+- [x] 1.2 Rename roadmap row 11 of `openspec/project.md` to `penpot-import` (D9); check:
   `grep -c 'penpot-enable' openspec/project.md` prints `0`, `grep -c 'penpot-import' openspec/project.md` prints `1`,
   markdownlint passes
-- [ ] 1.3 Commit locally, explicit paths, `docs(design): Penpot library naming rule and drift count`; check:
+- [x] 1.3 Commit locally, explicit paths, `docs(design): Penpot library naming rule and drift count`; check:
   `git config user.email | grep -c '@users\.noreply\.github\.com$'` prints `1`, the staged secret grep of `AGENTS.md`
   prints `0`, the public text check prints `0`
 

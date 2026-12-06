@@ -65,7 +65,7 @@ Open changes in `openspec/changes/`, in order. A change starts only after the on
 | 8 | `design-os-bootstrap`: Design OS product files for the console plus a drift test | M | none (after 3 for lint) | owner (guardrail) |
 | 9 | `ui-a11y-tokens`: console colour contrast, field borders and switch tracks, named switches, visible focus, working theme toggle | L | 8 | GO or owner |
 | 10 | `ui-a11y-shell`: shell keyboard and landmarks, status messages, focus not obscured, reduced motion | M | 9 | GO or owner |
-| 11 | `penpot-enable` (not yet planned): Penpot library from the Design OS files | M | 9 | owner |
+| 11 | `penpot-import`: Penpot library (colours, typographies, components) and the current console screens from the Design OS files, with a token drift count | M | 9, 10, `penpot-library-rule` | GO or owner |
 | 12 | `router-core-rust` (plan only): Rust routing core behind `LLMInterface`, architecture open | L | 1-7 | per milestone |
 | 13 | `gateway-auto-routing` (plan only): versioned benchmark export for an external AI gateway | L | 1-7 | per milestone |
 
