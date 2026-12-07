@@ -20,8 +20,8 @@ only. Wording and decisions: `design.md` (D1-D7, "Wording").
 
 ## 2. Review and PR (orchestrator)
 
-- [ ] 2.1 Diff review by `reviewer` and `security`; check: both verdicts `OK` or `OK with notes`
-- [ ] 2.2 Push the branch and open the PR with the PR text of `design.md`; check: `ci-ok` is green on the reviewed head
+- [x] 2.1 Diff review by `reviewer` and `security`; check: both verdicts `OK` or `OK with notes` (done before merge: reviewer and security OK on the branch)
+- [x] 2.2 Push the branch and open the PR with the PR text of `design.md`; check: `ci-ok` is green on the reviewed head (done: #130 merged 2026-12-06 by the owner, `ci-ok` green)
 
 ## Handoff
 
