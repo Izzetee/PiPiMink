@@ -96,8 +96,8 @@ the named version and confirms before any other agent runs (design, "Checks afte
   `0`,
   `git diff --name-only origin/main...HEAD | grep -cvE '^(product/design-system/penpot\.md|product/design-system/contrast\.md|product/product-roadmap\.md|openspec/changes/penpot-sync-a11y/)'`
   prints `0` (done 2026-12-07 by the orchestrator after the rebase onto main a2f5c25: vitest 37 passed; markdownlint 0 issues on the 132 tracked Markdown files, SETUP.md MD022 fixed in #144; openspec 20 passed; secret, public text, guardrail and scope counts `0`)
-- [ ] 4.4 Push `docs/penpot-sync-a11y` and open the PR with the PR text of `design.md` (orchestrator); check: `ci-ok`
-  is green on the reviewed head
+- [x] 4.4 Push `docs/penpot-sync-a11y` and open the PR with the PR text of `design.md` (orchestrator); check: `ci-ok`
+  is green on the reviewed head (done: #145 squash-merged 2026-12-07, `ci-ok` green on 2ee2980)
 
 ## Handoff
 
