@@ -98,6 +98,8 @@ named base, such as `indigo-50/80 on page`) is composited over that base.
 | `textMuted` | `indigo-50/40 on surface` | slate-500 on indigo-50/40 on white | 4.56 | 4.5 |
 | `textMuted` | `slate-50/50 on page` | slate-500 on slate-50/50 on slate-50 | 4.55 | 4.5 |
 | `slate-800/75` | `white/75 on page` | slate-800/75 on white/75 on slate-50 | 6.47 | 4.5 |
+| `error.text` | `warning.surface` | red-700 on amber-50 | 6.19 | 4.5 |
+| `fieldBorder` | `warning.surface` | slate-500 on amber-50 | 4.60 | 3 |
 
 ## Dark theme
 

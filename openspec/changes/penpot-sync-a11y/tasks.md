@@ -6,12 +6,12 @@ and the gates G0-G4 are those of `design.md`.
 
 ## 1. Repository docs before the runs (implementer, branch `docs/penpot-sync-a11y`)
 
-- [ ] 1.1 Append the two rows of design D6 to the end of the light table of `product/design-system/contrast.md`;
+- [x] 1.1 Append the two rows of design D6 to the end of the light table of `product/design-system/contrast.md`;
   check: `cd web/console && npm ci && npx vitest run src/design-os.test.ts` passes,
   `awk '/^## Light theme$/{f=1;next} /^## /{f=0} f&&/[0-9] \|$/{n++} END{print n+0}' product/design-system/contrast.md`
   prints `81` (79 + 2), the same command with `Dark theme` prints `71`,
   `npx markdownlint-cli2 product/design-system/contrast.md` passes
-- [ ] 1.2 Edit `product/design-system/penpot.md` as design D9 lists (component table with 51 rows, the disabled
+- [x] 1.2 Edit `product/design-system/penpot.md` as design D9 lists (component table with 51 rows, the disabled
   sentence, the list "Replaced components", the section `## Frames` with 18 rows, `drift: components expected=51`);
   check:
   ``grep -cE '^\| `[A-Z][A-Za-z]*/' product/design-system/penpot.md`` prints `51`,
@@ -27,7 +27,7 @@ and the gates G0-G4 are those of `design.md`.
   ``grep -cE '^```(js|javascript|ts)' product/design-system/penpot.md`` prints `0`,
   `npx markdownlint-cli2 product/design-system/penpot.md` passes, the design-os test of task 1.1 passes, and the
   disabled sentence, read against design D3, gives buttons 50 % opacity and `Select/Disabled` none
-- [ ] 1.3 Commit locally, explicit paths, `docs(design): Penpot component and frame list for console v0.8.1`; check:
+- [x] 1.3 Commit locally, explicit paths, `docs(design): Penpot component and frame list for console v0.8.1`; check:
   `git config user.email | grep -c '@users\.noreply\.github\.com$'` prints `1`, the staged secret grep of `AGENTS.md`
   prints `0`, the public text check of `AGENTS.md` prints `0`,
   `git diff --cached --name-only | grep -cvE '^product/design-system/(penpot|contrast)\.md$'` prints `0` before the
