@@ -319,7 +319,7 @@ export function TaskCard({
                           ) : (
                             <span className="w-3 flex-shrink-0" />
                           )}
-                          <span className="w-48 truncate font-mono text-slate-700 dark:text-slate-300 flex-shrink-0">
+                          <span className="w-24 sm:w-48 truncate font-mono text-slate-700 dark:text-slate-300 flex-shrink-0">
                             {r.modelName}
                           </span>
                           <div className="flex-1 flex items-center gap-2 min-w-0">

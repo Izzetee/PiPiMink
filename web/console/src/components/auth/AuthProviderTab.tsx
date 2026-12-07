@@ -82,9 +82,7 @@ function ProviderCard({ provider, onSave, onTest }: ProviderCardProps) {
 
   return (
     <div
-      className={`bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden ${
-        isComingSoon ? 'opacity-75' : ''
-      }`}
+      className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden"
     >
       {/* Card header */}
       <div className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/50">
@@ -209,6 +207,7 @@ function OAuthFields({
 }) {
   const [showSecret, setShowSecret] = useState(false)
   const toggleLabelId = useId()
+  const fieldIdBase = useId()
 
   const fields = [
     { label: 'Issuer URL', value: provider.issuerUrl, mono: true },
@@ -230,11 +229,18 @@ function OAuthFields({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-      {fields.map((field) => (
+      {fields.map((field, i) => (
         <div key={field.label} className={field.label === 'Issuer URL' || field.label === 'Redirect URI' ? 'sm:col-span-2' : ''}>
-          <label id={field.toggle ? toggleLabelId : undefined} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-            {field.label}
-          </label>
+          {isEditing && !disabled && !field.toggle ? (
+            <label htmlFor={`${fieldIdBase}-${i}`} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              {field.label}
+            </label>
+          ) : (
+            // a caption, not a label, unless the switch below refers to it
+            <span id={isEditing && !disabled ? toggleLabelId : undefined} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              {field.label}
+            </span>
+          )}
           {isEditing && !disabled ? (
             field.toggle ? (
               <div className="flex items-center gap-2">
@@ -262,6 +268,7 @@ function OAuthFields({
             ) : (
               <div className="relative">
                 <input
+                  id={`${fieldIdBase}-${i}`}
                   type={field.secret && !showSecret ? 'password' : 'text'}
                   defaultValue={field.value ?? ''}
                   className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:border-indigo-500"
@@ -339,16 +346,22 @@ function LdapFields({
     { label: 'Search Filter', value: provider.searchFilter },
     { label: 'Group Mapping', value: provider.groupMapping },
   ]
+  const fieldIdBase = useId()
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-      {fields.map((field) => (
+      {fields.map((field, i) => (
         <div key={field.label} className={field.label === 'Server URL' ? 'sm:col-span-2' : ''}>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-            {field.label}
-          </label>
+          {isEditing && !disabled ? (
+            <label htmlFor={`${fieldIdBase}-${i}`} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              {field.label}
+            </label>
+          ) : (
+            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{field.label}</span>
+          )}
           {isEditing && !disabled ? (
             <input
+              id={`${fieldIdBase}-${i}`}
               type="text"
               defaultValue={field.value ?? ''}
               disabled={disabled}

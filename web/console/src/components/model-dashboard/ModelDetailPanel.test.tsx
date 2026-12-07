@@ -24,6 +24,13 @@ function setup() {
   return { onResetModel, onDeleteModel }
 }
 
+describe('ModelDetailPanel row', () => {
+  it('puts the id on the detail row for the row button aria-controls', () => {
+    render(<table><tbody><ModelDetailPanel id="detail-m1" model={model} benchmarks={null} /></tbody></table>)
+    expect(screen.getByRole('button', { name: 'Reset Model' }).closest('tr')).toHaveAttribute('id', 'detail-m1')
+  })
+})
+
 describe('ModelDetailPanel inline confirmations', () => {
   it('reset: focus on Cancel inside the named group, then back on Reset Model', async () => {
     const user = userEvent.setup()

@@ -107,6 +107,7 @@ function GroupCard({
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-slate-500 dark:text-slate-400" />
             <select
+              aria-label={`Role of ${group.name}`}
               value={group.role}
               onChange={(e) =>
                 onChangeRole?.(group.id, e.target.value as UserRole)
@@ -253,6 +254,7 @@ function AddRuleForm({
     <div className="p-3 rounded-lg border border-indigo-200 dark:border-indigo-800/50 bg-indigo-50/50 dark:bg-indigo-900/10 space-y-2.5">
       <div className="flex items-center gap-2">
         <select
+          aria-label="Rule type"
           value={type}
           onChange={(e) => setType(e.target.value)}
           className="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
@@ -268,6 +270,7 @@ function AddRuleForm({
       {type !== 'allow_all' && (
         <input
           type="text"
+          aria-label="Rule values"
           value={values}
           onChange={(e) => setValues(e.target.value)}
           placeholder={
@@ -281,6 +284,7 @@ function AddRuleForm({
 
       <input
         type="text"
+        aria-label="Rule description"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         placeholder="Description of this rule"

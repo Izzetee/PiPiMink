@@ -388,9 +388,10 @@ export function ModelsPage() {
               <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5 mb-2">
                 Set your ADMIN_API_KEY to enable model operations (discover, tag, benchmark, enable/disable).
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
                   type="password"
+                  aria-label="Admin API key"
                   placeholder="Enter API key..."
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Shield } from 'lucide-react'
 import { setApiKey } from '@/api/client'
 
@@ -8,6 +8,7 @@ interface LoginPageProps {
 
 export function LoginPage({ oauthEnabled }: LoginPageProps) {
   const [apiKeyValue, setApiKeyValue] = useState('')
+  const apiKeyId = useId()
 
   function handleApiKeySubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -53,10 +54,11 @@ export function LoginPage({ oauthEnabled }: LoginPageProps) {
 
           <form onSubmit={handleApiKeySubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label htmlFor={apiKeyId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Admin API Key
               </label>
               <input
+                id={apiKeyId}
                 type="password"
                 value={apiKeyValue}
                 onChange={(e) => setApiKeyValue(e.target.value)}

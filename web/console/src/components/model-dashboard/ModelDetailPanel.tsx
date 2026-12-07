@@ -5,6 +5,7 @@ import type {
   ExpandedModelBenchmarks,
   BenchmarkCategory,
 } from '@/types/model-dashboard'
+import { useTabs } from '@/hooks/useTabs'
 import { Tag, FlaskConical, Brain, ChevronUp, RotateCcw, Trash2 } from 'lucide-react'
 
 const categoryOrder: BenchmarkCategory[] = [
@@ -29,6 +30,8 @@ function scoreBg(score: number): string {
 }
 
 interface ModelDetailPanelProps {
+  /** id of the detail row, referenced by the row button's aria-controls */
+  id?: string
   model: Model
   benchmarks: ExpandedModelBenchmarks | null
   benchmarkJudge?: string
@@ -41,6 +44,7 @@ interface ModelDetailPanelProps {
 }
 
 export function ModelDetailPanel({
+  id,
   model,
   benchmarks,
   benchmarkJudge,
@@ -75,6 +79,7 @@ export function ModelDetailPanel({
     { key: 'overview', label: 'Overview' },
     { key: 'benchmarks', label: 'Benchmarks' },
   ]
+  const { current, listProps, tabProps, panelProps } = useTabs(tabs.map((t) => t.key), activeTab, setActiveTab, 'Model details')
 
   const resultsByCategory = benchmarks
     ? benchmarks.results.reduce<Record<string, typeof benchmarks.results>>(
@@ -89,28 +94,28 @@ export function ModelDetailPanel({
     : {}
 
   return (
-    <tr>
+    <tr id={id}>
       <td
         colSpan={9}
         className="p-0 border-b border-slate-100 dark:border-slate-700/50"
       >
         <div className="bg-slate-50/50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-700/30">
           <div className="flex items-center justify-between px-5 border-b border-slate-200/60 dark:border-slate-700/40">
-            <div className="flex gap-0">
+            <div {...listProps} className="flex gap-0">
               {tabs.map((tab) => (
                 <button
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
+                  {...tabProps(tab.key)}
                   className={`
                     px-4 py-2.5 text-sm font-medium transition-colors relative
-                    ${activeTab === tab.key
+                    ${current === tab.key
                       ? 'text-indigo-600 dark:text-indigo-400'
                       : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
                     }
                   `}
                 >
                   {tab.label}
-                  {activeTab === tab.key && (
+                  {current === tab.key && (
                     <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-indigo-500 dark:bg-indigo-400 rounded-full" />
                   )}
                 </button>
@@ -125,8 +130,8 @@ export function ModelDetailPanel({
             </button>
           </div>
 
-          <div className="p-5">
-            {activeTab === 'overview' && (
+          <div {...panelProps} tabIndex={0} className="p-5">
+            {current === 'overview' && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
@@ -350,7 +355,7 @@ export function ModelDetailPanel({
               </div>
             )}
 
-            {activeTab === 'benchmarks' && (
+            {current === 'benchmarks' && (
               <div>
                 {Object.keys(resultsByCategory).length > 0 && (benchmarks?.benchmarkJudge || benchmarkJudge) && (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">

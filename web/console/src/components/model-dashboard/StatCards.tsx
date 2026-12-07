@@ -32,6 +32,7 @@ export function StatCards({ stats, activeFilter, onFilterChange }: StatCardsProp
           <button
             key={key}
             onClick={() => onFilterChange?.(key)}
+            aria-pressed={isActive}
             className={`
               group relative rounded-xl border px-4 py-3.5 text-left transition-all duration-200               ${isActive
                 ? 'border-indigo-200 bg-indigo-50/80 dark:border-indigo-500/30 dark:bg-indigo-950/40 ring-1 ring-indigo-200 dark:ring-indigo-500/20'
@@ -49,7 +50,7 @@ export function StatCards({ stats, activeFilter, onFilterChange }: StatCardsProp
                 strokeWidth={1.75}
               />
               {isActive && (
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />
               )}
             </div>
             <p

@@ -21,6 +21,12 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
   const enabledLabelId = useId()
   const titleId = useId()
   const nameId = useId()
+  const typeId = useId()
+  const baseUrlId = useId()
+  const apiKeyEnvId = useId()
+  const apiKeyEnvHintId = useId()
+  const timeoutId = useId()
+  const rateLimitId = useId()
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
   const [form, setForm] = useState({
@@ -73,14 +79,19 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span> Required
+          </p>
+
           {/* Name */}
           <div>
             <label htmlFor={nameId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Name <span className="text-red-700 dark:text-red-400">*</span>
+              Name <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
               id={nameId}
               type="text"
+              aria-required="true"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="e.g. openai, az-foundry, local"
@@ -91,10 +102,11 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
 
           {/* Type */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor={typeId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
               Type
             </label>
             <select
+              id={typeId}
               value={form.type}
               onChange={(e) =>
                 setForm({ ...form, type: e.target.value as ProviderType })
@@ -109,11 +121,13 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
 
           {/* Base URL */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Base URL <span className="text-red-700 dark:text-red-400">*</span>
+            <label htmlFor={baseUrlId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+              Base URL <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
+              id={baseUrlId}
               type="text"
+              aria-required="true"
               value={form.baseUrl}
               onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
               placeholder="https://api.example.com"
@@ -123,17 +137,19 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
 
           {/* API Key Env */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor={apiKeyEnvId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
               API Key Environment Variable
             </label>
             <input
+              id={apiKeyEnvId}
               type="text"
+              aria-describedby={apiKeyEnvHintId}
               value={form.apiKeyEnv}
               onChange={(e) => setForm({ ...form, apiKeyEnv: e.target.value })}
               placeholder="MY_API_KEY"
               className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 transition-colors"
             />
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <p id={apiKeyEnvHintId} className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               Name of the environment variable holding the API key. Leave empty if none required.
             </p>
           </div>
@@ -141,10 +157,11 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
           {/* Timeout + Rate Limit (side by side) */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+              <label htmlFor={timeoutId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                 Timeout
               </label>
               <input
+                id={timeoutId}
                 type="text"
                 value={form.timeout}
                 onChange={(e) => setForm({ ...form, timeout: e.target.value })}
@@ -153,10 +170,11 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+              <label htmlFor={rateLimitId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                 Rate Limit (seconds)
               </label>
               <input
+                id={rateLimitId}
                 type="number"
                 value={form.rateLimitSeconds ?? ''}
                 onChange={(e) =>

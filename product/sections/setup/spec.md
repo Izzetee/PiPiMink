@@ -33,7 +33,7 @@ Closing note: "You can change all of these settings later in the Console."
 
 ## UI elements
 
-Centred card on the slate page background; step indicators with icons; template choices; a visible text input for the admin API key (setup step 1, shown in the clear), password inputs for
+Centred card on the slate page background; step indicators as an ordered list with icons; template choices; a visible text input for the admin API key (setup step 1, shown in the clear), password inputs for
 provider keys and for the login key; a generate-key button; primary indigo action buttons; inline red error text.
 
 ## States
@@ -57,7 +57,13 @@ API key, provider and model clients.
 
 ## Accessibility
 
-The wizard and the login form are single-column forms with visible labels or headings; Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`.
- the step indicators show
-progress by icon, colour and label. The generate-key button is named "Generate random key". The three errors (admin key, provider, discovery) are alerts. The provider key and the login key fields are password inputs; the admin API key field of setup step 1 is a plain text
-input, so the key is visible while typed or generated. Current facts, not a promise.
+The wizard and the login form are single-column forms; Text, field borders and switch tracks use the roles checked in
+`design-system/contrast.md`. The step indicators are an ordered list named "Setup progress"; the current step carries
+`aria-current="step"` and a completed step reads "(done)" next to its hidden check icon. The admin API key field is
+named by the step heading "Set an admin API key"; while its save error shows, the error text is its description and the
+field is `aria-invalid`. The provider key field is labelled by its variable name and described by the provider error
+while it shows; the login key field is labelled "Admin API Key". The provider templates are a group named "Provider
+template" whose buttons carry `aria-pressed`. The generate-key button is named "Generate random key". The three errors
+(admin key, provider, discovery) are alerts. The provider key and the login key fields are password inputs; the admin
+API key field of setup step 1 is a plain text input, so the key is visible while typed or generated. Current facts,
+not a promise.

@@ -52,7 +52,24 @@ Console types: `web/console/src/types/auth.ts`. Client: `web/console/src/api/aut
 
 ## Accessibility
 
-Tabs are plain buttons without tab roles. The auto-provision toggle is a named switch (`role="switch"`,
-`aria-checked`, named by its field label). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. Dialogs: the add local user and delete user ("Delete User — GDPR Data Purge", focus on the reason field) modals carry `role="dialog"` (`alertdialog` for a confirmation without fields, described by its message) with `aria-modal="true"`, named by their visible title; opening moves focus to the first control (`data-autofocus`), Tab and Shift+Tab wrap inside, Escape cancels as the cancel button does, and closing returns focus to the opener, or to `main` when the opener is gone (`hooks/useDialog.ts`); their close buttons are named "Close". The row actions button is named "Actions for {name}" and carries `aria-expanded` and `aria-controls`; its one-item menu is a disclosure that closes with Escape (focus back on the button), and "Delete User" focuses the button first so the dialog returns focus there. Destructive actions use a dedicated modal with a required reason. Role and
-status are shown by a word as well as by colour. Table headers are `th` cells; the search fields have placeholders but
-no visible labels. The Users page loading spinner is a status message with text. Errors are shown in an alert banner and announced. Current facts, not a promise.
+The tabs are a tab list named "Auth & Users sections" (`role="tablist"`, `aria-selected`, only the selected tab in the
+Tab order, ArrowLeft and ArrowRight wrapping, Home and End, a `tabpanel` named by its tab); when "Groups" disappears
+while selected, "Auth Provider" becomes selected. The auto-provision toggle is a named switch (`role="switch"`,
+`aria-checked`, named by its field label). Visible field labels are tied to their fields (the OAuth and LDAP edit
+fields, the add local user dialog's Name, Email and Role). Fields without a visible label are named: "Search users",
+"Filter by role", "Filter by source", "Role of {name}" in the user table, "Role of {group}", "Rule type", "Rule values"
+and "Rule description" in the groups tab, and "Filter by action" in the audit log. The LDAP "Coming Soon" card is drawn
+at full opacity; the amber badge and the disabled fields show its state. "Add User" is named at every width (its text is
+hidden below 640 px). The user table's sortable headers hold buttons; the sorted header carries `aria-sort` and the sort
+icons are hidden from assistive technology. The user table scrolls sideways inside its own container and is replaced by
+cards below 640 px. Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. Dialogs:
+the add local user and delete user ("Delete User — GDPR Data Purge", focus on the reason field) modals carry
+`role="dialog"` (`alertdialog` for a confirmation without fields, described by its message) with `aria-modal="true"`,
+named by their visible title; opening moves focus to the first control (`data-autofocus`), Tab and Shift+Tab wrap
+inside, Escape cancels as the cancel button does, and closing returns focus to the opener, or to `main` when the opener
+is gone (`hooks/useDialog.ts`); their close buttons are named "Close". The row actions button is named "Actions for
+{name}" and carries `aria-expanded` and `aria-controls`; its one-item menu is a disclosure that closes with Escape
+(focus back on the button), and "Delete User" focuses the button first so the dialog returns focus there. Destructive
+actions use a dedicated modal with a required reason. Role and status are shown by a word as well as by colour. The
+Users page loading spinner is a status message with text. Errors are shown in an alert banner and announced. Current
+facts, not a promise.

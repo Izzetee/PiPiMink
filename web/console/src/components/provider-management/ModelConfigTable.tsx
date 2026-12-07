@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ModelConfig, ProviderType } from '@/types/provider-management'
 import {
   Plus,
@@ -42,6 +42,12 @@ function ConfigForm({
   onCancel: () => void
 }) {
   const [form, setForm] = useState(initial)
+  const nameId = useId()
+  const typeId = useId()
+  const baseUrlId = useId()
+  const chatPathId = useId()
+  const chatPathHintId = useId()
+  const apiKeyEnvId = useId()
 
   return (
     <div className="flex-1 p-4 space-y-3.5 overflow-y-auto">
@@ -51,12 +57,18 @@ function ConfigForm({
         </h4>
       </div>
 
+      <p className="text-[11px] text-slate-600 dark:text-slate-400">
+        <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span> Required
+      </p>
+
       <div>
-        <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-          Model Name <span className="text-red-700 dark:text-red-400">*</span>
+        <label htmlFor={nameId} className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+          Model Name <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span>
         </label>
         <input
+          id={nameId}
           type="text"
+          aria-required="true"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           placeholder="e.g. Mistral-large-3"
@@ -66,10 +78,11 @@ function ConfigForm({
       </div>
 
       <div>
-        <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+        <label htmlFor={typeId} className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
           Type Override
         </label>
         <select
+          id={typeId}
           value={form.type ?? ''}
           onChange={(e) =>
             setForm({
@@ -87,10 +100,11 @@ function ConfigForm({
       </div>
 
       <div>
-        <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+        <label htmlFor={baseUrlId} className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
           Base URL
         </label>
         <input
+          id={baseUrlId}
           type="text"
           value={form.baseUrl ?? ''}
           onChange={(e) =>
@@ -102,10 +116,12 @@ function ConfigForm({
       </div>
 
       <div>
-        <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+        <label htmlFor={chatPathId} className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
           Chat Path
         </label>
         <input
+          id={chatPathId}
+          aria-describedby={chatPathHintId}
           type="text"
           value={form.chatPath ?? ''}
           onChange={(e) =>
@@ -114,7 +130,7 @@ function ConfigForm({
           placeholder="/models/chat/completions?api-version=..."
           className="w-full px-2.5 py-1.5 text-sm font-mono rounded-md border border-slate-500 bg-white focus:border-indigo-300 dark:border-slate-400 dark:bg-slate-800 dark:text-slate-200"
         />
-        <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+        <p id={chatPathHintId} className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
           Azure AI Foundry OpenAI (Responses API): set type to{' '}
           <span className="font-mono">openai-responses</span> and path to{' '}
           <span className="font-mono">/openai/v1/responses</span>.
@@ -122,10 +138,11 @@ function ConfigForm({
       </div>
 
       <div>
-        <label className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+        <label htmlFor={apiKeyEnvId} className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
           API Key Env
         </label>
         <input
+          id={apiKeyEnvId}
           type="text"
           value={form.apiKeyEnv}
           onChange={(e) => setForm({ ...form, apiKeyEnv: e.target.value })}
@@ -319,9 +336,9 @@ export function ModelConfigTable({
       </div>
 
       {/* Master-detail split */}
-      <div className="flex min-h-[200px]">
+      <div className="flex flex-col sm:flex-row min-h-[200px]">
         {/* Left: config list */}
-        <div className="w-48 shrink-0 border-r border-slate-100 dark:border-slate-700/50 overflow-y-auto">
+        <div className="w-full sm:w-48 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-slate-700/50 overflow-y-auto">
           {configs.map((config) => {
             const isSelected = config.id === selectedId && !adding
             return (

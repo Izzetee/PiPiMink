@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Console accessibility (`ui-a11y-controls`): every form control has a programmatic label, hints and errors are read
+  with their field and required fields are exposed; the five tab bars follow the tabs pattern with arrow keys; the
+  model and user tables expose their sort order and model rows expand with the keyboard; filter, time range, template
+  and decision buttons expose their pressed state (with a check mark on the Models filter and "Custom"); the settings
+  and "Add API Key" selects are native selects; the setup steps are an ordered list with the current step; the LDAP card
+  is no longer dimmed; API key buttons appear on keyboard focus; fixed widths fit a 320 px viewport and the listed
+  narrow rows wrap.
+
 ## [0.7.0] — Hardening, Container Platform Readiness & Accessibility
 
 ### Changed

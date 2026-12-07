@@ -15,6 +15,7 @@ import {
   HardDrive,
   KeyRound,
 } from 'lucide-react'
+import { useTabs } from '@/hooks/useTabs'
 
 type TabId = SettingCategory | 'apiKeys'
 
@@ -46,7 +47,8 @@ export function Settings({
   onEditApiKey,
   onDeleteApiKey,
 }: SettingsProps) {
-  const [activeTab, setActiveTab] = useState<TabId>('routing')
+  const [selectedTab, setSelectedTab] = useState<TabId>('routing')
+  const { current: activeTab, listProps, tabProps, panelProps } = useTabs(TABS.map((t) => t.id), selectedTab, setSelectedTab, 'Settings categories')
 
   const modifiedKeys = useMemo(
     () => new Set(pendingChanges.map((c) => c.key)),
@@ -73,7 +75,7 @@ export function Settings({
           </h2>
 
           {/* Tabs */}
-          <div className="flex gap-0 overflow-x-auto scrollbar-hide -mb-px">
+          <div {...listProps} className="flex gap-0 overflow-x-auto scrollbar-hide -mb-px">
             {TABS.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.id
@@ -81,7 +83,7 @@ export function Settings({
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  {...tabProps(tab.id)}
                   className={`relative flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 -outline-offset-2 transition-colors ${
                     isActive
                       ? 'border-indigo-600 dark:border-indigo-400 text-indigo-700 dark:text-indigo-300'
@@ -91,9 +93,13 @@ export function Settings({
                   <Icon className="w-4 h-4 hidden sm:block" strokeWidth={1.5} />
                   {tab.label}
                   {modCount && modCount > 0 && (
-                    <span className="ml-1 inline-flex items-center justify-center w-4.5 h-4.5 text-[10px] font-bold rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400">
-                      {modCount}
-                    </span>
+                    <>
+                      {' '}
+                      <span className="sr-only">({modCount} unsaved {modCount === 1 ? 'change' : 'changes'})</span>
+                      <span aria-hidden="true" className="ml-1 inline-flex items-center justify-center w-4.5 h-4.5 text-[10px] font-bold rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400">
+                        {modCount}
+                      </span>
+                    </>
                   )}
                 </button>
               )
@@ -105,7 +111,7 @@ export function Settings({
       {/* Tab content */}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6">
+          <div {...panelProps} className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6">
             {activeTab === 'apiKeys' ? (
               <ApiKeyVault
                 apiKeys={apiKeys}

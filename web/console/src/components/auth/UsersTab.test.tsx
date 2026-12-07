@@ -15,8 +15,7 @@ function setup() {
   return { onDelete }
 }
 
-// The label is not associated yet (ui-a11y-controls); find the field by its placeholder.
-const reasonField = () => screen.getByPlaceholderText(/GDPR deletion request/)
+const reasonField = () => screen.getByRole('textbox', { name: /Reason for deletion/ })
 
 async function openDelete(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Actions for Ada' }))
@@ -77,5 +76,30 @@ describe('UsersTab row actions', () => {
     await user.type(reasonField(), 'gdpr')
     await user.click(screen.getByRole('button', { name: 'Delete & Purge Data' }))
     expect(onDelete).toHaveBeenCalledWith('u1', 'gdpr')
+  })
+})
+
+describe('UsersTab names and sorting', () => {
+  it('names the fields without a visible label', () => {
+    setup()
+    expect(screen.getByRole('textbox', { name: 'Search users' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Filter by role' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Filter by source' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Role of Ada' })).toBeInTheDocument()
+  })
+
+  it('Add user below 640 px', () => {
+    setup()
+    expect(screen.getByRole('button', { name: 'Add User' })).toBeInTheDocument()
+  })
+
+  it('User table', async () => {
+    const user = userEvent.setup()
+    setup()
+    const header = (name: string) => screen.getByRole('columnheader', { name })
+    expect(header('User')).toHaveAttribute('aria-sort', 'ascending')
+    await user.click(screen.getByRole('button', { name: 'Requests' }))
+    expect(header('Requests')).toHaveAttribute('aria-sort', 'ascending')
+    expect(header('User')).not.toHaveAttribute('aria-sort')
   })
 })
