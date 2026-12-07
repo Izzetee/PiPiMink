@@ -112,7 +112,7 @@ export function RoutingDecisionsList({
                 else rowRefs.current.delete(d.id)
               }}
               onClick={() => handleSelect(d.id)}
-              aria-pressed={selectedId === d.id}
+              aria-current={selectedId === d.id ? 'true' : undefined}
               className={`w-full text-left px-4 py-3 -outline-offset-2 hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors ${
                 selectedId === d.id ? 'bg-indigo-50/60 dark:bg-indigo-950/20 border-l-2 border-indigo-500' : 'border-l-2 border-transparent'
               }`}

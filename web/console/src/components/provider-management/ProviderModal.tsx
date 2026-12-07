@@ -79,6 +79,10 @@ export function ProviderModal({ provider, onSave, onClose }: ProviderModalProps)
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span> Required
+          </p>
+
           {/* Name */}
           <div>
             <label htmlFor={nameId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">

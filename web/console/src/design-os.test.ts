@@ -557,8 +557,9 @@ function controlProblems(sf: ts.SourceFile, at: (n: ts.Node) => string): string[
     if (/^[a-z]/.test(tag) && !CLICK_TAGS.includes(tag) && attrOf(el, 'onClick')) {
       const call = handlerCall(el)
       const parent = ancestors[0]
-      const pool = [...descendantsOf(el), ...(parent ? descendantsOf(parent) : [])]
-      const paired = pool.some((b) => tagOf(b) === 'button' && (!attrOf(b, 'onClick') || (call !== '' && (attrText(b, 'onClick') ?? '').includes(call))))
+      const sameAction = (b: ts.JsxOpeningLikeElement) => tagOf(b) === 'button' && call !== '' && (attrText(b, 'onClick') ?? '').includes(call)
+      // inside the element a handler-free button is the keyboard path; a sibling must run the same action
+      const paired = descendantsOf(el).some((b) => tagOf(b) === 'button' && (!attrOf(b, 'onClick') || sameAction(b))) || (parent ? descendantsOf(parent) : []).some(sameAction)
       if (!/^\w+\.stopPropagation\(\)$/.test(call) && !words.includes('inset-0') && !paired) problems.push(`${at(el)}: ${tag} reacts to a click but offers no button for the same action`)
     }
     // R5: no reduced opacity on elements with text; hover-revealed controls appear on focus
@@ -571,12 +572,15 @@ function controlProblems(sf: ts.SourceFile, at: (n: ts.Node) => string): string[
     // R6: a table scrolls inside its own container
     if (tag === 'table' && !ancestors.some((a) => classWords(a).some((w) => w === 'overflow-x-auto' || w === 'overflow-auto'))) problems.push(`${at(el)}: table has no overflow-x-auto container`)
     // R7: fixed widths fit a 320 px viewport
-    if (!words.some((w) => w.startsWith('max-w-'))) {
-      for (const w of words) {
-        const m = w.match(/^(w|min-w|size)-(.+)$/)
-        const px = m ? widthPx(m[2] as string) : undefined
-        if (px !== undefined && px > MAX_FIXED_WIDTH) problems.push(`${at(el)}: ${w} is wider than ${MAX_FIXED_WIDTH} px without a max-w- cap`)
-      }
+    // a cap shrinks w- and size- only; min-w- beats max-w- in CSS
+    const capped = words.some((w) => {
+      const v = w.match(/^max-w-(.+)$/)?.[1]
+      return v !== undefined && (/^\[calc\(100vw-[\d.]+rem\)\]$/.test(v) || v === 'full' || (widthPx(v) ?? Infinity) <= MAX_FIXED_WIDTH)
+    })
+    for (const w of words) {
+      const m = w.match(/^(w|min-w|size)-(.+)$/)
+      const px = m ? widthPx(m[2] as string) : undefined
+      if (px !== undefined && px > MAX_FIXED_WIDTH && (m?.[1] === 'min-w' || !capped)) problems.push(`${at(el)}: ${w} is wider than ${MAX_FIXED_WIDTH} px without a max-w- cap that fits`)
     }
   }
   return problems
@@ -915,7 +919,7 @@ describe('Design OS console scan', () => {
   })
 
   it('fails a click-only element without a button', () => {
-    const bad = ['<tr onClick={() => open(m)}><td>{m.name}</td></tr>', '<tr onClick={() => open(m)}><td><button onClick={() => toggle(m)}>On</button></td></tr>']
+    const bad = ['<div><button>Other</button><div onClick={open}>Name</div></div>', '<tr onClick={() => open(m)}><td>{m.name}</td></tr>', '<tr onClick={() => open(m)}><td><button onClick={() => toggle(m)}>On</button></td></tr>']
     for (const f of bad) expect(scan(`const a = ${f}`).join(), f).toContain('offers no button')
     const ok = [
       '<tr onClick={() => open(m)}><td><button aria-expanded={x}>{m.name}</button></td></tr>',
@@ -947,6 +951,7 @@ describe('Design OS console scan', () => {
   it('fails tables without a scroll container and fixed widths above 288 px', () => {
     expect(scan('const a = <div><table /></div>').join()).toContain('no overflow-x-auto container')
     expect(scan('const a = <div className="fixed w-80">x</div>').join()).toContain('w-80 is wider than 288 px')
+    for (const f of ['w-80 max-w-[400px]', 'min-w-[400px] max-w-[calc(100vw-2rem)]', 'w-80 max-w-md']) expect(scan(`const a = <div className="${f}">x</div>`).join(), f).toContain('is wider than 288 px')
     expect(scan('const a = <div className="min-w-[400px]">x</div>').join()).toContain('min-w-[400px] is wider than 288 px')
     const ok = [
       '<div className="overflow-x-auto"><table /></div>',

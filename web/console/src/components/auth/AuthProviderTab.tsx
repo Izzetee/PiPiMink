@@ -231,9 +231,16 @@ function OAuthFields({
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
       {fields.map((field, i) => (
         <div key={field.label} className={field.label === 'Issuer URL' || field.label === 'Redirect URI' ? 'sm:col-span-2' : ''}>
-          <label id={field.toggle ? toggleLabelId : undefined} htmlFor={`${fieldIdBase}-${i}`} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-            {field.label}
-          </label>
+          {isEditing && !disabled && !field.toggle ? (
+            <label htmlFor={`${fieldIdBase}-${i}`} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              {field.label}
+            </label>
+          ) : (
+            // a caption, not a label, unless the switch below refers to it
+            <span id={isEditing && !disabled ? toggleLabelId : undefined} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              {field.label}
+            </span>
+          )}
           {isEditing && !disabled ? (
             field.toggle ? (
               <div className="flex items-center gap-2">
@@ -345,9 +352,13 @@ function LdapFields({
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
       {fields.map((field, i) => (
         <div key={field.label} className={field.label === 'Server URL' ? 'sm:col-span-2' : ''}>
-          <label htmlFor={`${fieldIdBase}-${i}`} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-            {field.label}
-          </label>
+          {isEditing && !disabled ? (
+            <label htmlFor={`${fieldIdBase}-${i}`} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              {field.label}
+            </label>
+          ) : (
+            <span className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{field.label}</span>
+          )}
           {isEditing && !disabled ? (
             <input
               id={`${fieldIdBase}-${i}`}

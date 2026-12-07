@@ -130,7 +130,7 @@ export function ModelDetailPanel({
             </button>
           </div>
 
-          <div {...panelProps} className="p-5">
+          <div {...panelProps} tabIndex={0} className="p-5">
             {current === 'overview' && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div>

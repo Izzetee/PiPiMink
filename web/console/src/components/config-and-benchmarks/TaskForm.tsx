@@ -39,6 +39,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
   const scoringId = useId()
   const scoringHintId = useId()
   const statusId = useId()
+  const statusButtonId = useId()
   const strictnessId = useId()
   const strictnessHintId = useId()
   const criteriaId = useId()
@@ -184,9 +185,10 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
           </label>
           <button
             type="button"
+            id={statusButtonId}
             role="switch"
             aria-checked={enabled}
-            aria-labelledby={statusId}
+            aria-labelledby={`${statusId} ${statusButtonId}`}
             onClick={() => setEnabled(!enabled)}
             className={`inline-flex items-center gap-2 px-3 py-2 text-sm rounded-lg border transition-colors ${
               enabled

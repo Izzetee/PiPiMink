@@ -57,6 +57,10 @@ function ConfigForm({
         </h4>
       </div>
 
+      <p className="text-[11px] text-slate-600 dark:text-slate-400">
+        <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span> Required
+      </p>
+
       <div>
         <label htmlFor={nameId} className="block text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
           Model Name <span aria-hidden="true" className="text-red-700 dark:text-red-400">*</span>

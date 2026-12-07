@@ -29,8 +29,8 @@ describe('RoutingDecisionsList', () => {
     stubWidth(true)
     const user = setup()
     await user.click(row(/First prompt/))
-    expect(row(/First prompt/)).toHaveAttribute('aria-pressed', 'true')
-    expect(row(/Second prompt/)).toHaveAttribute('aria-pressed', 'false')
+    expect(row(/First prompt/)).toHaveAttribute('aria-current', 'true')
+    expect(row(/Second prompt/)).not.toHaveAttribute('aria-current')
   })
 
   it('Detail focus below 640 px', async () => {

@@ -138,7 +138,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
         </div>
 
         {/* Step indicators */}
-        <ol aria-label="Setup progress" className="flex items-center justify-center gap-2 mb-8">
+        <ol role="list" aria-label="Setup progress" className="flex items-center justify-center gap-2 mb-8">
           {steps.map((s, i) => {
             const Icon = s.icon
             const done = i < step
@@ -248,12 +248,13 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                       key={t.name}
                       onClick={() => setSelectedTemplate(i)}
                       aria-pressed={selectedTemplate === i}
-                      className={`px-3 py-2 text-sm rounded-lg border text-left transition-colors ${
+                      className={`flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border text-left transition-colors ${
                         selectedTemplate === i
                           ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-900/30 dark:text-indigo-300'
                           : 'border-slate-200 hover:bg-slate-50 text-slate-700 dark:border-slate-600 dark:hover:bg-slate-700 dark:text-slate-300'
                       }`}
                     >
+                      {selectedTemplate === i && <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />}
                       {t.label}
                     </button>
                   ))}
@@ -269,6 +270,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                       id={providerKeyId}
                       type="password"
                       aria-describedby={providerError ? providerErrorId : undefined}
+                      aria-invalid={providerError ? true : undefined}
                       value={providerApiKey}
                       onChange={(e) => setProviderApiKey(e.target.value)}
                       placeholder="Paste your API key..."

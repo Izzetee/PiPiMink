@@ -38,7 +38,7 @@ describe('BenchmarksTab inline task form', () => {
     setup()
     await user.click(screen.getByRole('button', { name: 'New Task' }))
 
-    const status = screen.getByRole('switch', { name: 'Status' })
+    const status = screen.getByRole('switch', { name: 'Status Enabled' })
     expect(status).toBeChecked()
     expect(status).toHaveTextContent('Enabled')
     await user.click(status)
