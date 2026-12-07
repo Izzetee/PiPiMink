@@ -353,6 +353,9 @@ change (plan OK) and once for a merge they run (the GO line).
 - No token in a remote URL, no credential in examples, tests, fixtures or `docker-compose*.yml` beyond placeholders.
 - **Known limit**: keeping values away from agents is a rule, not a technical barrier (an agent with a shell can read
   files of the clone). Mitigation: run children in fresh worktrees or clones that hold no `.env` or `providers.json`.
+  The same limit applies to the Penpot MCP key (`PENPOT_MCP_KEY`): it sits in the environment of the whole launcher
+  session, so every agent shell of that session inherits it. Start the launcher only for design sessions; do other work
+  in a session without it.
 - A leaked value is rotated at its source first (owner), then removed by a PR. History is not rewritten.
 
 ## Public repository
@@ -408,8 +411,8 @@ print, quote or copy that file's content.
 - **Penpot first for console UI**: `.pi/agents/ux-designer.md` grants `mcp:penpot/` tools, so a change that alters the look
   of `web/console` is designed in Penpot first (skill `design-iteration`, page `wip/<slug>` of the file
   `PiPiMink UI`), approved by the owner, then coded against the frames. The maintainer's hosted Penpot MCP endpoint serves it
-  while he designs (`docs/agents.md`); without it the design step waits. Only `ux-designer` has Penpot tools, so no agent
-  other than `ux-designer`, the orchestrator included, contacts the endpoint by any means (curl, node, a script). `execute_code` can change the whole open
+  while he designs (`docs/agents.md`); without it the design step waits. Only `ux-designer` has Penpot tools and, read-only for exports after a run, the orchestrator
+  (`export_shape` alone, then the owner disconnects the tab); no other agent contacts the endpoint by any means (curl, node, a script). `execute_code` can change the whole open
   file, so the limits are rules: agents write only on their `wip/<slug>` page (except library assets under a granted
   `library:` line, see `.pi/agents/ux-designer.md`), never delete Penpot content they did not create and never move
   boards into `main` (the owner does after his OK).

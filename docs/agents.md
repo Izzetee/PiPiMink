@@ -32,8 +32,9 @@ tags, releases or deploys: after a merge it tells the owner whether the change b
 
 ## Penpot
 
-Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint. The steps below are the
-owner's; the commands are never run by an agent. No Penpot MCP server runs on the workstation.
+Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint, and, read-only for exports
+after a run, the orchestrator (`export_shape` alone). The steps below are the owner's; the commands are never run by an
+agent. No Penpot MCP server runs on the workstation.
 
 ### One-time setup (owner)
 
@@ -44,13 +45,23 @@ owner's; the commands are never run by an agent. No Penpot MCP server runs on th
    session of every project (through the `mcp` proxy). Main sessions never call a Penpot tool.
 3. Start Pi with a launcher that injects `PENPOT_MCP_KEY` from the maintainer's secret store into the session
    environment. The key rotates every 90 days, handled by the maintainer; it is never written to the repository, a
-   prompt or a log. `/mcp` lists `penpot`.
+   prompt or a log. `/mcp` lists `penpot`. **Known limit**: the key sits in the environment of the whole launcher
+   session, so every agent shell of that session inherits it; only rules keep it out of output. Start the launcher only
+   for design sessions and do other work in a session without it.
+4. `excludeTools` only hides tools from Pi. The hosted server runs in remote (multi-user) mode without file system
+   access and offers no `import_image`; the maintainer pins its version together with Penpot. Do not rely on the
+   exclusion alone if that ever changes.
 
 ### Each design run (owner)
 
 1. In Penpot, save a named version of `PiPiMink UI` (version history). It is the restore point for any unwanted change.
 2. Open `PiPiMink UI` in one browser tab and use "Connect here" in the toolbar. Connect only this file; keep the tab
    active.
+3. When the `ux-designer` run ends, the orchestrator exports every board of `wip/<slug>` while the tab is still connected
+   (`export_shape` only; the hosted server returns the PNG inline and the orchestrator writes it to
+   `.plans/<slug>/design/frames/`). Then disconnect the plugin (or close the tab) and tell the orchestrator. Reviews and
+   other agents run only after that, so nobody with the key can write to the file meanwhile. The next run starts again
+   at step 1.
 
 ### Library assets
 

@@ -10,8 +10,9 @@ See `proposal.md` for the why. Current state:
 - `.pi/skills/design-iteration/SKILL.md`, step 3: six filesystem counts after each run, then the orchestrator writes
   `copy.md`, `log.md` and `handoff.md`. The Penpot side is checked only by the designer's `counts:` lines (shape counts
   of `main` and `library`).
-- `docs/agents.md`, `## Penpot`: the owner saves a named version, starts the pinned server, runs the bind check and
-  stops the server "immediately after the session"; a session may hold several runs and the reviews between them.
+- `docs/agents.md`, `## Penpot`: the owner saves a named version and connects the plugin of the hosted Penpot MCP
+  endpoint per run (no local server to start, pin or bind-check); after the run the orchestrator exports the frames and
+  the owner disconnects the tab before any review.
 - Penpot's plugin API offers plugin data on shapes and library elements (`getSharedPluginData`,
   `setSharedPluginData`); the designer confirms this for the running version with `penpot_api_info` (D2).
 
@@ -19,7 +20,7 @@ See `proposal.md` for the why. Current state:
 
 **Goals:** library writes that only a prompt from an approved change can grant, provenance the designer can read back
 in later sessions, a check after every run that sees a changed foreign asset or page shape even when counts stay equal,
-and the server off while agents other than `ux-designer` run.
+and the plugin disconnected while agents other than `ux-designer` run.
 
 **Non-Goals:** a technical barrier inside Penpot (none exists for a plugin), a new tool, a read-only or partial-export
 mode, Penpot native tokens.
@@ -70,10 +71,11 @@ mode, Penpot native tokens.
   today's rules (partial export, no export, log only). Instead of new modes, `penpot-import` now keeps every run inside
   the existing rules: each run returns all three sections and exports every board of `wip/<slug>`. Fewer rule words, and
   the PNGs at approval show the approved state.
-- **D7 Server per run.** `docs/agents.md` step 6 and skill step 3 change from "after the session" to "after each
-  `ux-designer` run, before any review": `reviewer`, `a11y-reviewer` and `arbiter` have shells and run as local
-  processes, which Local Network Access does not cover (finding S4). The next run starts again with a named version and
-  the bind check.
+- **D7 Disconnect per run.** With the hosted endpoint there is no local server to stop. `docs/agents.md` and skill
+  step 3 require: after each `ux-designer` run the orchestrator exports the boards (`export_shape` only), then the owner
+  disconnects the plugin (or closes the tab) before any review: `reviewer`, `a11y-reviewer` and `arbiter` have shells
+  and could otherwise write to the file with the key. The next run starts again with a named version and
+  "Connect here".
 
 ## Wording
 
@@ -92,11 +94,10 @@ allows." New bullets after it:
 `.pi/skills/design-iteration/SKILL.md`, step 3: the launch bullet adds "and, only when the approved OpenSpec change of
 the slug names it, its line `library: <slug> colors=<a> typographies=<b> components=<c>`"; "Ask the owner once to
 start the session" becomes "Before each `ux-designer`
-run ask the owner to start the server …; after its report, or when the run ends without one, ask him to stop it; reviews and other agents run only while
-it is stopped"; after the six counts a seventh bullet holds the assets check of D5.
+run ask the owner to confirm the named version and the connected tab; after its report, or when the run ends without one, the orchestrator exports the boards and the owner disconnects the tab; reviews and other agents run only after that"; after the six counts a seventh bullet holds the assets check of D5.
 
-`docs/agents.md`, `## Penpot`: step 6 becomes "Stop the server as soon as the `ux-designer` run ends, before any review
-starts; the next run starts again at step 1." A new subsection `### Library assets` (three sentences: the grant and
+`docs/agents.md`, `## Penpot`: step 3 of "Each design run" becomes "Disconnect the plugin (or close the tab) as soon as the exports
+of the `ux-designer` run are written, before any review starts; the next run starts again at step 1." A new subsection `### Library assets` (three sentences: the grant and
 marker, the fingerprint the orchestrator compares, the named version and the owner's look as the main control).
 
 ## Risks / Trade-offs
@@ -107,7 +108,7 @@ marker, the fingerprint the orchestrator compares, the named version and the own
   show in Penpot's version history and the owner's look.
 - [Shared plugin data can be set by any plugin of the file] → the MCP plugin is the only plugin the owner loads
   (`docs/agents.md`); a forged marker only widens what the designer may change, the owner's look still applies.
-- [More owner steps: start and stop per run] → accepted for the smaller window (S4).
+- [More owner steps: connect and disconnect per run] → accepted for the smaller window (S4).
 
 ## Migration Plan
 
@@ -126,8 +127,8 @@ OpenSpec change `penpot-library-rule`. `ux-designer` may create Penpot library c
 only when the orchestrator's prompt carries a `library:` line from an approved change; it marks what it creates with
 the change's slug, may maintain marked colours and typographies that the line names, and every other library-level
 action is forbidden. Each run logs asset counts and a fingerprint of all other assets and of the pages `main` and
-`library`; step 3 of `design-iteration` compares them and stops on a mismatch. The Penpot MCP server now runs only
-during a `ux-designer` run, never during reviews.
+`library`; step 3 of `design-iteration` compares them and stops on a mismatch. The Penpot plugin stays connected only
+during a `ux-designer` run and its export, never during reviews.
 
 Guardrail paths: `.pi/agents/ux-designer.md`, `.pi/skills/design-iteration/SKILL.md`, `docs/agents.md`. Owner merge.
 
