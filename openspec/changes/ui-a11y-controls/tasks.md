@@ -7,7 +7,7 @@ fails before its code task. Run Vitest from `web/console` (`npx vitest run <file
 
 ## 1. Preparation
 
-- [ ] 1.1 If `openspec/changes/ui-a11y-sections/` still exists on `main`, archive it in the first commit of the branch
+- [x] 1.1 If `openspec/changes/ui-a11y-sections/` still exists on `main`, archive it in the first commit of the branch
   (`openspec archive ui-a11y-sections --yes`, AGENTS.md "Design OS, OpenSpec and Penpot"); check:
   `openspec validate --all --strict` passes and `ls openspec/changes | grep -c '^ui-a11y-sections$'` prints `0`
 
