@@ -4,13 +4,19 @@
 
 ### Requirement: Exports from a separate session
 
-The design session SHALL NOT export Penpot boards and SHALL NOT reach the Penpot endpoint from its shell. After its
-post-run checks it SHALL print exactly one line `EXPORT <absolute frames dir> <board-id> ...` whose ids match
-`^[A-Za-z0-9_-]+$`. No instruction SHALL export through a codemode script or write base64 with `base64 -d`.
+The design session's shell and orchestrator SHALL NOT persist Penpot exports; `ux-designer` keeps inline
+`export_shape` for its own inspection. After its checks the design session SHALL print exactly one line
+`EXPORT <absolute frames dir> <board-id> ...` from the `id:` values of the designer's `board: <name> id: <id>` log lines
+(ids match `^[A-Za-z0-9_-]+$`). No codemode export, no `base64 -d`.
 
 #### Scenario: Handshake documented in both files
 
 - **WHEN** `grep -c 'EXPORT <absolute frames dir>' docs/agents.md .pi/skills/design-iteration/SKILL.md` runs
+- **THEN** it prints `1` for each file
+
+#### Scenario: Board lines carry ids
+
+- **WHEN** `grep -c 'board: <name> id: <id>' .pi/agents/ux-designer.md .pi/skills/design-iteration/SKILL.md` runs
 - **THEN** it prints `1` for each file
 
 #### Scenario: Old export path gone
@@ -18,6 +24,17 @@ post-run checks it SHALL print exactly one line `EXPORT <absolute frames dir> <b
 - **WHEN** `grep -c 'base64 -d' docs/agents.md .pi/skills/design-iteration/SKILL.md .pi/agents/ux-designer.md`
   runs
 - **THEN** it prints `0` for each file
+
+### Requirement: Export is the read-only orchestrator exception
+
+The export SHALL be the existing read-only orchestrator exception of `AGENTS.md` (`export_shape` alone), performed by the
+orchestrator of a separate maintainer session. The owner-only steps (named version, "Connect here", disconnect, restore)
+SHALL stay separate and the owner's.
+
+#### Scenario: Exception stated
+
+- **WHEN** `grep -ci 'read-only' docs/agents.md .pi/skills/design-iteration/SKILL.md` runs
+- **THEN** it prints at least `1` for each file
 
 ### Requirement: Export script and export check
 

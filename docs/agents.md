@@ -32,9 +32,11 @@ tags, releases or deploys: after a merge it tells the owner whether the change b
 
 ## Penpot
 
-Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint. Exports are done by the
-maintainer's local export script in a separate session (`export_shape` alone). The steps below are the owner's; the
-commands are never run by an agent. No Penpot MCP server runs on the workstation.
+Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint. The one exception is the
+read-only export of `AGENTS.md`: the orchestrator of a separate maintainer session may call `export_shape` alone (through
+the maintainer's local export script), never another Penpot tool, and the design session never does. The owner's steps
+below (setup, named version, "Connect here", disconnect, restore) are the owner's own and no agent runs their commands.
+No Penpot MCP server runs on the workstation.
 
 ### One-time setup (owner)
 
@@ -60,9 +62,11 @@ commands are never run by an agent. No Penpot MCP server runs on the workstation
    active: browser memory or energy savers freeze background tabs and break the plugin connection, so add the Penpot
    site to the "always keep active" list or turn the saver off during a run.
 3. When the `ux-designer` run ends and the orchestrator's checks pass, the design session prints exactly one line
-   `EXPORT <absolute frames dir> <board-id> ...` (ids match `^[A-Za-z0-9_-]+$`). Its shell is sandboxed and never
+   `EXPORT <absolute frames dir> <board-id> ...` (ids are the `id:` values of the designer's `board: <name> id: <id>`
+   log lines and match `^[A-Za-z0-9_-]+$`; names are never used). Its shell is sandboxed and never
    reaches Penpot, and a codemode script cannot export (the adapter returns only text, so the image is lost). Hand the
-   line to the orchestrator of a separate, unsandboxed session of yours: it runs the maintainer's local export script,
+   line to the orchestrator of a separate, unsandboxed session of yours (an agent action, the read-only export
+   exception above): it runs the maintainer's local export script,
    which calls only `export_shape` over the MCP HTTP endpoint with the key from the launcher environment, retries on
    timeouts or a missing image, writes `<board-id>.png` (mode 0600) and answers `exported n/n`. Any other answer means
    stop. The design session then checks the PNGs; a missing board is re-exported for that id only. Then disconnect the

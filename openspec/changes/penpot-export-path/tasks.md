@@ -15,9 +15,21 @@ Branch `chore/penpot-export-path`. All three files are guardrail paths: owner me
 - [x] 1.3 `.pi/agents/ux-designer.md` export sentence names the separate session; check: `git diff origin/main --
   .pi/agents/ux-designer.md | grep -c '^[-+]tools:'` prints `0`
 
-## 2. Final checks
+## 2. Review round 1
 
-- [x] 2.1 `openspec validate --all --strict`; `npx markdownlint-cli2 "**/*.md" "#**/node_modules" "#.plans"`; the secret
+- [x] 2.1 R1: `docs/agents.md` and the skill state the export is the read-only orchestrator exception of `AGENTS.md`
+  (`export_shape` alone, separate maintainer session), owner-only steps kept separate; check:
+  `grep -ci 'read-only' docs/agents.md .pi/skills/design-iteration/SKILL.md` prints at least `1` for each file
+- [x] 2.2 R2: spec bans persisted exports by the design session's shell and orchestrator, keeps the designer's inline
+  `export_shape`; check: `grep -c 'inline' openspec/changes/penpot-export-path/specs/penpot-design-session/spec.md`
+  prints at least `1`
+- [x] 2.3 Board ids: the designer logs `board: <name> id: <id>`, the skill builds `EXPORT` from the ids; check:
+  `grep -c 'board: <name> id: <id>' .pi/agents/ux-designer.md .pi/skills/design-iteration/SKILL.md` prints `1` for each
+  file
+
+## 3. Final checks
+
+- [x] 3.1 `openspec validate --all --strict`; `npx markdownlint-cli2 "**/*.md" "#**/node_modules" "#.plans"`; the secret
   grep and the public text check of `AGENTS.md` print `0`; gitleaks passes
 
 ## Handoff

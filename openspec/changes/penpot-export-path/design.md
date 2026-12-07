@@ -10,11 +10,12 @@ reach the Penpot endpoint.
 ## Decisions
 
 - **D1 Separate export session.** The export is done by the orchestrator of a separate, unsandboxed maintainer session,
-  not by the design session. This keeps the rule that no agent but `ux-designer` contacts Penpot; the maintainer's own
-  script is the owner's action, as the other steps of `## Penpot`.
+  not by the design session. This is the existing read-only orchestrator exception of `AGENTS.md` (`export_shape`
+  alone), now performed by the orchestrator of a separate maintainer session; the design session never exports. The
+  owner-only steps of `## Penpot` (named version, "Connect here", disconnect, restore) stay separate.
 - **D2 Handshake.** After checks 1-5 and the assets check pass, the design session prints exactly one line
-  `EXPORT <absolute frames dir> <board-id> ...` (the dir is `.plans/<slug>/design/frames` as an absolute path; every id
-  matches `^[A-Za-z0-9_-]+$`, from the designer's board list, else stop). The maintainer runs the local export script
+  `EXPORT <absolute frames dir> <board-id> ...` (the dir is `.plans/<slug>/design/frames` as an absolute path; the ids are the `id:` values of the designer's
+  `board: <name> id: <id>` log lines, since names contain `/`; every id matches `^[A-Za-z0-9_-]+$`, else stop). The maintainer runs the local export script
   with that line. The script calls only `export_shape` over the MCP HTTP endpoint with the key from the launcher
   environment, retries on timeouts or a missing image, writes `<board-id>.png` with mode 0600 and answers
   `exported n/n`. Any other answer: stop and tell the owner. The key is never printed or passed on a command line.
@@ -29,7 +30,7 @@ reach the Penpot endpoint.
   the launcher (the key is all it needs; no extra tool flag). The normal profile stays keyless. Described generically;
   no path, host or script location is named.
 - **D7 No tool change.** `ux-designer` keeps `export_shape` to look at its own work (inline image); only the text about
-  who writes the files changes.
+  who writes the files and the board log line format change.
 
 ## Risks
 
