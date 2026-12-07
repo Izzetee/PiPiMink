@@ -77,7 +77,7 @@ the named version and confirms before any other agent runs (design, "Checks afte
   `82`, the same command with `Dark theme` prints `72`, `npx markdownlint-cli2 product/design-system/contrast.md`
   passes, and before the commit `git diff --cached --name-only | grep -cvE '^product/design-system/contrast\.md$'`
   prints `0`, the staged secret grep and the public text check of `AGENTS.md` print `0`
-- [ ] 4.1 After the owner's `design: approved` in the current session (G3): replace the pending line under "Approval"
+- [x] 4.1 After the owner's `design: approved` in the current session (G3): replace the pending line under "Approval"
   in `design.md` with `design: approved library/components-a11y, <the 18 frame names of D5> (owner <UTC>)`; check:
   `grep -c '^design: approved ' openspec/changes/penpot-sync-a11y/design.md` prints `1`,
   `grep -c '^design: pending' openspec/changes/penpot-sync-a11y/design.md` prints `0`,
@@ -85,7 +85,7 @@ the named version and confirms before any other agent runs (design, "Checks afte
   prints `19`,
   `grep '^design: approved ' openspec/changes/penpot-sync-a11y/design.md | grep -ciE 'https?://|[0-9a-f]{8}-[0-9a-f]{4}-'`
   prints `0`
-- [ ] 4.2 After the owner confirmed the clean-up (G4) in the current session: update the known gap of
+- [x] 4.2 After the owner confirmed the clean-up (G4) in the current session: update the known gap of
   `product/product-roadmap.md` (design D9) and commit locally with task 4.1, explicit paths,
   `docs(design): record the approved Penpot sync`; check:
   `grep -c 'penpot-sync-a11y' product/product-roadmap.md` prints `1`, `npx markdownlint-cli2 product/product-roadmap.md`

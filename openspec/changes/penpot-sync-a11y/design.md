@@ -420,7 +420,7 @@ None. Q1 (b) and Q2 (a) were answered at the design plan gate.
 
 ## Approval
 
-design: pending (owner approval after run 4, gate G3)
+design: approved library/components-a11y, shell/desktop/light, shell/desktop/dark, shell/mobile/light, shell/mobile/dark, shell/mobile-320/light, screen/models/light, screen/models/dark, screen/providers/light, screen/config/light, screen/settings/light, screen/analytics/light, screen/users/light, screen/setup/light, screen/admin-required/light, screen/providers-dialog/light, screen/providers-error/light, screen/models-320/light, screen/settings-320/light (owner 2026-12-07T19:56Z)
 
 ## PR text
 
