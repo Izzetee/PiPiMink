@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Personal API tokens (`Authorization: Bearer ppm_…`) authenticate again: the user lookup behind the token selected a
+  column that does not exist, so every token request was answered with 401.
+- The server log no longer contains upstream response bodies or model output (chat, routing, tagging and benchmark
+  judge calls); it keeps status codes and sizes.
+
 ## [0.8.0] — Console Accessibility
 
 ### Fixed

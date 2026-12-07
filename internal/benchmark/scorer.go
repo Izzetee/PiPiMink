@@ -149,7 +149,7 @@ func (s *Scorer) scoreLLMJudge(ctx context.Context, task Task, response string) 
 		return 0.0
 	}
 
-	log.Printf("benchmark: judge response status=%d body=%s", resp.StatusCode, buf.String())
+	log.Printf("benchmark: judge response status=%d bytes=%d", resp.StatusCode, buf.Len())
 
 	// Extract text content from the response based on provider type.
 	content, err := s.extractJudgeContent(buf.Bytes())
@@ -162,7 +162,7 @@ func (s *Scorer) scoreLLMJudge(ctx context.Context, task Task, response string) 
 	start := strings.Index(content, "{")
 	end := strings.LastIndex(content, "}")
 	if start == -1 || end <= start {
-		log.Printf("benchmark: judge returned no JSON for task %s: %s", task.ID, content)
+		log.Printf("benchmark: judge returned no JSON for task %s", task.ID)
 		return 0.0
 	}
 
@@ -171,7 +171,7 @@ func (s *Scorer) scoreLLMJudge(ctx context.Context, task Task, response string) 
 		Reason string             `json:"reason"`
 	}
 	if err := json.Unmarshal([]byte(content[start:end+1]), &judgeResult); err != nil {
-		log.Printf("benchmark: judge JSON parse error for task %s: %v (content: %s)", task.ID, err, content)
+		log.Printf("benchmark: judge JSON parse error for task %s: %v", task.ID, err)
 		return 0.0
 	}
 

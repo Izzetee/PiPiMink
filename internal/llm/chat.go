@@ -98,7 +98,6 @@ func (c *Client) chatWithOpenAICompatibleModel(ctx context.Context, p config.Pro
 	if _, err = responseBody.ReadFrom(resp.Body); err != nil {
 		return "", fmt.Errorf("error reading response body: %w", err)
 	}
-	log.Printf("Raw API response: %s", responseBody.String())
 
 	// If the model rejects the temperature parameter, retry once without it.
 	if resp.StatusCode == http.StatusBadRequest {
@@ -165,7 +164,6 @@ func (c *Client) chatWithOpenAIResponsesModel(ctx context.Context, p config.Prov
 		return "", err
 	}
 	log.Printf("Received Responses API response with status code: %d", status)
-	log.Printf("Raw Responses API response: %s", string(body))
 
 	if status >= 400 {
 		if msg := extractAPIErrorMessage(body); msg != "" {
@@ -247,7 +245,6 @@ func (c *Client) chatWithAnthropicModel(ctx context.Context, p config.ProviderCo
 	if _, err = responseBody.ReadFrom(resp.Body); err != nil {
 		return "", fmt.Errorf("error reading Anthropic response body: %w", err)
 	}
-	log.Printf("Raw Anthropic response: %s", responseBody.String())
 
 	content, err := extractAnthropicContent(responseBody.Bytes())
 	if err != nil {

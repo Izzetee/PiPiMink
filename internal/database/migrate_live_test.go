@@ -183,3 +183,24 @@ func TestLiveMigrate_ConcurrentRunners(t *testing.T) {
 	require.NoError(t, errs[1], fmt.Sprint(errs))
 	require.Equal(t, 1, appliedCount(t, first, 1))
 }
+
+// Regression: a personal Bearer token must resolve to its user (GetUserByID once selected a
+// column that does not exist, so every token lookup failed).
+func TestLive_UserAPIToken_ResolvesUser(t *testing.T) {
+	db := newLiveDB(t)
+	_, _, err := db.Migrate(context.Background())
+	require.NoError(t, err)
+
+	require.NoError(t, db.UpsertUser(UserRow{
+		ID: "u1", Name: "Test User", Email: "user@example.com", Role: "user",
+		AuthSource: "local", Groups: []string{"dev"},
+	}))
+	_, plain, err := db.CreateUserAPIToken("u1", "test")
+	require.NoError(t, err)
+
+	u, err := db.GetUserByAPIToken(HashToken(plain))
+	require.NoError(t, err)
+	require.NotNil(t, u)
+	require.Equal(t, "u1", u.ID)
+	require.Equal(t, []string{"dev"}, u.Groups)
+}

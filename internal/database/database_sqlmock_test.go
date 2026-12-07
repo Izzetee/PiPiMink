@@ -367,3 +367,21 @@ func TestGetAllModels_QueryError(t *testing.T) {
 	require.Error(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestGetUserByID_UsesGroupsListColumn(t *testing.T) {
+	db, mock := newMockDB(t)
+	defer func() { _ = db.Close() }()
+
+	now := time.Now()
+	mock.ExpectQuery(`SELECT .*groups_list.* FROM users WHERE id = \$1`).WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "email", "role", "auth_source",
+			"auth_provider_name", "groups_list", "last_login", "created_at", "request_count",
+			"token_usage", "avatar_url"}).
+			AddRow("u1", "Test", "t@example.com", "user", "local", nil, []byte(`["dev"]`), now, now, 0, 0, nil))
+
+	u, err := db.GetUserByID("u1")
+	require.NoError(t, err)
+	require.NotNil(t, u)
+	assert.Equal(t, []string{"dev"}, u.Groups)
+	require.NoError(t, mock.ExpectationsWereMet())
+}

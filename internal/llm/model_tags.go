@@ -216,9 +216,6 @@ func (c *Client) getTagsOpenAICompatible(model string, p config.ProviderConfig) 
 	if _, err = responseBody.ReadFrom(resp.Body); err != nil {
 		return "", false, false, fmt.Errorf("error reading response body: %w", err)
 	}
-	responseStr := responseBody.String()
-	log.Printf("Raw tags response for model %s: %s", model, responseStr)
-
 	if resp.StatusCode >= 400 {
 		msg := extractAPIErrorMessage(responseBody.Bytes())
 		if msg != "" {
@@ -444,7 +441,6 @@ func (c *Client) getTagsOpenAIResponses(model string, p config.ProviderConfig) (
 	if err != nil {
 		return "", false, false, err
 	}
-	log.Printf("Raw tags response for model %s: %s", model, string(body))
 
 	if status >= 400 {
 		msg := extractAPIErrorMessage(body)
@@ -510,7 +506,6 @@ func (c *Client) getTagsAnthropic(model string, p config.ProviderConfig) (string
 	if _, err = responseBody.ReadFrom(resp.Body); err != nil {
 		return "", false, false, fmt.Errorf("error reading Anthropic response body: %w", err)
 	}
-	log.Printf("Raw Anthropic tags response for model %s: %s", model, responseBody.String())
 
 	content, err := extractAnthropicContent(responseBody.Bytes())
 	if err != nil {
@@ -546,7 +541,6 @@ func (c *Client) extractTagsFromOpenAIResponse(body []byte, model string) (strin
 		return "", false, false, fmt.Errorf("missing content in message")
 	}
 
-	log.Printf("Model %s raw tags content: %s", model, content)
 	extracted := c.extractJSON(content)
 	log.Printf("Model %s extracted tags: %s", model, extracted)
 	return extracted, false, false, nil

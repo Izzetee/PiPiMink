@@ -250,10 +250,6 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 		return errResult(fmt.Errorf("error reading response body: %w", err))
 	}
 
-	// Log the raw response for debugging purposes
-	responseStr := responseBody.String()
-	log.Printf("Raw API response: %s", responseStr)
-
 	// Extract text content from the response based on provider type.
 	var content string
 	switch {
@@ -273,8 +269,6 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 			return errResult(err)
 		}
 	}
-
-	log.Printf("Extracted model selection content: '%s'", content)
 
 	// Extract JSON from the response content
 	jsonStart := strings.Index(content, "{")
