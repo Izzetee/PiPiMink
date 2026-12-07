@@ -32,9 +32,11 @@ tags, releases or deploys: after a merge it tells the owner whether the change b
 
 ## Penpot
 
-Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint, and, read-only for exports
-after a run, the orchestrator (`export_shape` alone). The steps below are the owner's; the commands are never run by an
-agent. No Penpot MCP server runs on the workstation.
+Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint. The one exception is the
+read-only export of `AGENTS.md`: the orchestrator of a separate maintainer session may call `export_shape` alone (through
+the maintainer's local export script), never another Penpot tool, and the design session never does. The owner's steps
+below (setup, named version, "Connect here", disconnect, restore) are the owner's own and no agent runs their commands.
+No Penpot MCP server runs on the workstation.
 
 ### One-time setup (owner)
 
@@ -47,7 +49,8 @@ agent. No Penpot MCP server runs on the workstation.
    environment. The key rotates every 90 days, handled by the maintainer; it is never written to the repository, a
    prompt or a log. `/mcp` lists `penpot`. **Known limit**: the key sits in the environment of the whole launcher
    session, so every agent shell of that session inherits it; only rules keep it out of output. Start the launcher only
-   for design sessions and do other work in a session without it.
+   for design sessions and do other work in a session without it. A design session may also start from the editor's
+   agent panel through a separate agent profile in the editor that runs the launcher; the normal profile stays keyless.
 4. `excludeTools` only hides tools from Pi. The hosted server runs in remote (multi-user) mode without file system
    access and offers no `import_image`; the maintainer pins its version together with Penpot. Do not rely on the
    exclusion alone if that ever changes.
@@ -56,12 +59,21 @@ agent. No Penpot MCP server runs on the workstation.
 
 1. In Penpot, save a named version of `PiPiMink UI` (version history). It is the restore point for any unwanted change.
 2. Open `PiPiMink UI` in one browser tab and use "Connect here" in the toolbar. Connect only this file; keep the tab
-   active.
-3. When the `ux-designer` run ends, the orchestrator exports every board of `wip/<slug>` while the tab is still connected
-   (`export_shape` only; the hosted server returns the PNG inline and the orchestrator writes it to
-   `.plans/<slug>/design/frames/`). Then disconnect the plugin (or close the tab) and tell the orchestrator. Reviews and
-   other agents run only after that, so nobody with the key can write to the file meanwhile. The next run starts again
-   at step 1.
+   active: browser memory or energy savers freeze background tabs and break the plugin connection, so add the Penpot
+   site to the "always keep active" list or turn the saver off during a run.
+3. When the `ux-designer` run ends and the orchestrator's checks pass, the design session prints exactly one line
+   `EXPORT <absolute frames dir> <board-id> ...` (ids are the `id:` values of the designer's `board: <name> id: <id>`
+   log lines and match `^[A-Za-z0-9_-]+$`; names are never used). Its shell is sandboxed and never
+   reaches Penpot, and a codemode script cannot export (the adapter returns only text, so the image is lost). Hand the
+   line to the orchestrator of a separate, unsandboxed session of yours (an agent action, the read-only export
+   exception above): it runs the maintainer's local export script,
+   which calls only `export_shape` over the MCP HTTP endpoint with the key from the launcher environment, retries on
+   timeouts or a missing image, writes `<board-id>.png` (mode 0600) and answers `exported n/n`. Any other answer means
+   stop. The design session then checks the PNGs; a missing board is re-exported for that id only. Then disconnect the
+   plugin (or close the tab) and tell the orchestrator. Reviews and other agents run only after that, so nobody with
+   the key can write to the file meanwhile. The next run starts again at step 1.
+4. Restoring a named version may not reset the page `wip/<slug>`: after a restore the designer checks that page and the
+   ledger records leftovers.
 
 ### Library assets
 
