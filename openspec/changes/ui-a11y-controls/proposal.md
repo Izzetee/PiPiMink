@@ -28,14 +28,17 @@ have no name; some fixed widths overflow a 320 px wide viewport.
   `aria-required` and the asterisk is hidden from assistive technology.
 - **Tabs**: the five tab bars (Config, Settings, Auth & Users, model detail panel, Analytics latency views) follow the
   WAI-ARIA tabs pattern through one small shared hook: named `tablist`, `tab` with `aria-selected`, roving `tabIndex`,
-  `tabpanel` named by its tab, ArrowLeft/ArrowRight (wrapping), Home and End, selection follows focus.
+  `tabpanel` named by its tab, ArrowLeft/ArrowRight (wrapping), Home and End, selection follows focus; the first tab
+  takes over when the selected one disappears ("Groups"); the Settings unsaved-changes count is read as text.
 - **Sortable headers**: the model table's sortable headers become buttons inside the `th`; the sorted column carries
   `aria-sort` (model and user table).
 - **Row keyboard access**: each model row gets a button with the model name (`aria-expanded`, `aria-controls`) that
   expands the row as a click on the row does; a static rule keeps every other click-only element paired with a button.
 - **Pressed states**: Models status filter and stat cards, Analytics time range presets and "Custom", Analytics
-  routing decision rows, setup provider templates and the task form's "Status" button expose `aria-pressed`; the
-  button rows get a group name.
+  routing decision rows and setup provider templates expose `aria-pressed`; the button rows get a group name; the
+  pressed Models filter and "Custom" get a check icon so the state is not shown by colour alone; the task form's
+  "Status" button becomes a switch. Below 640 px the routing decision detail takes focus when it replaces the list,
+  and closing it returns focus to the row.
 - **Native selects**: the two custom selects become native `select` elements styled like the console's other selects
   (decision Q2); the in-list search of the settings selects goes, the browser's type-ahead stays.
 - **Penpot close-out items still open after #133**: setup step indicators become an ordered list with
@@ -43,16 +46,18 @@ have no name; some fixed widths overflow a 320 px wide viewport.
   its 75 % opacity; the API key update and delete buttons appear on keyboard focus; the icon-only "Reasoning" header and
   its cells get text; "Add User" keeps its name below 640 px. The secret toggle target size and the icon-button names of
   #133 are closed and stay as they are.
-- **Reflow at 320 CSS px**: the three listed data tables (models, score matrix, users) already scroll inside their own
-  container and stay so; the benchmark log panel is capped to the viewport; the latency and task result name columns,
-  the model configuration list, the judge criteria row and the custom date range wrap or narrow below 640 px.
+- **Reflow at 320 CSS px** (fixed widths and listed rows only): the three listed data tables (models, score matrix,
+  users) already scroll inside their own container and stay so; the benchmark log panel is capped to the viewport; the
+  latency and task result name columns, the model configuration list, the judge criteria row, the custom date range
+  and the admin key prompt rows of four pages wrap or narrow below 640 px. Whole-page reflow stays a named gap until a
+  browser check.
 - **Static scan** in `web/console/src/design-os.test.ts`: unlabelled controls and `label` elements without a control,
   icon-only table headers and buttons whose text is hidden at small widths, click-only elements without a button,
   reduced-opacity text and hover-only controls without focus, tables without a scroll container and fixed widths wider
   than a 320 px viewport.
 - **Design OS**: `product/shell/spec.md`, the seven section specs, `product-roadmap.md` and
-  `design-system/contrast.md` describe the result and list no `ui-a11y-controls` gap; `openspec/project.md` drops the
-  backlog item. `CHANGELOG.md` line.
+  `design-system/contrast.md` describe the result and list no `ui-a11y-controls` gap (the browser layout check stays a
+  gap); `openspec/project.md` replaces the backlog item. `CHANGELOG.md` line.
 
 ## Capabilities
 
@@ -63,8 +68,9 @@ None.
 ### Modified Capabilities
 
 - `console-accessibility`: adds requirements for form control labels, hints, errors and required fields, tab bars,
-  sortable headers, keyboard-operable rows, pressed states, native selects, names of icon-only headers and responsive
-  buttons, setup progress, opacity and hover-revealed controls, and reflow at 320 CSS px.
+  sortable headers, keyboard-operable rows, pressed states, routing decision detail focus, native selects, names of
+  icon-only headers and responsive buttons, setup progress, opacity and hover-revealed controls, and fixed widths and
+  listed rows at 320 CSS px.
 
 ## Impact
 
@@ -84,7 +90,8 @@ None.
 - No new dependency. No guardrail path (`.pi/`, `AGENTS.md`, `.github/`, `openspec/config.yaml`, `docs/agents.md`,
   `.gitignore`).
 - Look: native select lists instead of the custom lists (no search field), the LDAP card at full opacity, API key
-  buttons visible on focus, narrower or wrapping rows below 640 px, focus outlines on the new buttons and tab panels.
+  buttons visible on focus, a check icon on the pressed Models filter and "Custom", narrower or wrapping rows below
+  640 px, focus outlines on the new buttons, the latency tab panel and the decision detail heading.
   Needs the owner's design waiver or Penpot frames first (design.md, "Design approval", decision Q3).
 - Size: L (about 30 code files, most of them attribute edits; one new hook). One PR is planned (decision Q1 offers a
   split into two).
@@ -95,7 +102,8 @@ None.
 
 - A combobox with search (decision Q2 b), a custom listbox component, a component library, `eslint-plugin-jsx-a11y`,
   axe or screen-reader automation, a browser-based layout test.
-- Text resize to 200 % and zoom to 400 % beyond the listed reflow fixes: the owner's manual pass (Handoff).
+- Whole-page reflow at 320 CSS px, text resize to 200 % and zoom to 400 % beyond the listed fixes: a named gap
+  (backlog "browser layout check") and the owner's manual pass (Handoff).
 - Grid or tree semantics for the model table, a sticky first column, a card layout of the tables below 640 px.
 - Visible labels where the design has none (search fields, row selects, the key prompts): they get an accessible name
   only, no new visible text.

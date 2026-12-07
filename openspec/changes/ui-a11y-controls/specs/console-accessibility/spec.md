@@ -35,8 +35,8 @@ SHALL NOT be a `label` element.
 - **WHEN** the model table lists the model "gpt-4o" (`ModelDashboard.test.tsx`), the user table lists the user "Ada"
   (`UsersTab.test.tsx`) and the time range selector shows its custom range (`TimeRangeSelector.test.tsx`)
 - **THEN** a text field "Search models or providers", the checkboxes "Select all models" and "Select gpt-4o", a text
-  field "Search users", the selects "Filter by role", "Filter by source" and "Role of Ada", and the date fields
-  "Start date" and "End date" are found by role and name
+  field "Search users" and the selects "Filter by role", "Filter by source" and "Role of Ada" are found by role and
+  name, and the date fields "Start date" and "End date" (no implicit role) are found by their label text
 
 ### Requirement: Hints, errors and required fields are programmatic
 
@@ -94,6 +94,23 @@ same for the first and last tab. A click SHALL still select a tab.
 - **THEN** the tab list has its name ("Config sections", "Settings categories", "Auth & Users sections", "Model
   details", "Latency views") and its tab count, and the second tab is selected and names the shown panel
 
+### Requirement: Tab bars recover a removed tab and name counts
+
+When the selected tab is no longer offered, the first tab SHALL become selected and show its panel. A count shown in
+a tab SHALL be read as text that says what it counts.
+
+#### Scenario: Selected tab removed
+
+- **WHEN** the tabs "One", "Two" and "Three" render with "Three" selected and rerender with only "One" and "Two"
+  (`useTabs.test.tsx`), and the Auth & Users page with a connected external provider and "Groups" selected rerenders
+  without one (`tab-bars.test.tsx`)
+- **THEN** "One" and "Auth Provider" are selected with `tabIndex` 0 and each names the shown panel
+
+#### Scenario: Unsaved changes in a tab name
+
+- **WHEN** the Settings page renders with two pending changes of routing settings (`tab-bars.test.tsx`)
+- **THEN** the tab is named "Routing (2 unsaved changes)"
+
 ### Requirement: Sortable table headers
 
 Each sortable column header of the model table and the user table SHALL contain a button named by the column label
@@ -143,16 +160,25 @@ through a button inside it or beside it, unless its click only stops propagation
 
 ### Requirement: Toggle buttons expose their pressed state
 
-A button that selects a filter, a time range, a provider template, a routing decision or the task status SHALL expose
-whether it is pressed. A row of such buttons that offers one choice SHALL be a named group.
+A button that selects a filter, a time range, a provider template or a routing decision SHALL expose whether it is
+pressed. A row of such buttons that offers one choice SHALL be a named group. The pressed state of the Models status
+filter, the Models stat cards and the Analytics "Custom" button SHALL also be visible by a mark that is not colour
+alone. The task form's status SHALL be a switch named "Status" that exposes whether it is on.
 
 #### Scenario: Buttons with a pressed state
 
 - **WHEN** the console renders its toggle-like buttons (`ModelDashboard.test.tsx`, `TimeRangeSelector.test.tsx`,
-  `SetupPage.test.tsx`, `BenchmarksTab.test.tsx`)
+  `SetupPage.test.tsx`)
 - **THEN** the Models status filter ("All", "Enabled", "Disabled") in a group "Status filter", the Models stat cards,
-  the Analytics time range presets in a group "Time range" and "Custom", the setup provider templates in a group
-  "Provider template" and the task form's "Status" button each expose a pressed state
+  the Analytics time range presets in a group "Time range" and "Custom", and the setup provider templates in a group
+  "Provider template" each expose a pressed state
+
+#### Scenario: Pressed state visible without colour
+
+- **WHEN** the user activates the filter button "Disabled" (`ModelDashboard.test.tsx`) and "Custom"
+  (`TimeRangeSelector.test.tsx`)
+- **THEN** "Disabled" holds a check icon that "All" lacks, the stat card "Disabled" holds the active dot that "Total"
+  lacks, and "Custom" holds a check icon in place of its calendar icon
 
 #### Scenario: Routing decision rows
 
@@ -173,14 +199,31 @@ whether it is pressed. A row of such buttons that offers one choice SHALL be a n
 
 #### Scenario: Task status
 
-- **WHEN** the benchmark task form is open for a new task (`BenchmarksTab.test.tsx`) and the user activates the button
+- **WHEN** the benchmark task form is open for a new task (`BenchmarksTab.test.tsx`) and the user activates the switch
   "Status"
-- **THEN** it is pressed before and not pressed after
+- **THEN** it is checked before and not checked after, and its visible text changes from "Enabled" to "Disabled"
 
 #### Scenario: Provider template
 
 - **WHEN** the second setup step shows (`SetupPage.test.tsx`) and the user activates "Anthropic"
 - **THEN** "Anthropic" is pressed and "OpenAI" is not
+
+### Requirement: Routing decision detail keeps keyboard focus
+
+When choosing a routing decision hides the decision list (viewport below 640 CSS px), focus SHALL move to the heading
+of the decision detail. Closing the detail SHALL return focus to the row of that decision at every width.
+
+#### Scenario: Detail focus below 640 px
+
+- **WHEN** the viewport is below 640 px (`matchMedia` stubbed, `RoutingDecisionsList.test.tsx`), the user activates
+  the first decision and then "Close detail"
+- **THEN** focus is first on the heading "Decision Detail" and then on the first decision's row
+
+#### Scenario: Detail focus from 640 px
+
+- **WHEN** the viewport is 640 px or wider (`matchMedia` stubbed, `RoutingDecisionsList.test.tsx`), the user
+  activates the first decision and then "Close detail"
+- **THEN** focus stays on the first decision's row after choosing it and is on that row after closing
 
 ### Requirement: Selects are native selects
 
@@ -205,7 +248,8 @@ SHALL be disabled until its provider select has a value.
 
 - **WHEN** the "Add API Key" dialog opens (`web/console/src/components/settings/ApiKeyVault.test.tsx`)
 - **THEN** focus is on a select named "Environment Variable" with one option per environment variable of the configured
-  providers, each naming its provider ("OPENAI_API_KEY (openai)"), and Escape closes the dialog
+  providers, each naming its provider ("OPENAI_API_KEY (openai)"), and Escape closes the dialog and returns focus to
+  the button that opened it
 
 ### Requirement: Icon-only table headers and responsive button labels are named
 
@@ -261,11 +305,12 @@ keyboard focus is inside it.
   `<div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100"><button aria-label="Delete">x</button></div>`
   pass
 
-### Requirement: Content reflows at 320 CSS px
+### Requirement: Fixed widths fit a 320 CSS px viewport
 
-At a viewport 320 CSS px wide the console pages SHALL not need horizontal scrolling, except data tables, which SHALL
-scroll inside a container of their own. No element SHALL have a fixed width wider than the viewport less 2 rem unless
-it is capped to the viewport or applies only from a larger breakpoint.
+Data tables SHALL scroll inside a container of their own. No element SHALL have a fixed width, arbitrary values
+included, wider than a 320 CSS px viewport less 2 rem unless it is capped to the viewport or applies only from a larger
+breakpoint. Reflow of whole pages at 320 CSS px and text at 200 % are not claimed: they stay a known gap until
+checked in a browser.
 
 #### Scenario: Current console passes
 
@@ -274,7 +319,21 @@ it is capped to the viewport or applies only from a larger breakpoint.
 
 #### Scenario: Reflow fixtures
 
-- **WHEN** the scan runs on the fixtures `<div><table /></div>` and `<div className="fixed w-80">x</div>`
-- **THEN** both fail, while `<div className="overflow-x-auto"><table /></div>`,
-  `<div className="fixed w-80 max-w-[calc(100vw-2rem)]">x</div>`, `<div className="md:w-80">x</div>` and
-  `<div className="w-64">x</div>` pass
+- **WHEN** the scan runs on the fixtures `<div><table /></div>`, `<div className="fixed w-80">x</div>` and
+  `<div className="min-w-[400px]">x</div>`
+- **THEN** all three fail, while `<div className="overflow-x-auto"><table /></div>`,
+  `<div className="fixed w-80 max-w-[calc(100vw-2rem)]">x</div>`, `<div className="md:w-80">x</div>`,
+  `<div className="w-[200px]">x</div>` and `<div className="w-64">x</div>` pass
+
+### Requirement: Listed narrow rows wrap below 640 CSS px
+
+Below 640 CSS px the benchmark log panel SHALL be capped to the viewport, the latency and task result name columns and
+the judge criteria name field SHALL narrow, and the model configuration list, the custom date range row and the admin
+key prompt rows SHALL stack or wrap.
+
+#### Scenario: Listed rows
+
+- **WHEN** the checks of tasks.md 8.1 run (`grep -c` of the narrow-width classes of design D11 in `BenchmarkLog`,
+  `LatencySection`, `TaskCard`, `ModelConfigTable`, `TaskForm`, `TimeRangeSelector` and the four pages with an admin
+  key prompt)
+- **THEN** each prints the count named there

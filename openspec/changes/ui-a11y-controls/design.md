@@ -36,7 +36,9 @@ See proposal.md (Why). Facts from the code at planning time (`main` at `7da47bf`
   overflow at 320 px (estimated from classes): `BenchmarkLog` `w-80` at `right-4`; `w-48 shrink-0` name columns in
   `LatencySection` and `TaskCard`; the `w-48 shrink-0` list beside the form in `ModelConfigTable`; the `w-40` name field
   beside a `flex-1` field in the `TaskForm` criteria row; the custom date row of `TimeRangeSelector` (two date fields,
-  "to" and "Apply" without wrap).
+  "to" and "Apply" without wrap); the admin key prompt rows of `ConfigPage`, `ModelsPage`, `ProvidersPage` and
+  `SettingsPage` (`flex gap-2`: field, "Save" and "Skip" without wrap inside nested margins). Whole pages were not
+  measured in a browser.
 - **Tests**: `design-os.test.ts` parses every `.tsx` file with the TypeScript compiler API (`allOpeningElements`,
   `attrOf`, `attrText`, `iconsOf`, `classSizes`) and runs fixtures; Vitest, Testing Library and `user-event` are dev
   dependencies; jsdom has no layout and no media queries.
@@ -61,9 +63,12 @@ Visible changes, nothing else (no new component style, spacing scale, typography
 - the LDAP "Coming Soon" card is drawn at full opacity (the amber "Coming Soon" badge and the disabled fields stay);
 - the update and delete buttons of a stored API key also appear while keyboard focus is inside the card;
 - below 640 px: the latency and task result name columns are 96 px wide (192 px from 640 px), the model configuration
-  list stacks above its form, the judge criteria name field is 112 px wide, the custom date row wraps, the benchmark log
-  panel is at most the viewport width less 2 rem;
-- the focus outline of `ui-a11y-tokens` on the new sort header buttons, model name buttons and tab panels.
+  list stacks above its form, the judge criteria name field is 112 px wide, the custom date row and the admin key
+  prompt rows wrap, the benchmark log panel is at most the viewport width less 2 rem;
+- a check icon on the pressed Models status filter button and, in place of the calendar icon, on the pressed "Custom"
+  button of the Analytics time range (the stat cards keep their active dot);
+- the focus outline of `ui-a11y-tokens` on the new sort header buttons, model name buttons, the latency tab panel and
+  the routing decision detail heading (when focus moves there below 640 px).
 
 Text for screen readers only (`sr-only`, `aria-*`) is not visible and needs no frame.
 
@@ -86,7 +91,7 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
   | Name source | Controls |
   | --- | --- |
   | visible label, `htmlFor`/`id` | `ProviderModal` Type, Base URL, API Key Environment Variable, Timeout, Rate Limit (seconds); `ModelConfigTable` Model Name, Type Override, Base URL, Chat Path, API Key Env; `TaskForm` Task Name, Category, Prompt, Scoring Method, Judge Strictness (1–5), Expected Answer; `TaggingPromptsTab` Model; `AddLocalUserDialog` Email, Role; `AddKeyModal` Environment Variable, API Key Value; `SettingField` text, number, secret and both selects (the switch keeps `aria-labelledby`); `AuthProviderTab` OAuth and LDAP edit fields; `LoginPage` Admin API Key; `SetupPage` provider key |
-  | `aria-labelledby` visible text | `TaggingPromptsTab` prompt text areas (their heading); `SetupPage` admin key (the step heading "Set an admin API key"); `TaskForm` "Status" button (its caption); `TaskForm` criteria rows as a `role="group"` named by "Judge Criteria" |
+  | `aria-labelledby` visible text | `TaggingPromptsTab` prompt text areas (their heading); `SetupPage` admin key (the step heading "Set an admin API key"); `TaskForm` "Status" switch (its caption, D7); `TaskForm` criteria rows as a `role="group"` named by "Judge Criteria" |
   | `aria-label` | `ModelDashboard` "Search models or providers", "Select all models", "Select {model}"; `UsersTab` "Search users", "Filter by role", "Filter by source", "Role of {name}"; `GroupsTab` "Role of {group}", "Rule type", "Rule values", "Rule description"; `AuditLogTab` "Filter by action"; `TimeRangeSelector` "Start date", "End date"; `TaskForm` "Criterion {n} name", "Criterion {n} description"; key prompts of `ConfigPage`, `ModelsPage`, `ProvidersPage`, `SettingsPage` "Admin API key" |
 
   A caption that names no control becomes a `p` with the same classes (`EditKeyModal` "Current Value"); captions
@@ -99,16 +104,21 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
   may come from the network, not the key). `aria-required="true"` on the fields with an asterisk (`ProviderModal` Name
   and Base URL, `ModelConfigTable` Model Name, required settings), and `aria-hidden="true"` on the asterisk; native
   `required` is not added, so the browser's submit validation does not change behaviour.
-- **D4 Tabs hook** (`hooks/useTabs.ts`, new). `useTabs(ids, selected, onSelect, label)` returns `listProps`
-  (`role="tablist"`, `aria-label`, one `onKeyDown`), `tabProps(id)` (`role="tab"`, `id`, `aria-selected`, `tabIndex`
-  0 for the selected tab and -1 for the others, `aria-controls` on the selected tab only because only its panel exists,
-  `onClick`) and `panelProps` (`role="tabpanel"`, `id`, `aria-labelledby` of the selected tab, `tabIndex={0}`).
-  Automatic activation: an arrow key, Home or End calls `onSelect` and focuses the new tab by its `id`; every panel
-  renders synchronously from data already loaded, so selection may follow focus. `tabIndex={0}` on the panel gives
-  panels without a focusable element (the latency views) a stop, as the WAI-ARIA example does. Names: "Config
-  sections", "Settings categories", "Auth & Users sections", "Model details", "Latency views". Alternatives: manual
-  activation (an extra Enter for every tab, no benefit without loading delays); a `Tabs` component (would restyle five
-  different bars).
+- **D4 Tabs hook** (`hooks/useTabs.ts`, new). `useTabs(ids, selected, onSelect, label)` returns `current` (`selected`
+  while it is in `ids`, else the first id), `listProps` (`role="tablist"`, `aria-label`, one `onKeyDown`), `tabProps(id)`
+  (`role="tab"`, `id`, `aria-selected`, `tabIndex` 0 for the current tab and -1 for the others, `aria-controls` on the
+  current tab only because only its panel exists, `onClick`) and `panelProps` (`role="tabpanel"`, `id`,
+  `aria-labelledby` of the current tab). Tab and panel `id`s are prefixed with one `useId()` per hook call, so a tab id
+  such as "overview" cannot collide with another `id` of the page. Components render their panel content by `current`,
+  so when "Groups" of `AuthAndUsers` disappears while selected, "Auth Provider" becomes selected with its panel and the
+  tab list keeps one Tab stop. Automatic activation: an arrow key, Home or End calls `onSelect` and focuses the new tab
+  by its `id`; every panel renders synchronously from data already loaded, so selection may follow focus. Only the
+  latency views panel adds `tabIndex={0}` (it holds no focusable element, as in the WAI-ARIA example); the other panels
+  hold controls and get no extra Tab stop. In `Settings` the unsaved-changes count badge gets `aria-hidden="true"` and
+  a sibling `<span className="sr-only"> (2 unsaved changes)</span>` ("1 unsaved change" for one), so the tab reads
+  "Routing (2 unsaved changes)" instead of "Routing2". Names: "Config sections", "Settings categories", "Auth & Users
+  sections", "Model details", "Latency views". Alternatives: manual activation (an extra Enter for every tab, no benefit
+  without loading delays); a `Tabs` component (would restyle five different bars).
 - **D5 Sort headers**. `renderSortHeader` puts a `button type="button"` inside the `th` (text and icon classes move to
   the button, the `th` keeps padding); the `th` gets `aria-sort` only while it is the sorted column (`ascending` /
   `descending`), as in the WAI-ARIA sortable table example; the chevron and `UsersTab`'s `ArrowUpDown` get
@@ -118,10 +128,17 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
   which `ModelDetailPanel` renders with an `id` passed in. The row keeps its pointer click. A static rule (D12 R4)
   requires a button for every other click-only element.
 - **D7 Pressed states**. `aria-pressed` on the buttons listed in the spec; `role="group"` with `aria-label` "Status
-  filter", "Time range" and "Provider template" on their containers. The `TaskForm` "Status" button keeps its visible
-  "Enabled"/"Disabled" text; its name is the caption "Status" (`aria-labelledby`) and `aria-pressed` carries the state,
-  so the name does not change with the state. Routing decision rows follow `ProviderList` (`aria-pressed` for the
-  selected row).
+  filter", "Time range" and "Provider template" on their containers. A mark that is not colour alone (WCAG 1.4.1,
+  1.4.11): the pressed Models filter button shows a `Check` icon (`aria-hidden`, lucide, already used) before its text,
+  the pressed "Custom" button shows `Check` in place of its `Calendar` icon, and the stat cards keep the dot they show
+  only on the active card; the active borders alone are 1.21:1 and 1.62:1 apart. Presets (filled `bg-indigo-600`),
+  setup templates (`border-indigo-500`) and decision rows (left bar) already differ by more than colour. The
+  `TaskForm` "Status" button becomes `role="switch"` with `aria-checked`, named by its caption "Status"
+  (`aria-labelledby`) like the console's other enable switches; its visible "Enabled"/"Disabled" text is the state, so
+  the name does not change with it. Routing decision rows follow `ProviderList` (`aria-pressed` for the selected row).
+  Below 640 px choosing a row hides the list (`hidden sm:block`), so `RoutingDecisionsList` then focuses the "Decision
+  Detail" heading (`tabIndex={-1}`); the breakpoint is read with `window.matchMedia('(min-width: 640px)')` as
+  `AppShell` does. "Close detail" returns focus to the row of the closed decision (a ref per row id) at every width.
 - **D8 Native selects** (decision Q2, recommended a). `SearchableSelect` is replaced by a native `select` with the
   field classes of the console's other selects, a first `option value=""` that is `disabled` and shows the placeholder,
   and `value` set to `""` when the stored value is not among the options (the custom select showed its placeholder
@@ -136,11 +153,14 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
   disabled fields. API key card buttons: `focus-within:opacity-100` next to `group-hover:opacity-100`. "Reasoning":
   the header gets `<span className="sr-only">Reasoning</span>` beside the `aria-hidden` icon; a cell with the icon adds
   `<span className="sr-only">Yes</span>`. "Add User": `aria-label="Add User"`.
-- **D11 Reflow fixes** (estimated from classes; the owner's manual pass confirms): `BenchmarkLog` panel
-  `max-w-[calc(100vw-2rem)]`; `LatencySection` and `TaskCard` name columns `w-24 sm:w-48`; `ModelConfigTable` split
-  `flex-col sm:flex-row`, list `w-full sm:w-48` with a bottom border below `sm`; `TaskForm` criterion name
-  `w-28 sm:w-40` and description `min-w-0`; `TimeRangeSelector` custom row `flex-wrap`. Tables keep their own scroll
-  containers (1.4.10 exempts content that needs two dimensions).
+- **D11 Reflow fixes** (estimated from classes; the requirement claims only these and the static rules):
+  `BenchmarkLog` panel `max-w-[calc(100vw-2rem)]`; `LatencySection` and `TaskCard` name columns `w-24 sm:w-48`;
+  `ModelConfigTable` split `flex-col sm:flex-row`, list `w-full sm:w-48` with a bottom border below `sm`; `TaskForm`
+  criterion name `w-28 sm:w-40` and description `min-w-0`; `TimeRangeSelector` custom row `flex-wrap`; the admin key
+  prompt row of `ConfigPage`, `ModelsPage`, `ProvidersPage` and `SettingsPage` `flex flex-wrap gap-2`, so "Save" and
+  "Skip" move below the field when it does not fit. Tables keep their own scroll containers (1.4.10 exempts content
+  that needs two dimensions). Whole-page reflow at 320 px and 200 % text are not claimed: jsdom has no layout, so they
+  stay a known gap (`product/shell/spec.md`, roadmap, backlog "browser layout check") for the owner's manual pass.
 - **D12 Static scan** in `design-os.test.ts`, as rules of `scanSource`, each with the fixtures of the spec:
   - R1 controls: `input` (not `type="hidden"`), `select` and `textarea` need `aria-label`, `aria-labelledby`, a `label`
     ancestor, or an `id` whose expression text equals the `htmlFor` expression text of a `label` in the same file;
@@ -158,23 +178,28 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
     `hover:` and other variants are exempt); an element with `opacity-0` and `group-hover:opacity-100` that contains a
     control needs `focus-within:opacity-100` or `group-focus-within:opacity-100`.
   - R6 tables: a `table` needs an ancestor in the same file with `overflow-x-auto` or `overflow-auto`.
-  - R7 widths: an unprefixed `w-`, `min-w-` or `size-` above 288 px (320 px less 2 rem) fails unless the class string
-    has a `max-w-` class.
+  - R7 widths: an unprefixed `w-`, `min-w-` or `size-` above 288 px (320 px less 2 rem), arbitrary `px` and `rem`
+    values (`w-[400px]`, `min-w-[20rem]`) included, fails unless the class string has a `max-w-` class.
 
   Before the fixes the scan names the 50 controls, the untied `label` elements, the "Reasoning" header, "Add User", the model row and the
   five sort `th` cells, the LDAP card, the API key button group and the benchmark log. Rules read JSX and classes only;
   props spread into an element (`{...tabProps(id)}`) are not seen, so tabs are covered by behaviour tests.
-- **D13 Tests** (Testing Library and `user-event`): `hooks/useTabs.test.tsx` (a small test component); one
-  table-driven `components/tab-bars.test.tsx` for the five bars; extended `ModelDashboard.test.tsx` (names, sort,
-  row button, filter and stat card state, Reasoning), `ModelDetailPanel.test.tsx` (panel `id`), `UsersTab.test.tsx`
-  (names, `aria-sort`, Add User), `BenchmarksTab.test.tsx` (task form labels, Status), `ProviderModal.test.tsx`
-  (labels, hint, required), `SettingField.test.tsx` (selects, description), `ApiKeyVault.test.tsx` (the existing
-  picker test rewritten for the native select); new `TimeRangeSelector.test.tsx`, `RoutingDecisionsList.test.tsx` and
-  `pages/SetupPage.test.tsx` (mocked `@/api`). No new dependency.
+- **D13 Tests** (Testing Library and `user-event`): `hooks/useTabs.test.tsx` (a small test component, removed
+  selected tab); one table-driven `components/tab-bars.test.tsx` for the five bars (plus the removed "Groups" tab and
+  the Settings unsaved-changes name); extended `ModelDashboard.test.tsx` (names, sort, row button, filter and stat card
+  state and marks, Reasoning), `ModelDetailPanel.test.tsx` (panel `id`), `UsersTab.test.tsx` (names, `aria-sort`, Add
+  User), `BenchmarksTab.test.tsx` (task form labels, Status switch), `ProviderModal.test.tsx` (labels, hint,
+  required), `SettingField.test.tsx` (selects, description), `ApiKeyVault.test.tsx` (the existing picker test rewritten
+  for the native select, focus return after Escape); new `TimeRangeSelector.test.tsx` (date fields by label text),
+  `RoutingDecisionsList.test.tsx` (`matchMedia` stubbed as in `AppShell.test.tsx`) and `pages/SetupPage.test.tsx`
+  (mocked `@/api`). jsdom has no native select popup: the consumed-Escape case stays covered by `useDialog.test.tsx`
+  ("Escape handled inside", `ui-a11y-sections`) and by the owner's browser check (Handoff). No new dependency.
 - **D14 Design OS in the same change** (project rule). `product/shell/spec.md` Accessibility: tabs, forms, tables,
-  pressed states, selects, reflow; no `ui-a11y-controls` gap. Section specs: the Accessibility lines of all seven
-  sections; `settings` UI elements say native selects without search; `setup` step indicators. `product-roadmap.md`
-  and `design-system/contrast.md` "Known gaps" lose the item; `openspec/project.md` backlog drops `ui-a11y-controls`.
+  pressed states, selects, reflow; no `ui-a11y-controls` gap, but the remaining gap "whole-page reflow at 320 px and
+  200 % text are not checked in a browser". Section specs: the Accessibility lines of all seven sections; `settings`
+  UI elements say native selects without search; `setup` step indicators. `product-roadmap.md` and
+  `design-system/contrast.md` "Known gaps" replace the item with that browser layout check; `openspec/project.md`
+  backlog replaces `ui-a11y-controls` with "browser layout check (reflow at 320 px, 200 % text)".
 
 ## Owner decisions (plan gate)
 
@@ -194,12 +219,19 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
 
 - [Long model lists lose the search of the custom select] → type-ahead of the native select; decision Q2.
 - [Escape on an open native select inside "Add API Key" may close the dialog in a browser that passes the key to the
-  page] → the dialog only closes, nothing is lost; the manual pass checks it.
+  page] → the `useDialog` contract of `ui-a11y-sections` (an element that handles Escape keeps the dialog open) then
+  relies on the browser consuming Escape in its open list, which jsdom cannot show. If a browser passes it on, the
+  dialog unmounts and the chosen variable and the typed key value are lost. The owner's browser check before the GO
+  (Handoff: Chrome, Firefox, Safari, filled form, open list, Escape, then focus return to the opening button) decides; a
+  failure blocks the GO and returns to decision Q2 (b or c).
+- [The decision detail focus depends on the breakpoint] → `matchMedia` as in `AppShell`, stubbed in the test; closing
+  returns focus to the row at every width.
 - [Automatic tab activation re-renders the panel on every arrow key] → panels render from loaded data; the Settings
   pending changes live in the page, not in the panel.
 - [Static rules read JSX and classes only] → behaviour tests cover tabs, sorting, rows, pressed states and selects;
   R4 and R5 match handler and class text, so an unusual pattern needs a fixture.
-- [Reflow fixes are estimated from classes] → listed in `product/shell/spec.md`; the owner's manual pass at 320 px.
+- [Reflow fixes are estimated from classes] → the requirement claims only the static rules and the listed rows;
+  whole-page reflow at 320 px and 200 % text stay a named gap for the owner's manual pass.
 - [`penpot-import` frames show the custom selects and the dimmed LDAP card] → `penpot-sync-a11y`.
 - [`ui-a11y-sections` is not archived] → this delta only adds requirements with new names; tasks.md 1.1 archives it
   first when it is still open.
@@ -224,11 +256,14 @@ OpenSpec change `ui-a11y-controls`: the control-level accessibility gaps of the 
 - The five tab bars follow the WAI-ARIA tabs pattern (arrow keys, Home, End, selected state, named panels).
 - The model table sorts through header buttons and exposes `aria-sort` (the user table too); each model row has a
   button that expands it with the keyboard.
-- Filter, time range, template, decision and status buttons expose their pressed state.
+- Filter, time range, template and decision buttons expose their pressed state; the pressed Models filter and
+  "Custom" show a check mark; the task form's status is a switch.
+- Below 640 px the routing decision detail takes focus and closing it returns focus to its row.
 - The settings provider and model selects and the environment variable picker of "Add API Key" are native selects.
 - Setup steps are an ordered list with the current step; the LDAP card is no longer dimmed; API key buttons appear on
-  keyboard focus; the "Reasoning" column and "Add User" are named.
-- Narrow layouts reflow at 320 px; tables scroll inside their own container.
+  keyboard focus; the "Reasoning" column and "Add User" are named; tab names read unsaved-change counts as text.
+- Fixed widths fit a 320 px viewport and the listed narrow rows wrap; tables scroll inside their own container.
+  Whole-page reflow is not verified in a browser (known gap).
 - A static scan in the Design OS test keeps labels, click targets, opacity and widths from regressing.
 
 ## Type of Change
