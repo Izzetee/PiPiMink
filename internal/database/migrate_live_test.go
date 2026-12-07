@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -191,9 +192,11 @@ func TestLive_UserAPIToken_ResolvesUser(t *testing.T) {
 	_, _, err := db.Migrate(context.Background())
 	require.NoError(t, err)
 
+	now := time.Now().UTC().Format(time.RFC3339)
 	require.NoError(t, db.UpsertUser(UserRow{
 		ID: "u1", Name: "Test User", Email: "user@example.com", Role: "user",
 		AuthSource: "local", Groups: []string{"dev"},
+		LastLogin: now, CreatedAt: now,
 	}))
 	_, plain, err := db.CreateUserAPIToken("u1", "test")
 	require.NoError(t, err)
