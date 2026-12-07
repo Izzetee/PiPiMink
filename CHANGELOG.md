@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.8.1] — Personal API Tokens & Log Privacy
+
 ### Fixed
 
 - Personal API tokens (`Authorization: Bearer ppm_…`) authenticate again: the user lookup behind the token selected a
