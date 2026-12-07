@@ -32,50 +32,36 @@ tags, releases or deploys: after a merge it tells the owner whether the change b
 
 ## Penpot
 
-Only `ux-designer` has Penpot tools, through the official Penpot MCP server that runs on the owner's workstation while
-he designs. The steps below are the owner's; the commands are never run by an agent. Only `ux-designer` reaches
-`localhost:4400-4402`, and only through its granted tools.
+Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint, and, read-only for exports
+after a run, the orchestrator (`export_shape` alone). The steps below are the owner's; the commands are never run by an
+agent. No Penpot MCP server runs on the workstation.
 
 ### One-time setup (owner)
 
-1. Node 22 and a Chromium-based browser, version 142 or later, with Local Network Access.
-2. Add the server `penpot` to the user-level `~/.pi/agent/mcp-adapter.json` (never to the repository):
-   `"url": "http://localhost:4401/mcp"`, a `"description"` and `"excludeTools": ["import_image"]`, nothing else. The
-   entry makes `penpot` visible in every Pi session of every project (through the `mcp` proxy) while the server runs.
-   Main sessions never call a Penpot tool.
-3. In your Penpot instance create the file `PiPiMink UI` with the pages `main` and `library`.
-4. Start the server (see each session), then Pi (or `/reload`), so the tools are cached; `/mcp` lists `penpot`.
-5. Once, before the first design session, run this smoke in your own terminal:
-
-   ```sh
-   b='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}'
-   for h in 'X-Smoke: control' 'Origin: https://smoke.invalid' 'Host: smoke.invalid:4401'; do curl -s -m 5 -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -H "$h" --data "$b" http://localhost:4401/mcp; done
-   ```
-
-   It prints `200`, then a 4xx code twice. Otherwise tell the orchestrator, which records the ledger line
-   `penpot-origin-smoke: accepted risk as worded in docs/agents.md, Accepted risk on 4401 and 4402 (owner <UTC>)`.
+1. A Chromium-based browser and your Penpot instance, with the file `PiPiMink UI` and the pages `main` and `library`.
+2. Add the server `penpot` to the user-level `~/.pi/agent/mcp-adapter.json` (never to the repository): the `"url"` of
+   the maintainer's hosted Penpot MCP endpoint, the header `"Authorization": "Bearer ${PENPOT_MCP_KEY}"`, a
+   `"description"` and `"excludeTools": ["import_image"]`, nothing else. The entry makes `penpot` visible in every Pi
+   session of every project (through the `mcp` proxy). Main sessions never call a Penpot tool.
+3. Start Pi with a launcher that injects `PENPOT_MCP_KEY` from the maintainer's secret store into the session
+   environment. The key rotates every 90 days, handled by the maintainer; it is never written to the repository, a
+   prompt or a log. `/mcp` lists `penpot`. **Known limit**: the key sits in the environment of the whole launcher
+   session, so every agent shell of that session inherits it; only rules keep it out of output. Start the launcher only
+   for design sessions and do other work in a session without it.
+4. `excludeTools` only hides tools from Pi. The hosted server runs in remote (multi-user) mode without file system
+   access and offers no `import_image`; the maintainer pins its version together with Penpot. Do not rely on the
+   exclusion alone if that ever changes.
 
 ### Each design run (owner)
 
-1. In Penpot, save a named version of `PiPiMink UI` (version history) before connecting. It is the restore point
-   for any unwanted change.
-2. Start `env -i HOME="$HOME" PATH="$PATH" npx -y @penpot/mcp@2.19.1`. Only `HOME` and `PATH` reach it, so no
-   `PENPOT_MCP_*` variable and no token from the environment is passed on, and it stays on `localhost`. If it fails, fix
-   `PATH` and retry the same start; otherwise stop. There is no other start.
-3. Bind check, counts only, before connecting:
-
-   ```sh
-   lsof -nP -iTCP:4400-4402 -sTCP:LISTEN | awk 'NR>1 {print $9}' | grep -vcE '^(127\.0\.0\.1|\[::1\]):440[0-2]$'
-   lsof -nP -iTCP:4400-4402 -sTCP:LISTEN | awk 'NR>1' | wc -l
-   ```
-
-   The first prints `0`, the second at least `3`. Otherwise stop the server and do not connect.
-4. Open `PiPiMink UI`. In Plugins, load `http://localhost:4400/manifest.json` and allow the Local Network Access
-   prompt for the Penpot origin only. Open the plugin and use "Connect to MCP server". Connect only this file. The
-   permission persists for the Penpot origin; reset it in the browser's site settings if wanted.
-5. Keep the tab active and the plugin open. No other browser window is open and you do not browse: only the Penpot tab,
-   in this Chromium. Quit every other browser (Safari, Firefox, any without Local Network Access).
-6. Stop the server as soon as the `ux-designer` run ends, before any review starts; the next run starts again at step 1.
+1. In Penpot, save a named version of `PiPiMink UI` (version history). It is the restore point for any unwanted change.
+2. Open `PiPiMink UI` in one browser tab and use "Connect here" in the toolbar. Connect only this file; keep the tab
+   active.
+3. When the `ux-designer` run ends, the orchestrator exports every board of `wip/<slug>` while the tab is still connected
+   (`export_shape` only; the hosted server returns the PNG inline and the orchestrator writes it to
+   `.plans/<slug>/design/frames/`). Then disconnect the plugin (or close the tab) and tell the orchestrator. Reviews and
+   other agents run only after that, so nobody with the key can write to the file meanwhile. The next run starts again
+   at step 1.
 
 ### Library assets
 
@@ -85,23 +71,3 @@ orchestrator's prompt carries a `library:` line from an approved OpenSpec change
 shapes of `main` and `library`, and `design-iteration` stops on a mismatch; the designer computes these lines itself, so
 they catch slips, not intent. The named version before each run and your look before `design: approved` are the main
 control.
-
-### Accepted risk on 4401 and 4402
-
-`excludeTools` hides `import_image` from Pi only; the server still offers it on 4401.
-A caller of 4401, while the plugin is connected or posing as it on 4402, could write PNG bytes to any path through
-`export_shape` and read any file the owner can read through `import_image`.
-Local Network Access covers browser requests to loopback from Chromium 142; its coverage of WebSocket connections (4402)
-is unverified (chromestatus lists it for 147).
-Local processes outside the browser are not covered by it: only the rule that no agent but `ux-designer` contacts
-`localhost:4400-4402`, and the server running only during a `ux-designer` run, limit them. The owner accepts this risk
-for this repository by merging the change that adds this section (a guardrail change, owner merge only).
-
-### Version pin
-
-The start names one exact version, never a dist-tag: `2.19.1` for Penpot 2.19.x. Its public `dist.integrity` is
-`sha512-pLgLfUjgaiR/NXAMe8TMYztyVHaZW7ysFhAAr26PZVXtFrsGOoSY5rm3hM3y0JCD1HHhNEXzQMio9oCNB/ej6Q==`; compare it with
-`npm view @penpot/mcp@2.19.1 dist.integrity`. When the Penpot instance moves to another release line, a small
-owner-merged PR moves the pin and this value. Only the top package and its integrity are pinned, not its dependencies,
-and the server can still read credential files such as `~/.npmrc` with the owner's rights; running it in a container
-without a home mount (a separate follow-up change) covers both.

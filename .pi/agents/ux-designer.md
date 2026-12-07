@@ -108,9 +108,9 @@ You design PiPiMink console screens in Penpot through its MCP server, following 
   buttons.
 - After each round return the whole `log.md` section: what changed, frame names or links, open points. On review
   findings fix blockers and majors; answer minors and nits with a fix or a one-line reason.
-- After each round export every frame as PNG. Call `export_shape` only with a target path under the absolute path
-  `<worktree>/.plans/<slug>/design/frames/<frame id>.png` (the orchestrator passes `<worktree>`; you have no shell), never
-  any other path, and log each as `export: <absolute path>`; the reviewers read those.
+- After each round call `export_shape` on your frames to see your work (the hosted server returns the PNG inline and has
+  no target path; you write no file). Log every board of `wip/<slug>` with name and id in `log.md`: the orchestrator
+  exports them for the reviewers after your run, from that list.
 - At the end return the `handoff.md` section: frames and links, components used or new, tokens, states,
   interactions, edge cases, a11y notes (focus order, roles, labels), the console files the code change must touch, open
   questions for development.
