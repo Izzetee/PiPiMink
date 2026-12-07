@@ -4,6 +4,7 @@ import type {
   LatencyTimeSeriesPoint,
   LatencyPercentilesEntry,
 } from '@/types/analytics'
+import { useTabs } from '@/hooks/useTabs'
 import { BarChart3, TrendingUp, Table2 } from 'lucide-react'
 
 interface LatencySectionProps {
@@ -30,7 +31,8 @@ export function LatencySection({
   timeSeries,
   percentiles,
 }: LatencySectionProps) {
-  const [view, setView] = useState<LatencyView>('per-model')
+  const [selectedView, setSelectedView] = useState<LatencyView>('per-model')
+  const { current: view, listProps, tabProps, panelProps } = useTabs(['per-model', 'time-series', 'percentiles'], selectedView, setSelectedView, 'Latency views')
 
   const maxLatency = useMemo(
     () => Math.max(...perModel.map((m) => m.avgLatencyMs)),
@@ -79,11 +81,11 @@ export function LatencySection({
             Response time across all users
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-0.5">
+        <div {...listProps} className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-0.5">
           {views.map((v) => (
             <button
               key={v.key}
-              onClick={() => setView(v.key)}
+              {...tabProps(v.key)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                 view === v.key
                   ? 'bg-indigo-600 text-white shadow-sm'
@@ -97,7 +99,8 @@ export function LatencySection({
         </div>
       </div>
 
-      <div className="p-4">
+      {/* The panel holds no focusable element, so it takes a Tab stop of its own. */}
+      <div {...panelProps} tabIndex={0} className="p-4">
         {/* Per-model bars */}
         {view === 'per-model' && (
           <div className="space-y-3">
@@ -105,7 +108,7 @@ export function LatencySection({
               const pct = (m.avgLatencyMs / maxLatency) * 100
               return (
                 <div key={m.modelName} className="flex items-center gap-3">
-                  <span className="text-xs font-mono font-medium text-slate-700 dark:text-slate-300 truncate w-48 flex-shrink-0 text-right">
+                  <span className="text-xs font-mono font-medium text-slate-700 dark:text-slate-300 truncate w-24 sm:w-48 flex-shrink-0 text-right">
                     {m.modelName}
                   </span>
                   <div className="flex-1 h-3 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">

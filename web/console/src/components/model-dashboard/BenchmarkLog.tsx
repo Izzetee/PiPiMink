@@ -35,7 +35,7 @@ export function BenchmarkLog({ logEntries }: BenchmarkLogProps) {
   }
 
   return (
-    <div data-inverse data-bottom-bar="tall" className="fixed bottom-4 right-4 z-50 w-80 rounded-lg shadow-xl border border-slate-700/50 overflow-hidden backdrop-blur-sm">
+    <div data-inverse data-bottom-bar="tall" className="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-lg shadow-xl border border-slate-700/50 overflow-hidden backdrop-blur-sm">
       {/* Title bar */}
       <div className="flex items-center justify-between px-3 py-1.5 bg-slate-800/95 dark:bg-slate-900/95 border-b border-slate-700/50">
         <div className="flex items-center gap-2">

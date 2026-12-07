@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useId } from 'react'
 import { Shield, Network, Cpu, ArrowRight, Check, Loader2, Sparkles, Copy } from 'lucide-react'
 import { patchSettings, addProvider, addApiKey, setApiKey } from '@/api'
 import { discoverModels } from '@/api'
@@ -32,6 +32,10 @@ function generateKey(): string {
 
 export function SetupPage({ onComplete }: SetupPageProps) {
   const [step, setStep] = useState(0)
+  const adminHeadingId = useId()
+  const keyErrorId = useId()
+  const providerKeyId = useId()
+  const providerErrorId = useId()
 
   // Step 1: Admin key
   const [adminKey, setAdminKey] = useState('')
@@ -134,13 +138,13 @@ export function SetupPage({ onComplete }: SetupPageProps) {
         </div>
 
         {/* Step indicators */}
-        <div className="flex items-center justify-center gap-2 mb-8">
+        <ol aria-label="Setup progress" className="flex items-center justify-center gap-2 mb-8">
           {steps.map((s, i) => {
             const Icon = s.icon
             const done = i < step
             const active = i === step
             return (
-              <div key={s.label} className="flex items-center gap-2">
+              <li key={s.label} aria-current={active ? 'step' : undefined} className="flex items-center gap-2">
                 <div
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                     done
@@ -150,16 +154,22 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                         : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
-                  {done ? <Check className="w-3 h-3" /> : <Icon className="w-3 h-3" />}
+                  {done ? <Check aria-hidden="true" className="w-3 h-3" /> : <Icon aria-hidden="true" className="w-3 h-3" />}
                   {s.label}
+                  {done && (
+                    <>
+                      {' '}
+                      <span className="sr-only">(done)</span>
+                    </>
+                  )}
                 </div>
                 {i < steps.length - 1 && (
                   <ArrowRight aria-hidden="true" className="w-3 h-3 text-slate-300 dark:text-slate-600" />
                 )}
-              </div>
+              </li>
             )
           })}
-        </div>
+        </ol>
 
         {/* Card */}
         <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 shadow-sm p-6">
@@ -167,7 +177,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
           {/* Step 1: Admin Key */}
           {step === 0 && (
             <div>
-              <h2 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-1">
+              <h2 id={adminHeadingId} className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-1">
                 Set an admin API key
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
@@ -178,6 +188,9 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    aria-labelledby={adminHeadingId}
+                    aria-describedby={keyError ? keyErrorId : undefined}
+                    aria-invalid={keyError ? true : undefined}
                     value={adminKey}
                     onChange={(e) => setAdminKey(e.target.value)}
                     placeholder="Enter or generate a key..."
@@ -194,7 +207,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 </div>
 
                 {keyError && (
-                  <p role="alert" className="text-xs text-red-700 dark:text-red-400">{keyError}</p>
+                  <p id={keyErrorId} role="alert" className="text-xs text-red-700 dark:text-red-400">{keyError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">
@@ -229,11 +242,12 @@ export function SetupPage({ onComplete }: SetupPageProps) {
 
               <div className="space-y-3">
                 {/* Template buttons */}
-                <div className="grid grid-cols-2 gap-2">
+                <div role="group" aria-label="Provider template" className="grid grid-cols-2 gap-2">
                   {PROVIDER_TEMPLATES.map((t, i) => (
                     <button
                       key={t.name}
                       onClick={() => setSelectedTemplate(i)}
+                      aria-pressed={selectedTemplate === i}
                       className={`px-3 py-2 text-sm rounded-lg border text-left transition-colors ${
                         selectedTemplate === i
                           ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-900/30 dark:text-indigo-300'
@@ -248,11 +262,13 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 {/* API key input (if template selected and needs a key) */}
                 {selectedTemplate !== null && PROVIDER_TEMPLATES[selectedTemplate]?.apiKeyEnv && (
                   <div>
-                    <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                    <label htmlFor={providerKeyId} className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                       {PROVIDER_TEMPLATES[selectedTemplate]?.apiKeyEnv}
                     </label>
                     <input
+                      id={providerKeyId}
                       type="password"
+                      aria-describedby={providerError ? providerErrorId : undefined}
                       value={providerApiKey}
                       onChange={(e) => setProviderApiKey(e.target.value)}
                       placeholder="Paste your API key..."
@@ -262,7 +278,7 @@ export function SetupPage({ onComplete }: SetupPageProps) {
                 )}
 
                 {providerError && (
-                  <p role="alert" className="text-xs text-red-700 dark:text-red-400">{providerError}</p>
+                  <p id={providerErrorId} role="alert" className="text-xs text-red-700 dark:text-red-400">{providerError}</p>
                 )}
 
                 <div className="flex items-center justify-between pt-2">

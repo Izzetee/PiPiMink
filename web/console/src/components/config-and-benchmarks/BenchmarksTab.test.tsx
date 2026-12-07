@@ -20,4 +20,29 @@ describe('BenchmarksTab inline task form', () => {
     expect(screen.queryByRole('heading', { name: 'New Benchmark Task' })).toBeNull()
     expect(screen.getByRole('button', { name: 'New Task' })).toHaveFocus()
   })
+
+  it('finds the task form fields by their labels', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(screen.getByRole('button', { name: 'New Task' }))
+
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeInTheDocument() // input with a datalist
+    for (const name of ['Task Name', 'Prompt', 'Criterion 1 name', 'Criterion 1 description']) expect(screen.getByRole('textbox', { name })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Scoring Method' })).toHaveAccessibleDescription('Scored by an LLM evaluator using structured criteria')
+    expect(screen.getByRole('slider', { name: 'Judge Strictness (1–5)' })).toHaveAccessibleDescription(/^How harshly the LLM judge grades/)
+    expect(screen.getByRole('group', { name: 'Judge Criteria' })).toBeInTheDocument()
+  })
+
+  it('Task status', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(screen.getByRole('button', { name: 'New Task' }))
+
+    const status = screen.getByRole('switch', { name: 'Status' })
+    expect(status).toBeChecked()
+    expect(status).toHaveTextContent('Enabled')
+    await user.click(status)
+    expect(status).not.toBeChecked()
+    expect(status).toHaveTextContent('Disabled')
+  })
 })

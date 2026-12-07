@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect, useId } from 'react'
+import { useState, useId } from 'react'
 import type { Setting, ProviderOption } from '@/types/settings'
-import { Eye, EyeOff, ChevronDown, Search, Check } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 
 interface SettingFieldProps {
   setting: Setting
@@ -20,13 +20,20 @@ export function SettingField({
 }: SettingFieldProps) {
   const [showSecret, setShowSecret] = useState(false)
   const labelId = useId()
+  const fieldId = useId()
+  const descriptionId = useId()
+  // Props shared by every field type except the switch: description and required state.
+  const fieldProps = {
+    'aria-describedby': descriptionId,
+    'aria-required': setting.required ? ('true' as const) : undefined,
+  }
 
   const baseLabel = (
     <div className="flex items-center gap-2 mb-1.5">
-      <label id={labelId} className="text-sm font-medium text-slate-700 dark:text-slate-300">
+      <label id={labelId} htmlFor={fieldId} className="text-sm font-medium text-slate-700 dark:text-slate-300">
         {setting.label}
         {setting.required && (
-          <span className="text-red-700 dark:text-red-400 ml-0.5">*</span>
+          <span aria-hidden="true" className="text-red-700 dark:text-red-400 ml-0.5">*</span>
         )}
       </label>
       {isModified && (
@@ -38,7 +45,7 @@ export function SettingField({
   )
 
   const description = (
-    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+    <p id={descriptionId} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
       {setting.description}
     </p>
   )
@@ -54,7 +61,7 @@ export function SettingField({
       <div className="flex items-start justify-between gap-4 py-3">
         <div className="flex-1 min-w-0">
           {baseLabel}
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p id={descriptionId} className="text-xs text-slate-500 dark:text-slate-400">
             {setting.description}
           </p>
           {envKey}
@@ -63,6 +70,7 @@ export function SettingField({
           role="switch"
           aria-checked={Boolean(setting.value)}
           aria-labelledby={labelId}
+          aria-describedby={descriptionId}
           onClick={() => onChange?.(setting.key, !setting.value)}
           className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
             setting.value
@@ -80,16 +88,35 @@ export function SettingField({
     )
   }
 
+  // Native select: a value that is not among the options shows the placeholder option.
+  const optionSelect = (options: { id: string; label: string }[], placeholder: string, disabled = false) => {
+    const value = String(setting.value)
+    return (
+      <select
+        {...fieldProps}
+        id={fieldId}
+        value={options.some((o) => o.id === value) ? value : ''}
+        disabled={disabled}
+        onChange={(e) => onChange?.(setting.key, e.target.value)}
+        className="w-full max-w-sm px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 disabled:cursor-not-allowed disabled:bg-slate-50 dark:disabled:bg-slate-800"
+      >
+        <option value="" disabled>
+          {placeholder}
+        </option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    )
+  }
+
   if (setting.type === 'provider-select') {
     return (
       <div className="py-3">
         {baseLabel}
-        <SearchableSelect
-          options={providerOptions.map((p) => ({ id: p.id, label: p.name }))}
-          value={String(setting.value)}
-          placeholder="Select provider..."
-          onChange={(val) => onChange?.(setting.key, val)}
-        />
+        {optionSelect(providerOptions.map((p) => ({ id: p.id, label: p.name })), 'Select provider...')}
         {description}
         {envKey}
       </div>
@@ -102,15 +129,7 @@ export function SettingField({
     return (
       <div className="py-3">
         {baseLabel}
-        <SearchableSelect
-          options={models.map((m) => ({ id: m.id, label: m.name }))}
-          value={String(setting.value)}
-          placeholder={
-            dependsOnValue ? 'Select model...' : 'Select a provider first'
-          }
-          disabled={!dependsOnValue}
-          onChange={(val) => onChange?.(setting.key, val)}
-        />
+        {optionSelect(models.map((m) => ({ id: m.id, label: m.name })), dependsOnValue ? 'Select model...' : 'Select a provider first', !dependsOnValue)}
         {description}
         {envKey}
       </div>
@@ -123,6 +142,8 @@ export function SettingField({
         {baseLabel}
         <div className="relative">
           <input
+            {...fieldProps}
+            id={fieldId}
             type={showSecret ? 'text' : 'password'}
             value={String(setting.value)}
             onChange={(e) => onChange?.(setting.key, e.target.value)}
@@ -152,6 +173,8 @@ export function SettingField({
       <div className="py-3">
         {baseLabel}
         <input
+          {...fieldProps}
+          id={fieldId}
           type="number"
           value={Number(setting.value)}
           min={setting.validation?.min}
@@ -171,6 +194,8 @@ export function SettingField({
     <div className="py-3">
       {baseLabel}
       <input
+        {...fieldProps}
+        id={fieldId}
         type="text"
         value={String(setting.value)}
         onChange={(e) => onChange?.(setting.key, e.target.value)}
@@ -189,123 +214,6 @@ export function SettingField({
       />
       {description}
       {envKey}
-    </div>
-  )
-}
-
-/* ── Searchable Select ────────────────────────────────────────────── */
-
-interface SelectOption {
-  id: string
-  label: string
-}
-
-function SearchableSelect({
-  options,
-  value,
-  placeholder,
-  disabled,
-  onChange,
-}: {
-  options: SelectOption[]
-  value: string
-  placeholder: string
-  disabled?: boolean
-  onChange?: (val: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-        setSearch('')
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
-
-  const filtered = options.filter((o) =>
-    o.label.toLowerCase().includes(search.toLowerCase())
-  )
-  const selectedLabel = options.find((o) => o.id === value)?.label
-
-  return (
-    <div ref={ref} className="relative w-full max-w-sm">
-      <button
-        onClick={() => !disabled && setOpen(!open)}
-        disabled={disabled}
-        className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border transition-colors ${
-          disabled
-            ? 'border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
-            : 'border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-600 dark:hover:border-slate-300'
-        } ${open ? 'ring-2 ring-indigo-500/40 border-indigo-500' : ''}`}
-      >
-        <span className={selectedLabel ? '' : 'text-slate-500 dark:text-slate-300'}>
-          {selectedLabel || placeholder}
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className={`w-4 h-4 text-slate-500 dark:text-slate-300 transition-transform ${open ? 'rotate-180' : ''}`}
-          strokeWidth={1.5}
-        />
-      </button>
-
-      {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 shadow-lg overflow-hidden">
-          {options.length > 4 && (
-            <div className="p-2 border-b border-slate-100 dark:border-slate-600">
-              <div className="relative">
-                <Search
-                  aria-hidden="true"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-300"
-                  strokeWidth={1.5}
-                />
-                <input
-                  autoFocus
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search..."
-                  className="w-full pl-8 pr-3 py-1.5 text-sm rounded-md bg-slate-50 dark:bg-slate-600 border border-slate-500 dark:border-slate-400 text-slate-800 dark:text-slate-200"
-                />
-              </div>
-            </div>
-          )}
-          <div className="max-h-48 overflow-y-auto py-1">
-            {filtered.length === 0 ? (
-              <div className="px-3 py-2 text-sm text-slate-500 dark:text-slate-300">
-                No results
-              </div>
-            ) : (
-              filtered.map((opt) => (
-                <button
-                  key={opt.id}
-                  onClick={() => {
-                    onChange?.(opt.id)
-                    setOpen(false)
-                    setSearch('')
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left -outline-offset-2 transition-colors ${
-                    opt.id === value
-                      ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600'
-                  }`}
-                >
-                  {opt.id === value && (
-                    <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-                  )}
-                  <span className={opt.id === value ? '' : 'ml-5.5'}>
-                    {opt.label}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

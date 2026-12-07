@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type {
   TaggingPrompts,
   TagPreviewResult,
@@ -59,6 +59,8 @@ export function TaggingPromptsTab({
   )
   const [testing, setTesting] = useState(false)
   const [expandedModel, setExpandedModel] = useState<string | null>(null)
+  const promptIdBase = useId()
+  const modelId = useId()
 
   const hasChanges =
     draft.systemPrompt !== prompts.systemPrompt ||
@@ -176,15 +178,17 @@ export function TaggingPromptsTab({
           >
             <div className="flex items-start justify-between mb-2">
               <div>
-                <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                <h4 id={`${promptIdBase}-${field.key}-label`} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   {field.label}
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p id={`${promptIdBase}-${field.key}-description`} className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {field.description}
                 </p>
               </div>
             </div>
             <textarea
+              aria-labelledby={`${promptIdBase}-${field.key}-label`}
+              aria-describedby={`${promptIdBase}-${field.key}-description`}
               value={draft[field.key]}
               onChange={(e) =>
                 setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
@@ -222,10 +226,11 @@ export function TaggingPromptsTab({
 
         <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3">
           <div className="flex-1 w-full sm:w-auto">
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor={modelId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Model
             </label>
             <select
+              id={modelId}
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-mono focus:border-indigo-400 transition-colors"

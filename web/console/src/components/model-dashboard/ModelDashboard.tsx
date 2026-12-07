@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback, useId, useRef } from 'react'
 import type {
   ModelDashboardProps,
   Model,
@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Loader2,
   Brain,
+  Check,
   ChevronDown,
 } from 'lucide-react'
 
@@ -195,20 +196,25 @@ export function ModelDashboard({
   // A render function, not a component: a component defined inside render remounts on every render.
   const renderSortHeader = (label: string, sortable: SortKey, className = '') => (
     <th
-      className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 cursor-pointer select-none hover:text-slate-600 dark:hover:text-slate-300 transition-colors ${className}`}
-      onClick={() => handleSort(sortable)}
+      className={`px-4 py-3 text-left ${className}`}
+      aria-sort={sortKey === sortable ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
     >
-      <span className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => handleSort(sortable)}
+        className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+      >
         {label}
         {sortKey === sortable && (
           <ChevronDown
+            aria-hidden="true"
             className={`w-3 h-3 transition-transform ${
               sortDir === 'asc' ? 'rotate-180' : ''
             }`}
             strokeWidth={2}
           />
         )}
-      </span>
+      </button>
     </th>
   )
 
@@ -240,6 +246,7 @@ export function ModelDashboard({
           />
           <input
             type="text"
+            aria-label="Search models or providers"
             placeholder="Search models or providers..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -247,18 +254,20 @@ export function ModelDashboard({
           />
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div role="group" aria-label="Status filter" className="flex items-center gap-1.5">
           {(['all', 'enabled', 'disabled'] as StatFilter[]).map(
             (f) => (
               <button
                 key={f}
                 onClick={() => setStatFilter(f)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                aria-pressed={statFilter === f}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                   statFilter === f
                     ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
                     : 'text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300'
                 }`}
               >
+                {statFilter === f && <Check aria-hidden="true" className="w-3 h-3" strokeWidth={2.5} />}
                 {f === 'all'
                   ? 'All'
                   : f === 'enabled'
@@ -311,6 +320,7 @@ export function ModelDashboard({
                 <th className="w-10 px-4 py-3">
                   <input
                     type="checkbox"
+                    aria-label="Select all models"
                     checked={allSelected}
                     onChange={toggleSelectAll}
                     className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 dark:text-indigo-300 dark:border-slate-600 dark:bg-slate-700 cursor-pointer"
@@ -323,7 +333,8 @@ export function ModelDashboard({
                 {renderSortHeader('Provider', 'provider')}
                 {renderSortHeader('Status', 'status')}
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-10">
-                  <Brain className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <Brain aria-hidden="true" className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span className="sr-only">Reasoning</span>
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 min-w-[260px]">
                   Benchmarks
@@ -432,6 +443,7 @@ function ModelRow({
   onDeleteModel,
   onCollapseModel,
 }: ModelRowProps) {
+  const detailId = useId()
   return (
     <>
       <tr
@@ -447,6 +459,7 @@ function ModelRow({
         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
+            aria-label={`Select ${model.name}`}
             checked={isSelected}
             onChange={(e) => {
               const nativeEvent = e.nativeEvent as MouseEvent
@@ -477,9 +490,15 @@ function ModelRow({
         </td>
 
         <td className="px-4 py-3">
-          <span className="font-medium text-slate-800 dark:text-slate-200 font-mono text-xs">
+          {/* Row button: the click bubbles to the row, which expands it */}
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-controls={isExpanded ? detailId : undefined}
+            className="text-left font-medium text-slate-800 dark:text-slate-200 font-mono text-xs"
+          >
             {model.name}
-          </span>
+          </button>
         </td>
 
         <td className="px-4 py-3 text-slate-500 dark:text-slate-400 text-xs">
@@ -504,10 +523,14 @@ function ModelRow({
 
         <td className="px-4 py-3">
           {model.hasReasoning && (
-            <Brain
-              className="w-4 h-4 text-indigo-600 dark:text-indigo-400"
-              strokeWidth={1.75}
-            />
+            <>
+              <Brain
+                aria-hidden="true"
+                className="w-4 h-4 text-indigo-600 dark:text-indigo-400"
+                strokeWidth={1.75}
+              />
+              <span className="sr-only">Yes</span>
+            </>
           )}
         </td>
 
@@ -538,6 +561,7 @@ function ModelRow({
 
       {isExpanded && (
         <ModelDetailPanel
+          id={detailId}
           model={model}
           benchmarks={expandedModelBenchmarks}
           benchmarkJudge={benchmarkJudge}

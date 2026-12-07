@@ -11,7 +11,6 @@ import {
   Clock,
   Eye,
   EyeOff,
-  ChevronDown,
 } from 'lucide-react'
 
 interface ApiKeyVaultProps {
@@ -130,7 +129,7 @@ export function ApiKeyVault({
                           {apiKey.envVarName}
                         </span>
                       </div>
-                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <button
                           onClick={(e) => {
                             e.stopPropagation()
@@ -263,14 +262,12 @@ function AddKeyModal({
   onClose: () => void
 }) {
   const titleId = useId()
-  const envLabelId = useId()
-  const envValueId = useId()
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const envId = useId()
+  const valueId = useId()
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
   const [selectedEnv, setSelectedEnv] = useState(preselectEnvVar)
   const [value, setValue] = useState('')
-  const [dropdownOpen, setDropdownOpen] = useState(false)
 
   const selected = availableEnvVars.find((e) => e.envVarName === selectedEnv)
 
@@ -292,56 +289,25 @@ function AddKeyModal({
 
         <div className="p-5 space-y-4">
           <div>
-            <label id={envLabelId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label htmlFor={envId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Environment Variable
             </label>
-            {/* Escape closes an open list first; the dialog closes on the next Escape. */}
-            <div
-              className="relative"
-              onKeyDown={(e) => {
-                if (e.key === 'Escape' && dropdownOpen) {
-                  e.preventDefault()
-                  setDropdownOpen(false)
-                  triggerRef.current?.focus()
-                }
-              }}
+            <select
+              id={envId}
+              data-autofocus
+              value={selected ? selectedEnv : ''}
+              onChange={(e) => setSelectedEnv(e.target.value)}
+              className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
             >
-              <button
-                ref={triggerRef}
-                aria-labelledby={`${envLabelId} ${envValueId}`}
-                data-autofocus
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-500 transition-colors"
-              >
-                <span id={envValueId} className={selectedEnv ? 'font-mono text-xs' : 'text-slate-500 dark:text-slate-300'}>
-                  {selectedEnv || 'Select env var...'}
-                </span>
-                <ChevronDown aria-hidden="true" className="w-4 h-4 text-slate-500 dark:text-slate-300" strokeWidth={1.5} />
-              </button>
-              {dropdownOpen && (
-                <div className="absolute z-10 mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 shadow-lg overflow-hidden">
-                  <div className="max-h-56 overflow-y-auto py-1">
-                    {availableEnvVars.map((env) => (
-                      <button
-                        key={env.envVarName}
-                        onClick={() => {
-                          setSelectedEnv(env.envVarName)
-                          setDropdownOpen(false)
-                        }}
-                        className="w-full px-3 py-2 text-left -outline-offset-2 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
-                      >
-                        <span className="block text-xs font-mono font-medium text-slate-700 dark:text-slate-200">
-                          {env.envVarName}
-                        </span>
-                        <span className="block text-[10px] text-slate-500 dark:text-slate-300">
-                          {env.providerName}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+              <option value="" disabled>
+                Select env var...
+              </option>
+              {availableEnvVars.map((env) => (
+                <option key={env.envVarName} value={env.envVarName}>
+                  {env.envVarName} ({env.providerName})
+                </option>
+              ))}
+            </select>
             {selected && (
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Provider: {selected.providerName}
@@ -350,10 +316,11 @@ function AddKeyModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label htmlFor={valueId} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               API Key Value
             </label>
             <input
+              id={valueId}
               type="password"
               value={value}
               onChange={(e) => setValue(e.target.value)}
@@ -372,7 +339,7 @@ function AddKeyModal({
           </button>
           <button
             onClick={() => onSave(selectedEnv, value)}
-            disabled={!selectedEnv || !value}
+            disabled={!selected || !value}
             className="px-4 py-1.5 text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Store Key
@@ -424,9 +391,9 @@ function EditKeyModal({
 
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <p className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               Current Value
-            </label>
+            </p>
             <div className="px-3 py-2 text-sm font-mono text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-100 dark:border-slate-700">
               {apiKey.maskedValue}
             </div>

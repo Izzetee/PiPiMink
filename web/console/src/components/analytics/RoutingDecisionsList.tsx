@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { RoutingDecision } from '@/types/analytics'
 import {
   ChevronLeft,
@@ -47,10 +47,29 @@ export function RoutingDecisionsList({
 }: RoutingDecisionsListProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = decisions.find((d) => d.id === selectedId)
+  const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // Focus to move once the detail opens or closes: the heading, or the row of a closed decision.
+  const pendingFocus = useRef<{ heading: true } | { row: string } | null>(null)
+
+  useEffect(() => {
+    const target = pendingFocus.current
+    pendingFocus.current = null
+    if (!target) return
+    if ('heading' in target) headingRef.current?.focus()
+    else rowRefs.current.get(target.row)?.focus()
+  }, [selectedId])
 
   function handleSelect(id: string) {
+    // Below 640 px the detail replaces the list (hidden sm:block), so focus moves to its heading.
+    if (!window.matchMedia('(min-width: 640px)').matches) pendingFocus.current = { heading: true }
     setSelectedId(id)
     onViewDecision?.(id)
+  }
+
+  function handleClose() {
+    if (selectedId) pendingFocus.current = { row: selectedId }
+    setSelectedId(null)
   }
 
   return (
@@ -88,7 +107,12 @@ export function RoutingDecisionsList({
           {decisions.map((d) => (
             <button
               key={d.id}
+              ref={(el) => {
+                if (el) rowRefs.current.set(d.id, el)
+                else rowRefs.current.delete(d.id)
+              }}
               onClick={() => handleSelect(d.id)}
+              aria-pressed={selectedId === d.id}
               className={`w-full text-left px-4 py-3 -outline-offset-2 hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors ${
                 selectedId === d.id ? 'bg-indigo-50/60 dark:bg-indigo-950/20 border-l-2 border-indigo-500' : 'border-l-2 border-transparent'
               }`}
@@ -146,11 +170,11 @@ export function RoutingDecisionsList({
         {selected && (
           <div className="flex-1 sm:flex-none sm:w-[45%] lg:w-[40%] border-l border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700/50 flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
+              <h4 ref={headingRef} tabIndex={-1} className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
                 Decision Detail
               </h4>
               <button
-                onClick={() => setSelectedId(null)}
+                onClick={handleClose}
                 aria-label="Close detail"
                 className="p-[5px] rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors"
               >

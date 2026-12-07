@@ -398,13 +398,13 @@ function ownerOf(n: ts.Node): ts.JsxOpeningLikeElement | undefined {
   return undefined
 }
 
-function allOpeningElements(sf: ts.SourceFile): ts.JsxOpeningLikeElement[] {
+function allOpeningElements(root: ts.Node): ts.JsxOpeningLikeElement[] {
   const out: ts.JsxOpeningLikeElement[] = []
   const visit = (n: ts.Node) => {
     if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) out.push(n)
     ts.forEachChild(n, visit)
   }
-  visit(sf)
+  visit(root)
   return out
 }
 
@@ -438,10 +438,17 @@ function classSizes(el: ts.JsxOpeningLikeElement | undefined): Record<string, nu
 
 const unwrap = (n: ts.Expression): ts.Expression => (ts.isParenthesizedExpression(n) ? unwrap(n.expression) : n)
 
-/** Icons shown by a child expression: capitalised self-closing elements, in a condition or `&&` too; undefined when anything else is shown. */
+/** Every class word of the className attribute, from all its string literals. */
+function classWords(el: ts.JsxOpeningLikeElement): string[] {
+  const cls = attrOf(el, 'className')
+  return cls ? literalsOf(cls).flatMap((l) => l.text.split(/\s+/)).filter(Boolean) : []
+}
+
+/** Icons shown by a child expression: capitalised self-closing elements, in a condition or `&&` too; undefined when anything else is shown. An element hidden by an unprefixed `hidden` class shows nothing (design D12 R3). */
 function iconsOf(n: ts.Node): ts.JsxSelfClosingElement[] | undefined {
   if (ts.isJsxText(n)) return n.containsOnlyTriviaWhiteSpaces ? [] : undefined
   if (ts.isJsxSelfClosingElement(n)) return /^[A-Z]/.test(n.tagName.getText()) ? [n] : undefined
+  if (ts.isJsxElement(n) && /^[a-z]/.test(n.openingElement.tagName.getText()) && classWords(n.openingElement).includes('hidden')) return []
   if (ts.isJsxExpression(n)) return n.expression ? iconsOf(n.expression) : []
   if (!ts.isExpression(n)) return undefined
   const e = unwrap(n)
@@ -454,15 +461,17 @@ function iconsOf(n: ts.Node): ts.JsxSelfClosingElement[] | undefined {
   return ts.isJsxSelfClosingElement(e) ? iconsOf(e) : undefined
 }
 
-/** Name and size problems of one icon-only `button` (design D9); other elements and switches (own rule) give none. */
+/** Name and size problems of one icon-only `button`, and the name problem of an icon-only `th` (design D9, D12 R3); other elements and switches (own rule) give none. */
 function iconButtonProblems(el: ts.JsxOpeningLikeElement, at: (n: ts.Node) => string): string[] {
-  if (el.tagName.getText() !== 'button' || attrText(el, 'role') === 'switch' || !ts.isJsxElement(el.parent)) return []
+  const tag = el.tagName.getText()
+  if ((tag !== 'button' && tag !== 'th') || attrText(el, 'role') === 'switch' || !ts.isJsxElement(el.parent)) return []
   const parts = el.parent.children.map(iconsOf)
   if (parts.some((p) => !p)) return []
   const icons = parts.flatMap((p) => p as ts.JsxSelfClosingElement[])
   if (icons.length === 0) return []
   const problems: string[] = []
-  if (!attrOf(el, 'aria-label') && !attrOf(el, 'aria-labelledby')) problems.push(`${at(el)}: icon-only button has no accessible name (aria-label or aria-labelledby; a title does not count)`)
+  if (!attrOf(el, 'aria-label') && !attrOf(el, 'aria-labelledby')) problems.push(`${at(el)}: icon-only ${tag} has no accessible name (aria-label, aria-labelledby or sr-only text; a title does not count)`)
+  if (tag === 'th') return problems
   const c = classSizes(el)
   const iconSize = (axis: 'w' | 'h') => Math.max(...icons.map((i) => { const z = classSizes(i); return z[axis] ?? z.size ?? 24 }))
   const dim = (axis: 'w' | 'h') => {
@@ -481,6 +490,96 @@ function switchHitHeight(el: ts.JsxOpeningLikeElement): number {
   const text = cls ? literalsOf(cls).map((l) => l.text).join(' ') : ''
   const extra = Number(text.match(/(?:^|\s)before:-inset-y-\[(\d+(?:\.\d+)?)px\]/)?.[1] ?? 0)
   return (classSizes(el).h ?? 0) + 2 * extra
+}
+
+// ----- control rules (change ui-a11y-controls, design D12 R1, R2, R4-R7) -----
+
+const FIELD_TAGS = ['input', 'select', 'textarea']
+const CLICK_TAGS = ['button', 'a', 'input', 'select', 'textarea', 'label', 'summary']
+/** 320 CSS px less 2 rem. */
+const MAX_FIXED_WIDTH = 288
+
+const tagOf = (el: ts.JsxOpeningLikeElement) => el.tagName.getText()
+const isField = (el: ts.JsxOpeningLikeElement) => FIELD_TAGS.includes(tagOf(el)) && !(tagOf(el) === 'input' && attrText(el, 'type') === 'hidden')
+
+/** Opening elements of the JSX elements around an element, innermost first. */
+function ancestorsOf(el: ts.JsxOpeningLikeElement): ts.JsxOpeningLikeElement[] {
+  const out: ts.JsxOpeningLikeElement[] = []
+  for (let n: ts.Node | undefined = (ts.isJsxOpeningElement(el) ? el.parent : el).parent; n; n = n.parent) if (ts.isJsxElement(n)) out.push(n.openingElement)
+  return out
+}
+
+/** Opening elements inside an element, the element itself excluded. */
+const descendantsOf = (el: ts.JsxOpeningLikeElement) => (ts.isJsxOpeningElement(el) ? allOpeningElements(el.parent).filter((d) => d !== el) : [])
+
+/** The call an onClick handler makes: `open(m)` for `() => open(m)`, `onExpand` for `onExpand`. */
+function handlerCall(el: ts.JsxOpeningLikeElement): string {
+  const init = attrOf(el, 'onClick')?.initializer
+  const e = init && ts.isJsxExpression(init) && init.expression ? unwrap(init.expression) : undefined
+  if (!e) return ''
+  if (!ts.isArrowFunction(e) && !ts.isFunctionExpression(e)) return e.getText()
+  const body = e.body
+  if (!ts.isBlock(body)) return unwrap(body).getText()
+  return body.statements.length === 1 && ts.isExpressionStatement(body.statements[0]!) ? body.statements[0]!.expression.getText() : body.getText()
+}
+
+/** Width in px of a `w-`, `min-w-` or `size-` value: spacing units, `[Npx]` or `[Nrem]`. */
+function widthPx(v: string): number | undefined {
+  const rem = v.match(/^\[(\d+(?:\.\d+)?)rem\]$/)
+  return rem ? Number(rem[1]) * 16 : spacingPx(v)
+}
+
+function controlProblems(sf: ts.SourceFile, at: (n: ts.Node) => string): string[] {
+  const problems: string[] = []
+  const els = allOpeningElements(sf)
+  const labels = els.filter((el) => tagOf(el) === 'label')
+  const htmlFors = new Set(labels.map((l) => attrText(l, 'htmlFor')).filter(Boolean))
+  const fieldIds = new Set(els.filter(isField).map((el) => attrText(el, 'id')).filter(Boolean))
+  const labelledBy = els.map((el) => attrText(el, 'aria-labelledby')).filter((t): t is string => !!t)
+  for (const el of els) {
+    const tag = tagOf(el)
+    const words = classWords(el)
+    const ancestors = ancestorsOf(el)
+    // R1: a form control needs a programmatic label
+    if (isField(el)) {
+      const id = attrText(el, 'id')
+      const named = attrOf(el, 'aria-label') || attrOf(el, 'aria-labelledby') || ancestors.some((a) => tagOf(a) === 'label') || (id && htmlFors.has(id))
+      if (!named) problems.push(`${at(el)}: ${tag} has no label (a tied label, aria-label or aria-labelledby; placeholder and title do not count)`)
+    }
+    // R2: a label names a control
+    if (tag === 'label') {
+      const htmlFor = attrText(el, 'htmlFor')
+      const id = attrText(el, 'id')
+      const tied = (htmlFor && fieldIds.has(htmlFor)) || descendantsOf(el).some(isField) || (id && labelledBy.some((t) => t.includes(id)))
+      if (!tied) problems.push(`${at(el)}: label is tied to no control (htmlFor, a wrapped control or an id referenced by aria-labelledby)`)
+    }
+    // R4: a click-only element offers its action through a button
+    if (/^[a-z]/.test(tag) && !CLICK_TAGS.includes(tag) && attrOf(el, 'onClick')) {
+      const call = handlerCall(el)
+      const parent = ancestors[0]
+      const pool = [...descendantsOf(el), ...(parent ? descendantsOf(parent) : [])]
+      const paired = pool.some((b) => tagOf(b) === 'button' && (!attrOf(b, 'onClick') || (call !== '' && (attrText(b, 'onClick') ?? '').includes(call))))
+      if (!/^\w+\.stopPropagation\(\)$/.test(call) && !words.includes('inset-0') && !paired) problems.push(`${at(el)}: ${tag} reacts to a click but offers no button for the same action`)
+    }
+    // R5: no reduced opacity on elements with text; hover-revealed controls appear on focus
+    if (/^[a-z]/.test(tag)) {
+      const dim = words.find((w) => /^opacity-(\d+)$/.test(w) && Number(w.slice(8)) > 0 && Number(w.slice(8)) < 100)
+      if (dim) problems.push(`${at(el)}: ${dim} draws text below full opacity`)
+      const hoverOnly = words.includes('opacity-0') && words.includes('group-hover:opacity-100') && !words.some((w) => w === 'focus-within:opacity-100' || w === 'group-focus-within:opacity-100')
+      if (hoverOnly && descendantsOf(el).some((d) => ['button', 'a', ...FIELD_TAGS].includes(tagOf(d)))) problems.push(`${at(el)}: controls revealed on hover stay invisible on focus (add focus-within:opacity-100)`)
+    }
+    // R6: a table scrolls inside its own container
+    if (tag === 'table' && !ancestors.some((a) => classWords(a).some((w) => w === 'overflow-x-auto' || w === 'overflow-auto'))) problems.push(`${at(el)}: table has no overflow-x-auto container`)
+    // R7: fixed widths fit a 320 px viewport
+    if (!words.some((w) => w.startsWith('max-w-'))) {
+      for (const w of words) {
+        const m = w.match(/^(w|min-w|size)-(.+)$/)
+        const px = m ? widthPx(m[2] as string) : undefined
+        if (px !== undefined && px > MAX_FIXED_WIDTH) problems.push(`${at(el)}: ${w} is wider than ${MAX_FIXED_WIDTH} px without a max-w- cap`)
+      }
+    }
+  }
+  return problems
 }
 
 /** `opts.inverse`: a file whose surfaces are dark in both themes; each text colour is checked against the backgrounds of its own element and its ancestors, and the pairs are collected in `opts.pairs` as `theme|fg|bg`. */
@@ -608,7 +707,9 @@ function scanSource(file: string, source: string, colors: Colors, opts: { invers
     if (attrText(el, 'role') === 'switch') {
       const missing = [attrOf(el, 'aria-checked') ? '' : 'aria-checked', attrOf(el, 'aria-label') || attrOf(el, 'aria-labelledby') ? '' : 'accessible name'].filter(Boolean)
       if (missing.length) problems.push(`${at(el)}: switch is missing ${missing.join(' and ')}`)
-      for (const lit of lits) {
+      // A switch that shows its state as text ("Enabled") has no track and knob; its fill is a surface for that text.
+      const showsText = ts.isJsxElement(el.parent) && el.parent.children.some((c) => iconsOf(c) === undefined)
+      for (const lit of showsText ? [] : lits) {
         const toks = tokens(lit.text).filter((t) => t.kind === 'bg')
         for (const t of toks) {
           const own = themeOf(t)
@@ -627,6 +728,7 @@ function scanSource(file: string, source: string, colors: Colors, opts: { invers
       }
     }
   }
+  problems.push(...controlProblems(sf, at))
   return [...new Set(problems)]
 }
 
@@ -709,7 +811,7 @@ describe('Design OS console scan', () => {
 
   it('fails a legacy placeholder utility', () => {
     expect(scan('const a = <input className="placeholder-slate-400 dark:placeholder-slate-300" />').join()).toContain('legacy placeholder-*')
-    expect(scan('const a = <input className="placeholder:text-slate-500 dark:placeholder:text-slate-300" />')).toEqual([])
+    expect(scan('const a = <input aria-label="x" className="placeholder:text-slate-500 dark:placeholder:text-slate-300" />')).toEqual([])
   })
 
   it('fails faint meaningful text and passes decorative icons', () => {
@@ -734,8 +836,8 @@ describe('Design OS console scan', () => {
 
   it('fails a faint field border and skips checkboxes', () => {
     expect(scan('const a = <input className="border border-slate-200" />').join()).toContain('1.23')
-    expect(scan('const a = <input type="checkbox" className="border border-slate-200" />')).toEqual([])
-    expect(scan('const a = <select className="border-slate-500 dark:border-slate-400" />')).toEqual([])
+    expect(scan('const a = <input type="checkbox" aria-label="x" className="border border-slate-200" />')).toEqual([])
+    expect(scan('const a = <select aria-label="x" className="border-slate-500 dark:border-slate-400" />')).toEqual([])
   })
 
   it('checks switch tracks, state and name', () => {
@@ -744,6 +846,8 @@ describe('Design OS console scan', () => {
     expect(faint.some((p) => p.includes('(dark)'))).toBe(true)
     expect(scan('const a = <button role="switch" className="bg-slate-500" />').join()).toContain('missing aria-checked and accessible name')
     expect(scan('const a = <button role="switch" aria-checked="true" aria-label="x" className="bg-indigo-500 dark:bg-indigo-400" />')).toEqual([])
+    // State shown as text: no track to measure.
+    expect(scan('const a = <button role="switch" aria-checked={on} aria-labelledby={l} className="bg-emerald-50 text-emerald-700">{on ? \'Enabled\' : \'Disabled\'}</button>')).toEqual([])
   })
 
   it('names and sizes icon-only buttons', () => {
@@ -791,6 +895,67 @@ describe('Design OS console scan', () => {
 
   it('fails outline-none in any variant', () => {
     expect(scan('const a = <b className="focus:outline-none" />').join()).toContain('outline-none')
+  })
+
+  it('fails unlabelled controls and labels without a control', () => {
+    const unlabelled = ['<input placeholder="Search" />', '<input type="checkbox" />', '<select title="Role"><option>a</option></select>']
+    for (const f of unlabelled) expect(scan(`const a = ${f}`).join(), f).toContain('has no label')
+    const sibling = scan('const a = <><label>Name</label><input /></>').join()
+    expect(sibling).toContain('input has no label')
+    expect(sibling).toContain('label is tied to no control')
+    const ok = [
+      '<><label htmlFor={id}>Name</label><input id={id} /></>',
+      '<label>Name <input /></label>',
+      '<input aria-label="Search models" />',
+      '<textarea aria-labelledby={h} />',
+      '<input type="hidden" />',
+      '<><label id={l}>Enabled</label><button role="switch" aria-checked="true" aria-labelledby={l} /></>',
+    ]
+    for (const f of ok) expect(scan(`const a = ${f}`), f).toEqual([])
+  })
+
+  it('fails a click-only element without a button', () => {
+    const bad = ['<tr onClick={() => open(m)}><td>{m.name}</td></tr>', '<tr onClick={() => open(m)}><td><button onClick={() => toggle(m)}>On</button></td></tr>']
+    for (const f of bad) expect(scan(`const a = ${f}`).join(), f).toContain('offers no button')
+    const ok = [
+      '<tr onClick={() => open(m)}><td><button aria-expanded={x}>{m.name}</button></td></tr>',
+      '<div><button aria-label="Details" onClick={onExpand}><X /></button><div onClick={onExpand}>Name</div></div>',
+      '<div className="fixed inset-0" onClick={onClose} />',
+      '<td onClick={(e) => e.stopPropagation()}>x</td>',
+    ]
+    for (const f of ok) expect(scan(`const a = ${f}`), f).toEqual([])
+  })
+
+  it('names icon-only headers and buttons whose text is hidden', () => {
+    expect(scan('const a = <th><Brain className="w-4 h-4" /></th>').join()).toContain('icon-only th has no accessible name')
+    expect(scan('const a = <button className="p-2"><Plus className="w-4 h-4" /><span className="hidden sm:inline">Add User</span></button>').join()).toContain('icon-only button has no accessible name')
+    expect(scan('const a = <th><Brain aria-hidden="true" /><span className="sr-only">Reasoning</span></th>')).toEqual([])
+    expect(scan('const a = <button aria-label="Add User" className="p-2"><Plus className="w-4 h-4" /><span className="hidden sm:inline">Add User</span></button>')).toEqual([])
+  })
+
+  it('fails reduced opacity and hover-only controls', () => {
+    expect(scan('const a = <div className="opacity-75"><p>LDAP</p></div>').join()).toContain('opacity-75')
+    expect(scan('const a = <div className="opacity-0 group-hover:opacity-100"><button aria-label="Delete">x</button></div>').join()).toContain('invisible on focus')
+    const ok = [
+      '<button className="disabled:opacity-50">Save</button>',
+      '<Maximize2 className="opacity-50" />',
+      '<div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100"><button aria-label="Delete">x</button></div>',
+    ]
+    for (const f of ok) expect(scan(`const a = ${f}`), f).toEqual([])
+  })
+
+  it('fails tables without a scroll container and fixed widths above 288 px', () => {
+    expect(scan('const a = <div><table /></div>').join()).toContain('no overflow-x-auto container')
+    expect(scan('const a = <div className="fixed w-80">x</div>').join()).toContain('w-80 is wider than 288 px')
+    expect(scan('const a = <div className="min-w-[400px]">x</div>').join()).toContain('min-w-[400px] is wider than 288 px')
+    const ok = [
+      '<div className="overflow-x-auto"><table /></div>',
+      '<div className="fixed w-80 max-w-[calc(100vw-2rem)]">x</div>',
+      '<div className="md:w-80">x</div>',
+      '<div className="w-[200px]">x</div>',
+      '<div className="w-64">x</div>',
+    ]
+    for (const f of ok) expect(scan(`const a = ${f}`), f).toEqual([])
   })
 })
 

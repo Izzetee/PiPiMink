@@ -36,4 +36,27 @@ describe('ProviderModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus()
   })
+
+  it('Visible label names its field', () => {
+    render(<ProviderModal provider={null} onSave={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument()
+    for (const name of ['Base URL', 'API Key Environment Variable', 'Timeout']) expect(screen.getByRole('textbox', { name })).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Rate Limit (seconds)' })).toBeInTheDocument()
+  })
+
+  it('Hint', () => {
+    render(<ProviderModal provider={null} onSave={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByRole('textbox', { name: 'API Key Environment Variable' })).toHaveAccessibleDescription(
+      'Name of the environment variable holding the API key. Leave empty if none required.',
+    )
+  })
+
+  it('Required fields', () => {
+    render(<ProviderModal provider={null} onSave={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeRequired()
+    expect(screen.getByRole('textbox', { name: 'Base URL' })).toBeRequired()
+    expect(screen.getByRole('textbox', { name: 'Timeout' })).not.toBeRequired()
+    expect(screen.queryByRole('textbox', { name: /\*/ })).toBeNull()
+  })
 })

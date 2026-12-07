@@ -4,6 +4,7 @@ import { AuthProviderTab } from './AuthProviderTab'
 import { UsersTab } from './UsersTab'
 import { GroupsTab } from './GroupsTab'
 import { AuditLogTab } from './AuditLogTab'
+import { useTabs } from '@/hooks/useTabs'
 import { Shield, Users, FolderKey, ScrollText } from 'lucide-react'
 
 type TabId = 'providers' | 'users' | 'groups' | 'audit'
@@ -44,7 +45,8 @@ export function AuthAndUsers({
     return tabs
   }, [hasExternalProvider])
 
-  const [activeTab, setActiveTab] = useState<TabId>('providers')
+  const [selectedTab, setSelectedTab] = useState<TabId>('providers')
+  const { current: activeTab, listProps, tabProps, panelProps } = useTabs(TABS.map((t) => t.id), selectedTab, setSelectedTab, 'Auth & Users sections')
 
   return (
     <div className="h-full flex flex-col bg-slate-50 dark:bg-slate-900">
@@ -56,14 +58,14 @@ export function AuthAndUsers({
           </h2>
 
           {/* Tabs */}
-          <div className="flex gap-0 overflow-x-auto scrollbar-hide -mb-px">
+          <div {...listProps} className="flex gap-0 overflow-x-auto scrollbar-hide -mb-px">
             {TABS.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.id
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  {...tabProps(tab.id)}
                   className={`relative flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 -outline-offset-2 transition-colors ${
                     isActive
                       ? 'border-indigo-600 dark:border-indigo-400 text-indigo-700 dark:text-indigo-300'
@@ -81,7 +83,7 @@ export function AuthAndUsers({
 
       {/* Tab content */}
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+        <div {...panelProps} className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
           {activeTab === 'providers' && (
             <AuthProviderTab
               providers={authProviders}

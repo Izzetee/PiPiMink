@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type {
   BenchmarkTask,
   ScoringMethod,
@@ -33,6 +33,16 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
   const [enabled, setEnabled] = useState(task?.enabled ?? true)
 
   const isEditing = !!task
+  const nameId = useId()
+  const categoryId = useId()
+  const promptId = useId()
+  const scoringId = useId()
+  const scoringHintId = useId()
+  const statusId = useId()
+  const strictnessId = useId()
+  const strictnessHintId = useId()
+  const criteriaId = useId()
+  const expectedId = useId()
   useReturnFocus()
 
   function addCriterion() {
@@ -89,10 +99,11 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Name */}
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <label htmlFor={nameId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Task Name
           </label>
           <input
+            id={nameId}
             type="text"
             autoFocus
             value={name}
@@ -105,10 +116,11 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
 
         {/* Category — free text with datalist suggestions */}
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <label htmlFor={categoryId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Category
           </label>
           <input
+            id={categoryId}
             type="text"
             list="category-suggestions"
             value={category}
@@ -127,10 +139,11 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
 
       {/* Prompt */}
       <div>
-        <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+        <label htmlFor={promptId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
           Prompt
         </label>
         <textarea
+          id={promptId}
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           required
@@ -143,10 +156,12 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Scoring Method */}
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <label htmlFor={scoringId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Scoring Method
           </label>
           <select
+            id={scoringId}
+            aria-describedby={scoringHintId}
             value={scoringMethod}
             onChange={(e) => setScoringMethod(e.target.value as ScoringMethod)}
             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
@@ -157,18 +172,21 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
               </option>
             ))}
           </select>
-          <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+          <p id={scoringHintId} className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
             {scoringMethods.find((m) => m.value === scoringMethod)?.description}
           </p>
         </div>
 
         {/* Enabled */}
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <label id={statusId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Status
           </label>
           <button
             type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-labelledby={statusId}
             onClick={() => setEnabled(!enabled)}
             className={`inline-flex items-center gap-2 px-3 py-2 text-sm rounded-lg border transition-colors ${
               enabled
@@ -177,6 +195,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
             }`}
           >
             <span
+              aria-hidden="true"
               className={`w-2 h-2 rounded-full ${
                 enabled ? 'bg-emerald-500' : 'bg-slate-400'
               }`}
@@ -189,7 +208,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
       {/* Judge Strictness — only meaningful for LLM Judge scoring */}
       {scoringMethod === 'llm-judge' && (
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <label htmlFor={strictnessId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Judge Strictness (1–5)
           </label>
           <div className="flex items-center gap-3">
@@ -197,7 +216,9 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
               Lenient
             </span>
             <input
+              id={strictnessId}
               type="range"
+              aria-describedby={strictnessHintId}
               min={1}
               max={5}
               value={judgeStrictness}
@@ -211,7 +232,7 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
               {judgeStrictness}
             </span>
           </div>
-          <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+          <p id={strictnessHintId} className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
             How harshly the LLM judge grades: 1 rewards partial correctness, 5 demands a near-perfect match to the criteria.
           </p>
         </div>
@@ -220,25 +241,27 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
       {/* LLM Judge: structured criteria rows */}
       {scoringMethod === 'llm-judge' && (
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
+          <label id={criteriaId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
             Judge Criteria
           </label>
-          <div className="space-y-2">
+          <div role="group" aria-labelledby={criteriaId} className="space-y-2">
             {judgeCriteria.map((criterion, i) => (
               <div key={i} className="flex items-start gap-2">
                 <input
                   type="text"
+                  aria-label={`Criterion ${i + 1} name`}
                   value={criterion.name}
                   onChange={(e) => updateCriterion(i, 'name', e.target.value)}
                   placeholder="Criterion name"
-                  className="w-40 flex-shrink-0 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
+                  className="w-28 sm:w-40 flex-shrink-0 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
                 />
                 <input
                   type="text"
+                  aria-label={`Criterion ${i + 1} description`}
                   value={criterion.description}
                   onChange={(e) => updateCriterion(i, 'description', e.target.value)}
                   placeholder="Description of what to evaluate..."
-                  className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:border-indigo-400 transition-colors"
                 />
                 <button
                   type="button"
@@ -266,10 +289,11 @@ export function TaskForm({ task, existingCategories, onSave, onCancel }: TaskFor
       {/* Deterministic: expected answer */}
       {scoringMethod === 'deterministic' && (
         <div>
-          <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          <label htmlFor={expectedId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             Expected Answer
           </label>
           <input
+            id={expectedId}
             type="text"
             value={expectedAnswer}
             onChange={(e) => setExpectedAnswer(e.target.value)}

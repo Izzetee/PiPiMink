@@ -73,6 +73,7 @@ export function AuditLogTab({ entries }: AuditLogTabProps) {
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-slate-500 dark:text-slate-400" />
           <select
+            aria-label="Filter by action"
             value={filterAction}
             onChange={(e) =>
               setFilterAction(e.target.value as typeof filterAction)

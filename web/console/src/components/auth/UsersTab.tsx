@@ -62,6 +62,8 @@ export function UsersTab({
       return (a.requestCount - b.requestCount) * dir
     })
 
+  const ariaSort = (field: typeof sortField) => (sortField === field ? (sortAsc ? 'ascending' : 'descending') : undefined)
+
   function toggleSort(field: typeof sortField) {
     if (sortField === field) setSortAsc(!sortAsc)
     else {
@@ -94,6 +96,7 @@ export function UsersTab({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
             <input
               type="text"
+              aria-label="Search users"
               placeholder="Search users..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -104,6 +107,7 @@ export function UsersTab({
           {/* Filters */}
           <div className="flex items-center gap-2">
             <select
+              aria-label="Filter by role"
               value={filterRole}
               onChange={(e) => setFilterRole(e.target.value as typeof filterRole)}
               className="px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
@@ -113,6 +117,7 @@ export function UsersTab({
               <option value="user">User</option>
             </select>
             <select
+              aria-label="Filter by source"
               value={filterSource}
               onChange={(e) => setFilterSource(e.target.value)}
               className="px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
@@ -126,9 +131,10 @@ export function UsersTab({
             {!hasExternalProvider && (
               <button
                 onClick={() => setShowAddUser(true)}
+                aria-label="Add User"
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg bg-indigo-600 dark:bg-indigo-500 text-white hover:bg-indigo-700 dark:hover:bg-indigo-600 transition-colors"
               >
-                <Plus className="w-4 h-4" />
+                <Plus aria-hidden="true" className="w-4 h-4" />
                 <span className="hidden sm:inline">Add User</span>
               </button>
             )}
@@ -148,34 +154,37 @@ export function UsersTab({
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                <th className="px-6 py-3">
+                <th className="px-6 py-3" aria-sort={ariaSort('name')}>
                   <button
+                    type="button"
                     onClick={() => toggleSort('name')}
                     className="flex items-center gap-1 hover:text-slate-600 dark:hover:text-slate-300"
                   >
                     User
-                    <ArrowUpDown className="w-3 h-3" />
+                    <ArrowUpDown aria-hidden="true" className="w-3 h-3" />
                   </button>
                 </th>
                 <th className="px-6 py-3">Role</th>
                 <th className="px-6 py-3">Source</th>
                 <th className="px-6 py-3">Groups</th>
-                <th className="px-6 py-3">
+                <th className="px-6 py-3" aria-sort={ariaSort('lastLogin')}>
                   <button
+                    type="button"
                     onClick={() => toggleSort('lastLogin')}
                     className="flex items-center gap-1 hover:text-slate-600 dark:hover:text-slate-300"
                   >
                     Last Login
-                    <ArrowUpDown className="w-3 h-3" />
+                    <ArrowUpDown aria-hidden="true" className="w-3 h-3" />
                   </button>
                 </th>
-                <th className="px-6 py-3">
+                <th className="px-6 py-3" aria-sort={ariaSort('requestCount')}>
                   <button
+                    type="button"
                     onClick={() => toggleSort('requestCount')}
                     className="flex items-center gap-1 hover:text-slate-600 dark:hover:text-slate-300"
                   >
                     Requests
-                    <ArrowUpDown className="w-3 h-3" />
+                    <ArrowUpDown aria-hidden="true" className="w-3 h-3" />
                   </button>
                 </th>
                 <th className="px-6 py-3">Tokens</th>
@@ -210,6 +219,7 @@ export function UsersTab({
                   </td>
                   <td className="px-6 py-3">
                     <select
+                      aria-label={`Role of ${user.name}`}
                       value={user.role}
                       onChange={(e) =>
                         onChangeRole?.(user.id, e.target.value as UserRole)
@@ -497,6 +507,8 @@ function AddLocalUserDialog({
   const [role, setRole] = useState<UserRole>('user')
   const titleId = useId()
   const nameId = useId()
+  const emailId = useId()
+  const roleId = useId()
   const ref = useRef<HTMLDivElement>(null)
   useDialog(ref, onClose)
 
@@ -545,10 +557,11 @@ function AddLocalUserDialog({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor={emailId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Email
             </label>
             <input
+              id={emailId}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -557,10 +570,11 @@ function AddLocalUserDialog({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+            <label htmlFor={roleId} className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
               Role
             </label>
             <select
+              id={roleId}
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-500 dark:border-slate-400 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300"
