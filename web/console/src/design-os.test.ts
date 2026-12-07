@@ -314,6 +314,7 @@ function requiredPairs(): [string, string, number][] {
   for (const t of ['focusRing', 'fieldBorder']) for (const b of ['page', 'surface', 'surfaceMuted', 'field']) out.push([t, b, 3])
   for (const t of ['toggleOn', 'toggleOff']) for (const b of ['page', 'surface']) out.push([t, b, 3])
   out.push(['onAction', 'toggleOn', 3], ['onAction', 'toggleOff', 3])
+  out.push(['link', 'activeSurface', 3]) // active navigation icon: a graphic (WCAG 1.4.11)
   return out
 }
 
@@ -774,6 +775,15 @@ describe('Design OS contrast table', () => {
     expect(checkContrastTable(drift, colors).some((p) => p.startsWith('light textMuted on page: states 9.99'))).toBe(true)
     const missing = md().split('\n').filter((l) => !/^\| `onAction` \| `toggleOff` /.test(l)).join('\n')
     expect(checkContrastTable(missing, colors)).toContain('light: no row for onAction on toggleOff')
+  })
+
+  it('requires the link icon on activeSurface in both themes at 3:1', () => {
+    const missing = md().split('\n').filter((l) => !/^\| `link` \| `activeSurface` /.test(l)).join('\n')
+    const problems = checkContrastTable(missing, colors)
+    expect(problems).toContain('light: no row for link on activeSurface')
+    expect(problems).toContain('dark: no row for link on activeSurface')
+    const lowered = md().replace(/(\| `link` \| `activeSurface` \| [^|]+\| [\d.]+ \| )3 \|/g, '$12 |')
+    expect(checkContrastTable(lowered, colors)).toEqual(['light link on activeSurface: minimum 2 is below 3', 'dark link on activeSurface: minimum 2 is below 3'])
   })
 
   it('lists every foreground/background pair of the inverse surfaces', () => {
