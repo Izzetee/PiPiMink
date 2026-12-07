@@ -6,8 +6,9 @@ inverse surfaces), the test resolves them from `colors.json`, computes the ratio
 (`web/console/node_modules/tailwindcss/theme.css`, `web/console/src/app.css`) and fails when the `Colours` column, the
 stated ratio (tolerance 0.01) or the minimum is not met, or when a required pair has no row.
 
-Minimums (WCAG 2.2): 4.5:1 for text (1.4.3), 3:1 for the focus ring, field borders, switch tracks and the white
-switch knob (1.4.11, 2.4.7). Method: OKLCH to linear sRGB (clamped), WCAG relative luminance; a translucent colour is
+Minimums (WCAG 2.2): 4.5:1 for text (1.4.3), 3:1 for the focus ring, field borders, switch tracks, the white
+switch knob and the active navigation icon (1.4.11, 2.4.7); the `link` on `activeSurface` rows are that icon, `link`
+text keeps 4.5:1. Method: OKLCH to linear sRGB (clamped), WCAG relative luminance; a translucent colour is
 composited in sRGB over the background below it: a translucent background over the theme's `surface`, or, for raw steps
 (the inverse surfaces), over the theme's `page`; translucent text over its background. A background written `<fill> on <base>` (a translucent step or role on a
 named base, such as `indigo-50/80 on page`) is composited over that base.
@@ -98,6 +99,9 @@ named base, such as `indigo-50/80 on page`) is composited over that base.
 | `textMuted` | `indigo-50/40 on surface` | slate-500 on indigo-50/40 on white | 4.56 | 4.5 |
 | `textMuted` | `slate-50/50 on page` | slate-500 on slate-50/50 on slate-50 | 4.55 | 4.5 |
 | `slate-800/75` | `white/75 on page` | slate-800/75 on white/75 on slate-50 | 6.47 | 4.5 |
+| `error.text` | `warning.surface` | red-700 on amber-50 | 6.19 | 4.5 |
+| `fieldBorder` | `warning.surface` | slate-500 on amber-50 | 4.60 | 3 |
+| `link` | `activeSurface` | indigo-600 on indigo-50 | 5.76 | 3 |
 
 ## Dark theme
 
@@ -174,6 +178,7 @@ named base, such as `indigo-50/80 on page`) is composited over that base.
 | `activeText` | `activeSurface on page` | indigo-300 on indigo-950/50 on slate-900 | 8.46 | 4.5 |
 | `activeText` | `indigo-950/40 on page` | indigo-300 on indigo-950/40 on slate-900 | 8.55 | 4.5 |
 | `link` | `indigo-950/40 on page` | indigo-400 on indigo-950/40 on slate-900 | 5.51 | 4.5 |
+| `link` | `activeSurface` | indigo-400 on indigo-950/50 | 4.94 | 3 |
 
 ## Inverse surfaces
 

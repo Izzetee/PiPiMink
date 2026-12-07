@@ -25,8 +25,10 @@ Order follows the sidebar (Models, Providers, Config, Settings, Analytics, Users
 ## Known gaps
 
 - Web fonts load from a third-party CDN (self-hosting is backlog).
-- The Penpot library and the current console frames live in the maintainer's Penpot file (`penpot-import`); section
-  mobile frames and states are not drawn, and there are no screenshots.
+- The Penpot library and frames live in the maintainer's Penpot file (`penpot-import`, synced with console v0.8.1 by
+  `penpot-sync-a11y`); narrow frames exist for the shell, Models and Settings, states for admin access, the "Add
+  Provider" dialog and its error banner; loading and empty states and the other sections at mobile width are not
+  drawn, and there are no screenshots.
 - There is no read-only banner for an instance whose configuration files are read-only.
 - Remaining accessibility gap (backlog "browser layout check"): whole-page reflow at 320 px and 200 % text are not
   checked in a browser.
