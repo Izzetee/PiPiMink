@@ -117,7 +117,19 @@ components SHALL refer to a library colour or typography. Focus variants SHALL d
 #### Scenario: Component list complete
 
 - **WHEN** the drift count runs against the component list of `penpot.md`
-- **THEN** it reports `drift: components expected=35 present=35 missing=0 extra=0`
+- **THEN** it reports `drift: components expected=51 present=51 missing=0 extra=0`
+
+#### Scenario: Component list in the docs
+
+- **WHEN** ``grep -cE '^\| `[A-Z][A-Za-z]*/' product/design-system/penpot.md`` runs
+- **THEN** it prints `51`, and ``grep -cE '^\| `Input/(Select|Disabled|Error)`' product/design-system/penpot.md``
+  prints `0`
+
+#### Scenario: Replaced component left in the library
+
+- **WHEN** `Input/Select`, which `penpot.md` lists as replaced by `Select/Default`, is still a component of the library
+- **THEN** the drift count reports `extra=1` for components and `handoff.md` names `Input/Select` under
+  `## Count names`
 
 #### Scenario: Icons complete
 
@@ -134,15 +146,19 @@ components SHALL refer to a library colour or typography. Focus variants SHALL d
 
 ### Requirement: Console frames from the library
 
-The design page SHALL hold exactly the twelve frames of the shell (desktop sidebar and open mobile drawer, light and
-dark), of the main screen of each of the seven sections in the light theme and of the model dashboard in the dark
-theme, each name once, built from library component instances, colours and typographies only, each containing the
-component instances the change's design requires for it, and showing the console's current labels and order.
+The design page SHALL hold exactly the console frames that `product/design-system/penpot.md` lists, each name once,
+built from library component instances, colours and typographies only, each containing the component instances the
+change's design requires for it, and showing the console's current labels, order and default state.
+
+#### Scenario: Frame list in the docs
+
+- **WHEN** ``grep -cE '^\| `(shell|screen)/' product/design-system/penpot.md`` runs
+- **THEN** it prints `18`
 
 #### Scenario: Frame set
 
-- **WHEN** the count lines run on the page `wip/penpot-import` (before the owner moves the frames)
-- **THEN** they report `frames: expected=12 present=12 missing=0 extra=0 duplicate=0`, `reuse: expected=31 missing=0`
+- **WHEN** the count lines run on the page `wip/penpot-sync-a11y` (before the owner moves the frames)
+- **THEN** they report `frames: expected=18 present=18 missing=0 extra=0 duplicate=0`, `reuse: expected=68 missing=0`
   and `unlinked: scope=frames fills=0 strokes=0 texts=0`, with `texts` counted as in the scenario "No unlinked styles"
 
 #### Scenario: Duplicate frame name
