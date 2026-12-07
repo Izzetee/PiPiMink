@@ -90,12 +90,12 @@ the named version and confirms before any other agent runs (design, "Checks afte
   `docs(design): record the approved Penpot sync`; check:
   `grep -c 'penpot-sync-a11y' product/product-roadmap.md` prints `1`, `npx markdownlint-cli2 product/product-roadmap.md`
   passes, the staged secret grep and the public text check of `AGENTS.md` print `0`
-- [ ] 4.3 Final checks on the branch; check: `cd web/console && npm ci && npx vitest run src/design-os.test.ts` passes,
+- [x] 4.3 Final checks on the branch; check: `cd web/console && npm ci && npx vitest run src/design-os.test.ts` passes,
   `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes, `openspec validate --all --strict` passes, the secret grep
   and the public text check of `AGENTS.md` print `0`, the guardrail path count of `AGENTS.md` (workflow step 7) prints
   `0`,
   `git diff --name-only origin/main...HEAD | grep -cvE '^(product/design-system/penpot\.md|product/design-system/contrast\.md|product/product-roadmap\.md|openspec/changes/penpot-sync-a11y/)'`
-  prints `0`
+  prints `0` (done 2026-12-07 by the orchestrator after the rebase onto main a2f5c25: vitest 37 passed; markdownlint 0 issues on the 132 tracked Markdown files, SETUP.md MD022 fixed in #144; openspec 20 passed; secret, public text, guardrail and scope counts `0`)
 - [ ] 4.4 Push `docs/penpot-sync-a11y` and open the PR with the PR text of `design.md` (orchestrator); check: `ci-ok`
   is green on the reviewed head
 
