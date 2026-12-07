@@ -218,6 +218,7 @@ pipimink migrate          # in the image: the same binary as the entry point, wi
 ```
 
 It prints the schema version before and after and exits `0`, or non-zero on failure. A failed migration is rolled back and not recorded. With `DATABASE_MIGRATE_ON_START=false` a service refuses to start while the database lacks a migration of its binary (the error names `pipimink migrate`) and starts with a warning when the database is newer than the binary (a rollback of the image; migrations stay backward compatible).
+
 ### Container platform shutdown
 
 On `SIGTERM` PiPiMink closes its listener at once, so it cannot report "not ready" while draining. Set the platform's termination grace period (for example Kubernetes `terminationGracePeriodSeconds`) to at least the pre-stop delay + `SHUTDOWN_TIMEOUT` + the telemetry flush (up to 5 s) + a margin. With the default `25s` and a 5 s pre-stop delay, use for example `terminationGracePeriodSeconds: 40`; the usual 30 s is too short. Where the platform offers a pre-stop delay (for example a short `sleep` in a `preStop` hook), use it so load balancers drop the instance before the signal arrives; the delay counts against the grace period. Without one, clients may see refused connections for a moment and should retry. Request headers must arrive within 10 seconds or the connection is closed.
