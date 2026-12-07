@@ -69,7 +69,7 @@ the named version and confirms before any other agent runs (design, "Checks afte
 
 ## 4. Approval, clean-up and PR
 
-- [ ] 4.0 Append the light row of the active navigation icon of design D6 (`link` on `activeSurface`, 5.76) to the end
+- [x] 4.0 Append the light row of the active navigation icon of design D6 (`link` on `activeSurface`, 5.76) to the end
   of the light table of `product/design-system/contrast.md` and its dark row (`link` on `activeSurface`, 4.94) to the
   end of the dark table, then commit locally, explicit path,
   `docs(design): contrast rows for the active navigation icon`; check:

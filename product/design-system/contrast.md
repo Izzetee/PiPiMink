@@ -100,6 +100,7 @@ named base, such as `indigo-50/80 on page`) is composited over that base.
 | `slate-800/75` | `white/75 on page` | slate-800/75 on white/75 on slate-50 | 6.47 | 4.5 |
 | `error.text` | `warning.surface` | red-700 on amber-50 | 6.19 | 4.5 |
 | `fieldBorder` | `warning.surface` | slate-500 on amber-50 | 4.60 | 3 |
+| `link` | `activeSurface` | indigo-600 on indigo-50 | 5.76 | 3 |
 
 ## Dark theme
 
@@ -176,6 +177,7 @@ named base, such as `indigo-50/80 on page`) is composited over that base.
 | `activeText` | `activeSurface on page` | indigo-300 on indigo-950/50 on slate-900 | 8.46 | 4.5 |
 | `activeText` | `indigo-950/40 on page` | indigo-300 on indigo-950/40 on slate-900 | 8.55 | 4.5 |
 | `link` | `indigo-950/40 on page` | indigo-400 on indigo-950/40 on slate-900 | 5.51 | 4.5 |
+| `link` | `activeSurface` | indigo-400 on indigo-950/50 | 4.94 | 3 |
 
 ## Inverse surfaces
 
