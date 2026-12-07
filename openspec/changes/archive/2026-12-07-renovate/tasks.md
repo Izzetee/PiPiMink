@@ -14,12 +14,12 @@
 
 ## 2. First run (after the owner merged and installed the app)
 
-- [ ] 2.1 Read-only check of the labels; check: the "Every open Renovate PR is classified" command of
-  `specs/dependency-updates/spec.md` prints `0`
-- [ ] 2.2 Compare the Dependency Dashboard groups with design D4 (go toolchain, console runtime, dev dependencies,
+- [x] 2.1 Read-only check of the labels; check: the "Every open Renovate PR is classified" command of
+  `specs/dependency-updates/spec.md` prints `0` (verified 2026-12-07: prints `0` (open: #114 class B, #119 class C))
+- [x] 2.2 Compare the Dependency Dashboard groups with design D4 (go toolchain, console runtime, dev dependencies,
   docker digests, github-actions, class C awaiting approval); check: the "No automerge outside class A" command prints
-  `0` and no `deps:class-c` PR exists without approval; deviations become a follow-up guardrail change
-- [ ] 2.3 `openspec validate renovate --strict` passes; secret grep and public text check print `0`
+  `0` and no `deps:class-c` PR exists without approval; deviations become a follow-up guardrail change (verified 2026-12-07: "No automerge outside class A" prints `0`; dashboard #109 groups go modules and typescript as in D4; #119 (class C) stays open without approval as a tracker)
+- [x] 2.3 `openspec validate renovate --strict` passes; secret grep and public text check print `0` (verified 2026-12-07: strict validation passes; secret grep and public text check `0`)
 
 ## Handoff
 
