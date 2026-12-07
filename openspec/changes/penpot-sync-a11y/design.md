@@ -131,7 +131,7 @@ are the (frame, component) pairs the `reuse` line checks; nested instances count
 | `screen/settings/light` | Routing tab, three native selects, no unsaved changes | `Shell/Sidebar-Collapsed`, `Tab`, `Select` | 3 |
 | `screen/analytics/light` | time range, KPI cards, usage charts, routing decision log | `Shell/Sidebar-Collapsed`, `Card/Stat` | 2 |
 | `screen/users/light` | Auth Provider tab, OAuth card editing, LDAP card at full opacity | `Shell/Sidebar-Collapsed`, `Tab`, `Input` | 3 |
-| `screen/setup/light` | setup step 1, empty key, Continue disabled, without the shell | `Input`, `Button/Primary` | 2 |
+| `screen/setup/light` | setup step 1, empty key, Continue disabled, without the shell | `Input`, `Button/Primary-Disabled` | 2 |
 | `screen/admin-required/light` | Models active, user "Ada Example" (viewer), panel in its rejected state; nothing else in `main` | `Shell/Sidebar-Collapsed`, `AdminRequired/Rejected` | 2 |
 | `screen/providers-dialog/light` | provider list under the backdrop; "Add Provider" just opened: focus ring on Name (nested input swapped to `Input/Focus`, its border overridden to the code's `focus:border-indigo-300`, linked to `dark/activeText`, the library's only indigo-300; `unmapped:` with the note "indigo-300 on `surface` 2.01:1, below 3:1; the 2 px `focusRing` outline identifies the focused field", `ProviderModal.tsx:98`), defaults (Type `openai-compatible`, Timeout `2m`, Rate Limit placeholder "None", Enabled on), "Add Provider" disabled (50 %) | `Shell/Sidebar-Collapsed`, `Dialog/Header`, `Field/Legend`, `Field/Required`, `Select/Default`, `Switch/On`, `Button/Primary-Disabled` | 7 |
 | `screen/providers-error/light` | provider list after a failed add: banner "Failed to add provider" with "Dismiss", dialog closed | `Shell/Sidebar-Collapsed`, `Alert/Error` | 2 |
@@ -144,19 +144,28 @@ focus (shell navigation, mobile drawer item, dialog Name), pressed (filter). Loa
 
 ### D6 Contrast rows
 
-Two light pairs of `AdminRequired` have no row in `contrast.md`. Values computed with the method of `contrast.md` and
-`design-os.test.ts` from Tailwind 4.3.5 (`theme.css`, the version of `package-lock.json`); the same computation
-reproduces the existing rows 6.13, 4.55 and 4.87 exactly:
+Four pairs have no row in `contrast.md`: two light pairs of `AdminRequired` (task 1.1) and the active navigation icon
+in both themes, which the design review of run 3 found (owner decision: add both rows, task 4.0). Values computed with
+the method of `contrast.md` and `design-os.test.ts` from Tailwind 4.3.5 (`theme.css`, the version of
+`package-lock.json`); the same computation reproduces the existing rows 6.13, 4.55, 4.87, 7.22, 7.68 and 8.46 exactly:
 
-| Foreground | Background | Colours | Ratio | Minimum |
-| --- | --- | --- | --- | --- |
-| `error.text` | `warning.surface` | red-700 on amber-50 | 6.19 | 4.5 |
-| `fieldBorder` | `warning.surface` | slate-500 on amber-50 | 4.60 | 3 |
+| Theme | Foreground | Background | Colours | Ratio | Minimum |
+| --- | --- | --- | --- | --- | --- |
+| light | `error.text` | `warning.surface` | red-700 on amber-50 | 6.19 | 4.5 |
+| light | `fieldBorder` | `warning.surface` | slate-500 on amber-50 | 4.60 | 3 |
+| light | `link` | `activeSurface` | indigo-600 on indigo-50 | 5.76 | 3 |
+| dark | `link` | `activeSurface` | indigo-400 on indigo-950/50 | 4.94 | 3 |
+
+The active navigation icon (`components/shell/MainNav.tsx:44`, `text-indigo-600 dark:text-indigo-400`, the `link`
+role) is a non-text graphic (WCAG 1.4.11, minimum 3) on the active item's `activeSurface`; its label `activeText`
+already has rows. The dark row uses the plain role name, composited over `surface`, because the sidebar and the mobile
+drawer are `dark:bg-slate-800` (`components/shell/AppShell.tsx:92`, `:165`), as the existing row `activeText` on
+`activeSurface` (7.68) does; over `page` the icon would give 5.45.
 
 Every other pair of D3 and D5 already has a row (`activeText` on `activeSurface`, `textMuted`, `textSecondary`, `text`,
 `error.text`, `placeholder` and `fieldBorder` on `surface` and `field`, `warning.text` on `warning.surface`, `onAction`
-on `action` and `warning.fill`, dark `activeText` on `activeSurface on page`). The code composites `amber-50/60` over
-`page`, which gives 6.17 and 4.58: both meet their minimums as well. The row
+on `action` and `warning.fill`, dark `activeText` on `activeSurface` and on `activeSurface on page`). The code
+composites `amber-50/60` over `page`, which gives 6.17 and 4.58: both meet their minimums as well. The row
 `slate-800/75` on `white/75 on page` no longer matches a frame; it stays (a true computed fact, no removal needed).
 
 ### D7 Count lines
@@ -197,6 +206,9 @@ exports every board of `wip/penpot-sync-a11y` after each run, so PNGs accumulate
 | 3 screens | P3 | the 13 `screen/…` frames of D5 | run 3 | `19` |
 | 4 final | P4 | nothing (no grant, no Penpot write); returns `copy.md` and `handoff.md` | run 4 | `19` |
 
+Record: in all four runs and the fix round the owner exported the boards instead of the orchestrator; check 5 applied
+unchanged and passed with 1, 6, 19 and 19 new PNGs.
+
 ### D9 Repository diff
 
 Markdown only, branch `docs/penpot-sync-a11y`:
@@ -216,14 +228,16 @@ Markdown only, branch `docs/penpot-sync-a11y`:
   - a new section `## Frames` before `## Count lines`: the sizes and theme rule of D5 and one table row per frame (18;
     columns Frame, Shows, Mirrors with console paths), noting that the frames live on `main`;
   - `## Count lines`: `drift: components expected=51`.
-- `product/design-system/contrast.md`: the two rows of D6 at the end of the light table.
+- `product/design-system/contrast.md`: the two `AdminRequired` rows of D6 at the end of the light table (task 1.1), then
+  the two rows of the active navigation icon of D6, the light one at the end of the light table and the dark one at the
+  end of the dark table (task 4.0).
 - `product/product-roadmap.md`, known gap about Penpot (after G4): the library and frames live in the maintainer's
   Penpot file (`penpot-import`, synced with console v0.8.1 by `penpot-sync-a11y`); narrow frames exist for the shell,
   Models and Settings, states for admin access, the "Add Provider" dialog and its error banner; loading and empty
   states and the other sections at mobile width are not drawn; there are no screenshots.
 - `openspec/project.md`: unchanged (no roadmap row names a Penpot sync).
 
-No `CHANGELOG.md` line, no test change: `design-os.test.ts` recomputes the two new rows and keeps passing.
+No `CHANGELOG.md` line, no test change: `design-os.test.ts` recomputes the four new rows and keeps passing.
 
 ### D10 Sample data and copy
 
@@ -421,8 +435,9 @@ OpenSpec change `penpot-sync-a11y`. Brings the documented Penpot library and fra
 console v0.8.1 (after `ui-a11y-controls`). `product/design-system/penpot.md` now lists 51 components (19 new: tabs,
 sort headers, the pressed filter, native selects, required field and legend, field error, dialog header, the admin
 access panel and the stored API key card; three components that mirrored the removed custom select replaced) and the
-18 console frames. `product/design-system/contrast.md` gets two rows for the admin access panel (both meet their
-minimum), and the known gap in `product/product-roadmap.md` names the sync.
+18 console frames. `product/design-system/contrast.md` gets four rows: two for the admin access panel and one per
+theme for the active navigation icon (all meet their minimum), and the known gap in `product/product-roadmap.md` names
+the sync.
 
 The library and the frames were built in the maintainer's Penpot file and approved by the owner; they are not part of
 this repository. No console, Go or test change.

@@ -35,12 +35,12 @@ and the gates G0-G4 are those of `design.md`.
 
 ## 2. Design session preparation (orchestrator)
 
-- [ ] 2.1 Designer worktree: a checkout of `docs/penpot-sync-a11y` at the commit of task 1.3, without `.env` and
+- [x] 2.1 Designer worktree: a checkout of `docs/penpot-sync-a11y` at the commit of task 1.3, without `.env` and
   `providers.json`, with `brief.md` and `plan.md` copied to its `.plans/penpot-sync-a11y/design/`; check:
   `git merge-base --is-ancestor <task 1.3 commit> HEAD && echo ok` prints `ok`,
   `git check-ignore -q .plans/penpot-sync-a11y/design/plan.md && echo ok` prints `ok`,
   `test ! -e .env && test ! -e providers.json && echo ok` prints `ok`
-- [ ] 2.2 `cd web/console && npm ci` in the designer worktree, before any launch time; check:
+- [x] 2.2 `cd web/console && npm ci` in the designer worktree, before any launch time; check:
   `test -f web/console/node_modules/tailwindcss/theme.css && test -d web/console/node_modules/lucide-react/dist/esm/icons && echo ok`
   prints `ok`, the icon command of `penpot.md` prints `80`, its two `jq` commands print `64` and `40` (another number
   stops the session: design D4 needs a revised change)
@@ -53,22 +53,30 @@ disconnect), design review (section "Review") with at most three fix rounds (P5,
 `arbiter`. On a failed check or a `SUSPICIOUS:` other than `none`: no export, the owner disconnects at once, restores
 the named version and confirms before any other agent runs (design, "Checks after each Penpot run").
 
-- [ ] 3.1 Run 1 library (P1), then the owner's "library OK" (G2); check: checks 1-6 pass with the run 1 lines of D7,
+- [x] 3.1 Run 1 library (P1), then the owner's "library OK" (G2); check: checks 1-6 pass with the run 1 lines of D7,
   `marked=0/0/19` on the `assets: end` line and `1` new PNG, both review verdicts `OK` or `OK with notes`, every
   `pairs:` entry is a `contrast.md` row that meets its minimum, G2 given in the current session
-- [ ] 3.2 Run 2 shell (P2); check: checks 1-6 pass with
+- [x] 3.2 Run 2 shell (P2); check: checks 1-6 pass with
   `frames: expected=5 present=5 missing=0 extra=0 duplicate=0`, `reuse: expected=20 missing=0` and `6` new PNGs, both
   verdicts `OK` or `OK with notes`, every `pairs:` entry is a `contrast.md` row that meets its minimum
-- [ ] 3.3 Run 3 screens (P3); check: checks 1-6 pass with
+- [x] 3.3 Run 3 screens (P3); check: checks 1-6 pass with
   `frames: expected=18 present=18 missing=0 extra=0 duplicate=0`, `reuse: expected=68 missing=0` and `19` new PNGs,
   both verdicts `OK` or `OK with notes`, every `pairs:` entry is a `contrast.md` row that meets its minimum, no
   `Input/Select`, `Input/Disabled` or `Input/Error` among the components used in `handoff.md`
-- [ ] 3.4 Run 4 final (P4, without the grant line), right before the owner's approval; check: checks 1-6 pass with the
+- [x] 3.4 Run 4 final (P4, without the grant line), right before the owner's approval; check: checks 1-6 pass with the
   run 4 lines of D7 (both `unlinked` scopes `0`), `assets: connect` and `assets: end` equal apart from
   `connect`/`end` with `marked=0/0/19` on both, and `19` new PNGs
 
 ## 4. Approval, clean-up and PR
 
+- [ ] 4.0 Append the light row of the active navigation icon of design D6 (`link` on `activeSurface`, 5.76) to the end
+  of the light table of `product/design-system/contrast.md` and its dark row (`link` on `activeSurface`, 4.94) to the
+  end of the dark table, then commit locally, explicit path,
+  `docs(design): contrast rows for the active navigation icon`; check:
+  `cd web/console && npm ci && npx vitest run src/design-os.test.ts` passes, the light `awk` command of task 1.1 prints
+  `82`, the same command with `Dark theme` prints `72`, `npx markdownlint-cli2 product/design-system/contrast.md`
+  passes, and before the commit `git diff --cached --name-only | grep -cvE '^product/design-system/contrast\.md$'`
+  prints `0`, the staged secret grep and the public text check of `AGENTS.md` print `0`
 - [ ] 4.1 After the owner's `design: approved` in the current session (G3): replace the pending line under "Approval"
   in `design.md` with `design: approved library/components-a11y, <the 18 frame names of D5> (owner <UTC>)`; check:
   `grep -c '^design: approved ' openspec/changes/penpot-sync-a11y/design.md` prints `1`,

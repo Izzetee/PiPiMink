@@ -25,7 +25,8 @@ redesign.
 - **Four designer runs** (library, shell, screens, final check), each reviewed before the next, with exact count lines
   (design D7, D8).
 - **Repository docs** (Markdown only): `product/design-system/penpot.md` gets the 51-component list, the replaced
-  components and a frame list; `product/design-system/contrast.md` gets two light rows for the admin panel;
+  components and a frame list; `product/design-system/contrast.md` gets two light rows for the admin panel and one row
+  per theme for the active navigation icon (design D6);
   `product/product-roadmap.md` updates its known gap about Penpot frames.
 
 ## Capabilities
@@ -41,7 +42,7 @@ None.
 
 ## Impact
 
-- Repository files: `product/design-system/penpot.md`, `product/design-system/contrast.md` (2 rows),
+- Repository files: `product/design-system/penpot.md`, `product/design-system/contrast.md` (4 rows: 3 light, 1 dark),
   `product/product-roadmap.md` (known gap). Markdown only. `openspec/project.md`: none (no roadmap row names a Penpot
   sync; `ui-a11y-sections` and `ui-a11y-controls` have no row either).
 - Outside the repository: the owner's Penpot file `PiPiMink UI` (page `wip/penpot-sync-a11y`, its local library).
