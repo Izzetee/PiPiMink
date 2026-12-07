@@ -1478,10 +1478,21 @@ func (db *DB) ChangeUserRole(userID, role string) error {
 	return err
 }
 
-// DeleteUser removes a user by ID.
+// DeleteUser removes a user by ID and revokes the user's API tokens in the same transaction.
 func (db *DB) DeleteUser(userID string) error {
-	_, err := db.Exec(`DELETE FROM users WHERE id = $1`, userID)
-	return err
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("error starting transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.Exec(`UPDATE user_api_tokens SET revoked = TRUE WHERE user_id = $1`, userID); err != nil {
+		return fmt.Errorf("error revoking user tokens: %w", err)
+	}
+	if _, err := tx.Exec(`DELETE FROM users WHERE id = $1`, userID); err != nil {
+		return fmt.Errorf("error deleting user: %w", err)
+	}
+	return tx.Commit()
 }
 
 // GetGroups returns all groups with their routing rules.
@@ -1706,32 +1717,25 @@ func (db *DB) GetUserByAPIToken(tokenHash string) (*UserRow, error) {
 // GetUserByID returns a user by their ID. Returns nil if not found.
 func (db *DB) GetUserByID(userID string) (*UserRow, error) {
 	var u UserRow
-	var groups sql.NullString
-	var lastLogin sql.NullTime
-	var createdAt sql.NullTime
+	var groupsJSON []byte
+	var lastLogin, createdAt time.Time
 	err := db.QueryRow(`
-		SELECT id, name, email, role, auth_source, auth_provider_name,
-		       groups, last_login, created_at, request_count, token_usage, avatar_url
+		SELECT id, name, email, role, auth_source, auth_provider_name, groups_list,
+		       last_login, created_at, request_count, token_usage, avatar_url
 		FROM users WHERE id = $1
-	`, userID).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.AuthSource, &u.AuthProviderName,
-		&groups, &lastLogin, &createdAt, &u.RequestCount, &u.TokenUsage, &u.AvatarURL)
+	`, userID).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.AuthSource,
+		&u.AuthProviderName, &groupsJSON, &lastLogin, &createdAt,
+		&u.RequestCount, &u.TokenUsage, &u.AvatarURL)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("error looking up user by ID: %w", err)
 	}
-	if groups.Valid && groups.String != "" {
-		_ = json.Unmarshal([]byte(groups.String), &u.Groups)
-	}
-	if u.Groups == nil {
+	u.LastLogin = lastLogin.Format(time.RFC3339)
+	u.CreatedAt = createdAt.Format(time.RFC3339)
+	if err := json.Unmarshal(groupsJSON, &u.Groups); err != nil || u.Groups == nil {
 		u.Groups = []string{}
-	}
-	if lastLogin.Valid {
-		u.LastLogin = lastLogin.Time.Format(time.RFC3339)
-	}
-	if createdAt.Valid {
-		u.CreatedAt = createdAt.Time.Format(time.RFC3339)
 	}
 	return &u, nil
 }

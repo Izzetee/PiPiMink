@@ -13,6 +13,7 @@ type contextKey string
 
 const contextKeyUser contextKey = "user"
 const contextKeyAPIKeyAuth contextKey = "apiKeyAuth"
+const contextKeyBearerAuth contextKey = "bearerAuth"
 const contextKeyAuthLevel contextKey = "authLevel"
 const contextKeyUserID contextKey = "userID"
 
@@ -40,6 +41,12 @@ func getUserFromContext(r *http.Request) *database.UserRow {
 // isAPIKeyAuth returns true if the request was authenticated via X-API-Key.
 func isAPIKeyAuth(r *http.Request) bool {
 	v, _ := r.Context().Value(contextKeyAPIKeyAuth).(bool)
+	return v
+}
+
+// isBearerAuth returns true if the request was authenticated via a personal Bearer token.
+func isBearerAuth(r *http.Request) bool {
+	v, _ := r.Context().Value(contextKeyBearerAuth).(bool)
 	return v
 }
 
@@ -78,6 +85,8 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 
 		// ── Phase 2: Identify the caller ──
 		level, userID, user := s.identifyCaller(r)
+		// A Bearer header decides the caller before any cookie, so a resolved user here came from the token.
+		usedBearer := user != nil && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ")
 
 		// ── Phase 3: Determine required level for this path ──
 		required := s.requiredLevel(path, method)
@@ -102,6 +111,9 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 		}
 		if user != nil {
 			ctx = context.WithValue(ctx, contextKeyUser, user)
+		}
+		if usedBearer {
+			ctx = context.WithValue(ctx, contextKeyBearerAuth, true)
 		}
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

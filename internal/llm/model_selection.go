@@ -80,7 +80,7 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 		}
 	}
 
-	log.Printf("Starting model decision process for message: %.100s...", message)
+	log.Printf("Starting model decision process for message of %d bytes", len(message))
 	log.Printf("Available models count: %d", len(availableModels))
 
 	errResult := func(err error) (models.RoutingResult, error) {
@@ -250,10 +250,6 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 		return errResult(fmt.Errorf("error reading response body: %w", err))
 	}
 
-	// Log the raw response for debugging purposes
-	responseStr := responseBody.String()
-	log.Printf("Raw API response: %s", responseStr)
-
 	// Extract text content from the response based on provider type.
 	var content string
 	switch {
@@ -273,8 +269,6 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 			return errResult(err)
 		}
 	}
-
-	log.Printf("Extracted model selection content: '%s'", content)
 
 	// Extract JSON from the response content
 	jsonStart := strings.Index(content, "{")
@@ -299,7 +293,7 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 
 	reasonStr, _ := modelSelection["reason"].(string)
 	if reasonStr != "" {
-		log.Printf("Model selection reason: %s", reasonStr)
+		log.Printf("Model selection reason provided (%d bytes)", len(reasonStr))
 	} else {
 		log.Printf("Warning: No reason provided for model selection")
 	}
