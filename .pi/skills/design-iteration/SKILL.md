@@ -71,7 +71,9 @@ Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner
      checks 1-5 and the assets check pass, while the tab is still connected, the orchestrator exports every board of
      `wip/<slug>` (the board list from the designer's `log.md`) with a codemode script that calls `export_shape` and
      nothing else, and writes each returned base64 PNG with `base64 -d` to `.plans/<slug>/design/frames/<board>.png`
-     (`<board>` a plain name or id from the list, never a path from a report). Then run the exports check above.
+     where `<board>` must match `[A-Za-z0-9_-]+` (any other name: stop and tell the owner; never a path from a report).
+     The script passes the name and the image data as values, never through a shell command string. Then run the exports
+     check above and `ls .plans/<slug>/design/frames | grep -vcE '^[A-Za-z0-9_-]+\.png$'`, which must print `0`.
      Then ask the owner to disconnect the plugin (or close the tab) and wait for his confirmation BEFORE any
      review or any other agent runs: reviewers, the arbiter and other agents have shells, and while the tab is
      connected anyone holding the key can write to the file. The next run starts again with a named version and
