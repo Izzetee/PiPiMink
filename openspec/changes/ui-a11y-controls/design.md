@@ -48,7 +48,7 @@ See proposal.md (Why). Facts from the code at planning time (`main` at `7da47bf`
 ## Design approval
 
 This change alters the look of `web/console` (native select lists, LDAP card opacity, API key buttons on focus, layout
-below 640 px, focus outlines). There is no `design: approved` line for it. Recommended (decision Q3 a, as for
+below 640 px, focus outlines). The owner waived the design gate for it (decision Q3 a, 2026-12-07T07:43Z, as for
 `ui-a11y`, `ui-a11y-tokens`, `ui-a11y-shell` and `ui-a11y-sections`): the owner waives the `design-iteration` for
 exactly the visible changes below; the Penpot frames that show the result follow in the change `penpot-sync-a11y`.
 Without the owner's waiver or approved frames this change needs a `design-iteration` first. The owner's line, once
@@ -82,7 +82,7 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
 
 ## Decisions
 
-- **D1 One change** (decision Q1, recommended a). About 30 code files, most of them attribute edits that the static
+- **D1 One change** (decision Q1, decided 2026-12-07, owner: a). About 30 code files, most of them attribute edits that the static
   scan checks; one new hook of about 40 lines; the custom selects shrink. This is the size of `ui-a11y-sections`, which
   went through one review. The task groups 2 to 5 and 6 to 8 of tasks.md are the split point if the owner prefers two
   PRs (Q1 b).
@@ -139,7 +139,7 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
   Below 640 px choosing a row hides the list (`hidden sm:block`), so `RoutingDecisionsList` then focuses the "Decision
   Detail" heading (`tabIndex={-1}`); the breakpoint is read with `window.matchMedia('(min-width: 640px)')` as
   `AppShell` does. "Close detail" returns focus to the row of the closed decision (a ref per row id) at every width.
-- **D8 Native selects** (decision Q2, recommended a). `SearchableSelect` is replaced by a native `select` with the
+- **D8 Native selects** (decision Q2, decided 2026-12-07, owner: a). `SearchableSelect` is replaced by a native `select` with the
   field classes of the console's other selects, a first `option value=""` that is `disabled` and shows the placeholder,
   and `value` set to `""` when the stored value is not among the options (the custom select showed its placeholder
   then too). The model select is `disabled` without a provider value. `AddKeyModal` gets a native `select` with
@@ -203,7 +203,7 @@ WCAG 2.2 AA conformance claim, layout tests in a browser.
 
 ## Owner decisions (plan gate)
 
-- **Q1 Scope**: (a) one change and one PR as planned (recommended); (b) two changes: this one keeps the task groups 2
+- **Q1 Scope**: (a) one change and one PR as planned (decided 2026-12-07 (owner, a)); (b) two changes: this one keeps the task groups 2
   to 5 of tasks.md (labels, descriptions, native selects, pressed states, setup and the close-out items; scan rules R1
   to R3 and R5), a follow-up `ui-a11y-widgets` takes the groups 6 to 8 (tabs, sort headers, row keyboard, reflow;
   rules R4, R6 and R7).
