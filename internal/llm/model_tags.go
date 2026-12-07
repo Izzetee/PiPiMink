@@ -464,7 +464,7 @@ func (c *Client) getTagsOpenAIResponses(model string, p config.ProviderConfig) (
 		return "", false, false, err
 	}
 	extracted := c.extractJSON(content)
-	log.Printf("Model %s (responses) extracted tags: %s", model, extracted)
+	log.Printf("Model %s (responses) extracted tags (%d bytes)", model, len(extracted))
 	return extracted, false, false, nil
 }
 
@@ -513,7 +513,7 @@ func (c *Client) getTagsAnthropic(model string, p config.ProviderConfig) (string
 	}
 
 	result := c.extractJSON(content)
-	log.Printf("Model %s (anthropic) extracted tags: %s", model, result)
+	log.Printf("Model %s (anthropic) extracted tags (%d bytes)", model, len(result))
 	return result, false, false, nil
 }
 
@@ -542,7 +542,7 @@ func (c *Client) extractTagsFromOpenAIResponse(body []byte, model string) (strin
 	}
 
 	extracted := c.extractJSON(content)
-	log.Printf("Model %s extracted tags: %s", model, extracted)
+	log.Printf("Model %s extracted tags (%d bytes)", model, len(extracted))
 	return extracted, false, false, nil
 }
 

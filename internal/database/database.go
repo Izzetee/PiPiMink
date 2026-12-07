@@ -1478,10 +1478,21 @@ func (db *DB) ChangeUserRole(userID, role string) error {
 	return err
 }
 
-// DeleteUser removes a user by ID.
+// DeleteUser removes a user by ID and revokes the user's API tokens in the same transaction.
 func (db *DB) DeleteUser(userID string) error {
-	_, err := db.Exec(`DELETE FROM users WHERE id = $1`, userID)
-	return err
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("error starting transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.Exec(`UPDATE user_api_tokens SET revoked = TRUE WHERE user_id = $1`, userID); err != nil {
+		return fmt.Errorf("error revoking user tokens: %w", err)
+	}
+	if _, err := tx.Exec(`DELETE FROM users WHERE id = $1`, userID); err != nil {
+		return fmt.Errorf("error deleting user: %w", err)
+	}
+	return tx.Commit()
 }
 
 // GetGroups returns all groups with their routing rules.

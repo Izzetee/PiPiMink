@@ -385,3 +385,18 @@ func TestGetUserByID_UsesGroupsListColumn(t *testing.T) {
 	assert.Equal(t, []string{"dev"}, u.Groups)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestDeleteUser_RevokesTokensInSameTransaction(t *testing.T) {
+	db, mock := newMockDB(t)
+	defer func() { _ = db.Close() }()
+
+	mock.ExpectBegin()
+	mock.ExpectExec(regexp.QuoteMeta(`UPDATE user_api_tokens SET revoked = TRUE WHERE user_id = $1`)).
+		WithArgs("user-1").WillReturnResult(sqlmock.NewResult(0, 2))
+	mock.ExpectExec(regexp.QuoteMeta(`DELETE FROM users WHERE id = $1`)).
+		WithArgs("user-1").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
+
+	require.NoError(t, db.DeleteUser("user-1"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}

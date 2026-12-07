@@ -12,8 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Personal API tokens (`Authorization: Bearer ppm_…`) authenticate again: the user lookup behind the token selected a
   column that does not exist, so every token request was answered with 401.
-- The server log no longer contains upstream response bodies or model output (chat, routing, tagging and benchmark
-  judge calls); it keeps status codes and sizes.
+- The server log no longer contains user prompts, upstream response bodies, model output, routing reasons, extracted tag
+  output or benchmark judge explanations; it keeps model names, status codes, byte lengths and scores.
+- Deleting a user now revokes that user's API tokens.
+
+### Security
+
+- A request authenticated by a personal API token can no longer create new tokens (`POST /auth/tokens` answers `403`);
+  creating a token needs a signed-in session.
 
 ## [0.8.0] — Console Accessibility
 

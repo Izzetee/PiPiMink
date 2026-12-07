@@ -80,7 +80,7 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 		}
 	}
 
-	log.Printf("Starting model decision process for message: %.100s...", message)
+	log.Printf("Starting model decision process for message of %d bytes", len(message))
 	log.Printf("Available models count: %d", len(availableModels))
 
 	errResult := func(err error) (models.RoutingResult, error) {
@@ -293,7 +293,7 @@ func (c *Client) DecideModelBasedOnCapabilities(message string, availableModels 
 
 	reasonStr, _ := modelSelection["reason"].(string)
 	if reasonStr != "" {
-		log.Printf("Model selection reason: %s", reasonStr)
+		log.Printf("Model selection reason provided (%d bytes)", len(reasonStr))
 	} else {
 		log.Printf("Warning: No reason provided for model selection")
 	}

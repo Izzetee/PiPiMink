@@ -190,7 +190,7 @@ func (s *Scorer) scoreLLMJudge(ctx context.Context, task Task, response string) 
 		sum += score
 	}
 	normalised := (sum / float64(len(judgeResult.Scores))) / 10.0
-	log.Printf("benchmark: judge scores %v (avg=%.2f) for task %s — %s", judgeResult.Scores, normalised, task.ID, judgeResult.Reason)
+	log.Printf("benchmark: judge scores %v (avg=%.2f) for task %s", judgeResult.Scores, normalised, task.ID)
 	return normalised
 }
 

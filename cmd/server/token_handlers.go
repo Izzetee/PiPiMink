@@ -18,6 +18,12 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A stolen token must not be able to mint successors that outlive its revocation.
+	if isBearerAuth(r) {
+		http.Error(w, "Token creation requires a signed-in session", http.StatusForbidden)
+		return
+	}
+
 	var body struct {
 		Name string `json:"name"`
 	}

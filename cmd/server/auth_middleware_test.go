@@ -283,3 +283,22 @@ func (s *ServerTestSuite) TestAuthMiddleware_AnalyticsScopedToUser() {
 	s.server.GetRouter().ServeHTTP(s.recorder, req)
 	s.Equal(http.StatusOK, s.recorder.Code)
 }
+
+// TestCreateToken_BearerRejected verifies a request authenticated by a Bearer token cannot mint new tokens.
+func (s *ServerTestSuite) TestCreateToken_BearerRejected() {
+	token := "ppm_mint-attempt-token"
+	s.mockDB.On("GetUserByAPIToken", database.HashToken(token)).Return(&database.UserRow{
+		ID:    "user-mint",
+		Name:  "Mint User",
+		Email: "mint@example.com",
+		Role:  "user",
+	}, nil)
+
+	req, err := http.NewRequest("POST", "/auth/tokens", bytes.NewBufferString(`{"name":"x"}`))
+	s.Require().NoError(err)
+	req.Header.Set("Authorization", "Bearer "+token)
+
+	s.server.GetRouter().ServeHTTP(s.recorder, req)
+	s.Equal(http.StatusForbidden, s.recorder.Code)
+	s.mockDB.AssertNotCalled(s.T(), "CreateUserAPIToken", mock.Anything, mock.Anything)
+}
