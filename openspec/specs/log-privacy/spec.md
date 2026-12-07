@@ -1,6 +1,7 @@
 # log-privacy Specification
 
 ## Purpose
+
 Defines what the server log may contain, so that user content does not reach log storage.
 
 ## Requirements

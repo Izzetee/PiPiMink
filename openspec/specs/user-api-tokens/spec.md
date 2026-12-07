@@ -1,6 +1,7 @@
 # user-api-tokens Specification
 
 ## Purpose
+
 Defines how a personal Bearer token (`ppm_…`) authenticates a user and how tokens are created and revoked.
 
 ## Requirements
