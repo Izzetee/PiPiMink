@@ -205,6 +205,5 @@ the two inverse-surface files (checked as pairs, above). Progress bars, chart ba
 
 ## Known gaps
 
-- Form control labels, tab roles, sort headers and row keyboard, pressed states, custom selects and reflow:
-  `ui-a11y-controls`.
+- Whole-page reflow at 320 px and 200 % text: backlog "browser layout check".
 - A background-aware contrast check of rendered pages and `eslint-plugin-jsx-a11y`: backlog.

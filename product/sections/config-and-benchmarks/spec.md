@@ -55,6 +55,23 @@ Console types: `web/console/src/types/config-and-benchmarks.ts`. Client: `web/co
 
 ## Accessibility
 
-The tabs are plain buttons (no tablist roles). Form controls carry visible labels; the strictness control and the
-thumbs icons convey meaning with text next to them. Cards expand with a chevron button. The task enable toggle is a named switch (`role="switch"`, `aria-checked`,
-label "Enable {task name}"). Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The inline task form takes focus on its first field (task name) when it opens and returns it to the button that opened it ("New Task" or the card's edit button) when it closes. The delete confirmation of a task card is a group named "Delete {task}?" with focus on "Cancel"; "Cancel" returns focus to the delete button and a confirmed deletion moves it to the page content (`main`). Dialogs: the run dialog ("Run Benchmarks", focus on "Select All") carry `role="dialog"` (`alertdialog` for a confirmation without fields, described by its message) with `aria-modal="true"`, named by their visible title; opening moves focus to the first control (`data-autofocus`), Tab and Shift+Tab wrap inside, Escape cancels as the cancel button does, and closing returns focus to the opener, or to `main` when the opener is gone (`hooks/useDialog.ts`); their close buttons are named "Close". The error banner is an alert and the loading spinner a status message with text. Current facts, not a promise.
+The tabs are a tab list named "Config sections" (`role="tablist"`, `aria-selected`, only the selected tab in the Tab
+order, ArrowLeft and ArrowRight wrapping, Home and End, a `tabpanel` named by its tab). Visible labels are tied to their
+fields (task form: Task Name, Category, Prompt, Scoring Method, Judge Strictness, Expected Answer; tagging prompts:
+Model); the prompt text areas are named by their heading and described by the text below it; the scoring method
+description and the strictness hint are the descriptions of their fields. The judge criteria rows are a group named
+"Judge Criteria" with fields named "Criterion {n} name" and "Criterion {n} description". The task form's "Status" is a
+switch (`role="switch"`, `aria-checked`) named "Status"; its visible text "Enabled" or "Disabled" shows the state. The
+thumbs icons convey meaning with text next to them. Cards expand with a chevron button. The task enable toggle is a
+named switch (`role="switch"`, `aria-checked`, label "Enable {task name}"). Below 640 px the task result name column and
+the criterion name field narrow. Text, field borders and switch tracks use the roles checked in
+`design-system/contrast.md`. The inline task form takes focus on its first field (task name) when it opens and returns
+it to the button that opened it ("New Task" or the card's edit button) when it closes. The delete confirmation of a
+task card is a group named "Delete {task}?" with focus on "Cancel"; "Cancel" returns focus to the delete button and a
+confirmed deletion moves it to the page content (`main`). Dialogs: the run dialog ("Run Benchmarks", focus on "Select
+All") carry `role="dialog"` (`alertdialog` for a confirmation without fields, described by its message) with
+`aria-modal="true"`, named by their visible title; opening moves focus to the first control (`data-autofocus`), Tab and
+Shift+Tab wrap inside, Escape cancels as the cancel button does, and closing returns focus to the opener, or to `main`
+when the opener is gone (`hooks/useDialog.ts`); their close buttons are named "Close". The admin key prompt's field is
+named "Admin API key" and its row wraps. The error banner is an alert and the loading spinner a status message with
+text. Current facts, not a promise.

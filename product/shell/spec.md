@@ -63,10 +63,8 @@ it), the theme toggle and "Log out".
 
 ## Accessibility
 
-Current facts for the `a11y-reviewer`, not a promise. The remaining gaps are backlog for the change
-`ui-a11y-controls` (labels of about 54 form controls and of the search and key fields and table checkboxes, tab roles
-with arrow keys, sort headers with `aria-sort` and keyboard row expansion, pressed state of filter and range toggles,
-custom selects, reflow, a name for the icon-only "Reasoning" column header); a design must not copy them.
+Current facts for the `a11y-reviewer`, not a promise. The remaining gap is backlog for the "browser layout check"
+(see "Reflow and zoom"); a design must not rely on whole-page reflow.
 
 - **Landmarks and names**: the navigation is a `nav` landmark named "Main"; its items are `button` elements named by
   their visible label, and the item of the current page carries `aria-current="page"`. The mobile menu button is named
@@ -99,7 +97,29 @@ custom selects, reflow, a name for the icon-only "Reasoning" column header); a d
   model table (cell padding keeps 16 px to the next target and the rows are taller than 24 px), the inline Confirm and
   Cancel buttons (about 23 px tall, 6 px apart), the category filter checkboxes inside their labels, and every text
   button of at least `py-1` with `text-xs`.
+- **Forms**: every text field, select, text area, checkbox, date and range control has a programmatic name: a visible
+  label tied by `htmlFor`/`id`, or an `aria-label` or `aria-labelledby` where the design shows no label (search fields,
+  table checkboxes, row selects, the admin key prompts); a caption that names no control is not a `label`. Hints and
+  errors shown for one field are its `aria-describedby`; fields marked with an asterisk carry `aria-required` and the
+  asterisk is hidden. Every select is a native `select`.
+- **Tabs**: the five tab bars (Config, Settings, Auth & Users, model detail panel, latency views) follow the WAI-ARIA
+  tabs pattern through `hooks/useTabs.ts`: a named tab list, `aria-selected`, one Tab stop, ArrowLeft and ArrowRight
+  (wrapping), Home and End with selection following focus, and a `tabpanel` named by its tab.
+- **Tables**: sortable headers hold a button and the sorted header carries `aria-sort`; each model row holds a button
+  with `aria-expanded` that expands it; an icon-only header carries text for assistive technology.
+- **Pressed states**: filter, time range, template and decision buttons carry `aria-pressed` inside a named group; the
+  pressed Models filter and "Custom" show a check icon and the active stat card a dot, so the state is not shown by
+  colour alone.
+- **Static scan**: `design-os.test.ts` fails an unlabelled control or a `label` without a control, an icon-only header or
+  a button whose text is hidden at small widths without a name, an element with a click handler but no button for the
+  same action, reduced opacity on text, hover-revealed controls without `focus-within`, a table outside a scrolling
+  container, and a fixed width above 288 px without a `max-w-` cap.
 - **Status messages**: the full-screen loading spinner is a `role="status"` with the text "Loading".
 - **Active state** is shown by colour, a bar and `aria-current`.
 - **Motion**: with `prefers-reduced-motion: reduce` transitions and the menu fade-in stop; the spinners keep turning.
-- **Reflow and zoom**: no spec or check covers 320 px width or 200 % text; the shell hides the sidebar below `md`.
+- **Reflow and zoom**: the data tables (models, score matrix, users, latency percentiles) scroll sideways inside their
+  own container; the static scan keeps fixed widths at or below 288 px (320 px less 2 rem) unless capped. Below 640 px the
+  benchmark log is at most the viewport width less 2 rem, the latency and task result name columns are 96 px wide, the
+  model configuration list stacks above its form, the judge criterion name field narrows, and the custom date row and
+  the admin key prompt rows wrap. The shell hides the sidebar below `md`. Remaining gap: whole-page reflow at 320 px and
+  200 % text are not checked in a browser.

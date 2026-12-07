@@ -53,4 +53,12 @@ other users only their own), but non-admins cannot reach them today.
 
 Charts are drawn with styled elements and carry their values as visible text next to them; success and error are shown
 by an icon and a word as well as by colour; model colours are not the only identifier because names are printed. The
-range presets and tabs are plain buttons without tab roles. Detail rows expand in place. Text, field borders and switch tracks use the roles checked in `design-system/contrast.md`. The error message is an alert and the "Loading analytics..." line a status message. Current facts, not a promise.
+time range presets and "Custom" are a group named "Time range" whose buttons carry `aria-pressed`; the pressed "Custom"
+shows a check icon in place of its calendar icon, and the custom date fields are named "Start date" and "End date"; the
+custom date row wraps. The latency views are a tab list named "Latency views" (arrow keys, Home and End, a `tabpanel`
+named by its tab that takes a Tab stop of its own because it holds no control); below 640 px the latency name column
+narrows. The routing decision rows carry `aria-pressed` for the chosen decision; below 640 px, where the detail replaces
+the list, choosing a decision moves focus to the "Decision Detail" heading, and "Close detail" returns focus to the row
+of that decision at every width. Text, field borders and switch tracks use the roles checked in
+`design-system/contrast.md`. The error message is an alert and the "Loading analytics..." line a status message. Current
+facts, not a promise.

@@ -73,7 +73,6 @@ Change 4 can run in parallel with 5 to 7 (no shared files); 5, 6 and 7 share `cm
 order. Plan-only changes stay open until their milestones are planned as changes of their own.
 
 Backlog (not planned yet): `lib/pq` to `pgx`; `gorilla/mux` to the standard `net/http` router; settings and API keys in
-the database (`config-in-db`); console read-only banner (needs a `design-iteration`); `ui-a11y-controls` (form labels, tab roles, sort headers and row
-keyboard, pressed states, custom selects, reflow); `eslint-plugin-jsx-a11y`;
+the database (`config-in-db`); console read-only banner (needs a `design-iteration`); browser layout check (reflow at 320 px, 200 % text); `eslint-plugin-jsx-a11y`;
 self-hosted console fonts; a lock for scheduled benchmarks across replicas; PostgreSQL service for integration tests in
 CI; a short cache for the `/readyz` database ping; `ETag` for the benchmark export.
