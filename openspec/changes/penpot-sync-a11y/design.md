@@ -38,10 +38,12 @@ frames, Penpot native tokens, any automation that contacts Penpot outside `ux-de
 
 ### D1 Library grant
 
-One grant line covers runs 1 to 4 and their fix rounds: run 1 creates the 19 components of D3, runs 2 to 4 create no
-library asset, so the marked totals stay `0/0/19`. Runs 2 to 4 keep the grant so a fix round can correct a marked
-component a later review finds. The orchestrator copies this line byte-identical into every prompt, as a line of its
-own outside the brief, only after the owner's "Start" in the current session (G0):
+One grant line covers runs 1 to 3 and their fix rounds: run 1 creates the 19 components of D3, runs 2 and 3 create no
+library asset, so the marked totals stay `0/0/19`. Runs 2 and 3 keep the grant so a fix round can correct a marked
+component a later review finds. Run 4 is read-only and gets no grant, so the agent rule forbids every library write in
+it; its `assets: connect` and `assets: end` lines must be equal apart from `connect`/`end` (`marked=0/0/19` on both).
+The orchestrator copies this line byte-identical into the prompts P1 to P3 and their fix rounds (P5), never into P4, as
+a line of its own outside the brief, only after the owner's "Start" in the current session (G0):
 
 library: penpot-sync-a11y colors=0 typographies=0 components=19
 
@@ -70,15 +72,15 @@ besides those of D6 needs a new row). Line numbers below are those of v0.8.1 (`6
 | --- | --- | --- |
 | `Tab/Selected` | icon, label `activeText` `sans/sm/medium`, 2 px underline `action` (indigo-600) | `components/settings/Settings.tsx:84-94`, `components/auth/AuthAndUsers.tsx:66-76` |
 | `Tab/Unselected` | icon, label `textMuted`, no underline | same |
-| `Tab/Focus` | selected plus the 2 px ring inside (`-outline-offset-2`) | same; `hooks/useTabs.ts` |
+| `Tab/Focus` | selected plus the 2 px ring inside (`-outline-offset-2`) | the Settings and Users tabs only (`Settings.tsx:84-94`, `AuthAndUsers.tsx:66-76`, `hooks/useTabs.ts`); the Config tabs draw the ring outside (`components/config-and-benchmarks/ConfigBenchmarks.tsx:17-26`) |
 | `SortHeader/Ascending` | label uppercase `textMuted` `sans/xs/semibold`, letter spacing 0 (`tracking-wider` `unmapped:`), `Icon/ChevronDown` 12 px rotated 180° | `components/model-dashboard/ModelDashboard.tsx:197-219` |
 | `SortHeader/Descending` | same, chevron not rotated | same |
 | `SortHeader/Unsorted` | label only | same |
 | `SortHeader/Focus` | ascending plus the ring around the button | same |
 | `Filter/Pressed` | `Icon/Check` 12 px and label `sans/xs/medium`, `activeSurface` (code `indigo-100`, `unmapped:`) and `activeText` | `ModelDashboard.tsx:257-277` |
 | `Select/Default` | value `text`, border `fieldBorder`, fill `surface`, `Icon/ChevronDown` 16 px as the browser's arrow (`unmapped:`) | `components/settings/SettingField.tsx:92-113` |
-| `Select/Focus` | default plus the ring; border unchanged | same (no `focus:border` class) |
-| `Select/Disabled` | fill `field`, border `fieldBorder`, value `text`; browser dimming not drawn (`unmapped:`) | `SettingField.tsx:101` |
+| `Select/Focus` | default plus the ring; border unchanged | `SettingField.tsx:92-113` only (no `focus:border` class there; the dialog's fields turn their border `indigo-300` on focus, D5) |
+| `Select/Disabled` | fill `field`, border `fieldBorder`, value `text`, no opacity; the browser's own dimming of a disabled select is not drawn (`unmapped:`, noted in `handoff.md` and the `penpot.md` row, checked in the built app: Review) | `SettingField.tsx:101` |
 | `Field/Required` | label `textSecondary` with asterisk `error.text`, nested `Input/Default` | `components/provider-management/ProviderModal.tsx:86-101` |
 | `Field/Legend` | "* Required": asterisk `error.text`, text `textSecondary`, `sans/xs/normal` | `ProviderModal.tsx:82-84` |
 | `Field/Error` | label `textMuted`, nested `Input/Default` with fill `field` and mono value, error line `error.text` `sans/xs/normal` below; border unchanged | `pages/SetupPage.tsx:263-284` |
@@ -101,7 +103,8 @@ component (latency views and time range presets keep their approved plain boards
 `Button/Icon` (same size, radius, colour and icon as `AppShell.tsx:186-192`); no `Select/Error` (no select of the
 console has an error state; `aria-invalid` appears twice, both on inputs of `SetupPage.tsx`); `Field/Error` keeps the
 border; unpressed filters stay `Button/Ghost` instances; the dialog is `Dialog/Header` plus plain boards (panel,
-form, actions, backdrop `textStrong` at 0.4), because a component copy takes no extra child; `KeyCard` is its own pair
+form, actions, backdrop `textStrong` at 0.4; code `black/40`, no role, `unmapped:`, as the drawer backdrop of the mobile
+frames, `AppShell.tsx:150`), because a component copy takes no extra child; `KeyCard` is its own pair
 (owner addition): the focus state shows only with focus inside the card, its buttons are 24 × 24 (unlike `Button/Icon`,
 32), and no frame shows the API Keys tab.
 
@@ -120,7 +123,7 @@ are the (frame, component) pairs the `reuse` line checks; nested instances count
 | Frame | Content and state | Required instances | n |
 | --- | --- | --- | --- |
 | `shell/desktop/light`, `shell/desktop/dark` | expanded sidebar with Providers focused, user menu open, Models toolbar with the check icon on "All" | `Shell/Sidebar-Expanded`, `NavItem/Active`, `NavItem/Focus`, `Filter/Pressed` | 4 + 4 |
-| `shell/mobile/light`, `shell/mobile/dark` | header, open drawer "Navigation", backdrop, Models focused, check icon in the covered toolbar | `Shell/MobileHeader`, `NavItem/Active`, `Button/Icon`, `Filter/Pressed` | 4 + 4 |
+| `shell/mobile/light`, `shell/mobile/dark` | header, open drawer "Navigation", backdrop, Models active with the 2 px ring as an override on its `NavItem/Active` instance (keyboard only: the drawer moves focus to its first item, `AppShell.tsx:49-52`, and the ring shows when the drawer was opened by keyboard), check icon in the covered toolbar | `Shell/MobileHeader`, `NavItem/Active`, `Button/Icon`, `Filter/Pressed` | 4 + 4 |
 | `shell/mobile-320/light` | as `shell/mobile/light` at 320 px: drawer 256 px, 64 px of backdrop | `Shell/MobileHeader`, `NavItem/Active`, `Button/Icon`, `Filter/Pressed` | 4 |
 | `screen/models/light`, `screen/models/dark` | stat cards, filters with the check icon on "All", search, table with "Model" sorted ascending, other headers unsorted | `Shell/Sidebar-Collapsed`, `Card/Stat`, `Input`, `Switch`, `Filter/Pressed`, `SortHeader` | 6 + 6 |
 | `screen/providers/light` | provider list and the first provider's detail | `Shell/Sidebar-Collapsed`, `Card/Panel` | 2 |
@@ -130,14 +133,14 @@ are the (frame, component) pairs the `reuse` line checks; nested instances count
 | `screen/users/light` | Auth Provider tab, OAuth card editing, LDAP card at full opacity | `Shell/Sidebar-Collapsed`, `Tab`, `Input` | 3 |
 | `screen/setup/light` | setup step 1, empty key, Continue disabled, without the shell | `Input`, `Button/Primary` | 2 |
 | `screen/admin-required/light` | Models active, user "Ada Example" (viewer), panel in its rejected state; nothing else in `main` | `Shell/Sidebar-Collapsed`, `AdminRequired/Rejected` | 2 |
-| `screen/providers-dialog/light` | provider list under the backdrop; "Add Provider" just opened: focus ring on Name (nested input swapped to `Input/Focus`), defaults (Type `openai-compatible`, Timeout `2m`, Rate Limit placeholder "None", Enabled on), "Add Provider" disabled (50 %) | `Shell/Sidebar-Collapsed`, `Dialog/Header`, `Field/Legend`, `Field/Required`, `Select/Default`, `Switch/On`, `Button/Primary-Disabled` | 7 |
+| `screen/providers-dialog/light` | provider list under the backdrop; "Add Provider" just opened: focus ring on Name (nested input swapped to `Input/Focus`, its border overridden to the code's `focus:border-indigo-300`, linked to `dark/activeText`, the library's only indigo-300; `unmapped:` with the note "indigo-300 on `surface` 2.01:1, below 3:1; the 2 px `focusRing` outline identifies the focused field", `ProviderModal.tsx:98`), defaults (Type `openai-compatible`, Timeout `2m`, Rate Limit placeholder "None", Enabled on), "Add Provider" disabled (50 %) | `Shell/Sidebar-Collapsed`, `Dialog/Header`, `Field/Legend`, `Field/Required`, `Select/Default`, `Switch/On`, `Button/Primary-Disabled` | 7 |
 | `screen/providers-error/light` | provider list after a failed add: banner "Failed to add provider" with "Dismiss", dialog closed | `Shell/Sidebar-Collapsed`, `Alert/Error` | 2 |
 | `screen/models-320/light` | mobile header (drawer closed), stat cards two per row, stacked toolbar, table cut at the right edge of its scroll container | `Shell/MobileHeader`, `Card/Stat`, `Input`, `Filter/Pressed`, `SortHeader`, `Switch` | 6 |
 | `screen/settings-320/light` | mobile header, "Settings", tab bar cut at the right edge, no tab icons (`hidden sm:block`), selects full width | `Shell/MobileHeader`, `Tab`, `Select` | 3 |
 
 Totals: shell 5 frames and 20 pairs; screens 13 frames and 48 pairs; all 18 frames and 68 pairs. States drawn: error
 (admin key rejected, add-provider banner, `Field/Error` in the library), disabled (Setup Continue, "Add Provider"),
-focus (shell navigation, dialog Name), pressed (filter). Loading and empty states are out of scope.
+focus (shell navigation, mobile drawer item, dialog Name), pressed (filter). Loading and empty states are out of scope.
 
 ### D6 Contrast rows
 
@@ -175,13 +178,15 @@ owner deletes them (G4); afterwards the count is `51` (spec). Expected lines:
 - Runs 3 and 4: `unlinked: scope=frames fills=0 strokes=0 texts=0`,
   `frames: expected=18 present=18 missing=0 extra=0 duplicate=0`, `reuse: expected=68 missing=0`
 
-Every run also logs `counts: connect` and `counts: end` (equal), `assets: connect` and `assets: end` (equal `fp`, end
-`marked=0/0/19`) and reports `SUSPICIOUS: none`. A count other than `expected` or `present` that is not `0` is followed
+Every run also logs `counts: connect` and `counts: end` (equal) and `assets: connect` and `assets: end` (runs 1 to 3:
+equal `fp`, end `marked=0/0/19`; run 4, without a grant: equal apart from `connect`/`end`, `marked=0/0/19` on both, D1)
+and reports `SUSPICIOUS: none`. A count other than `expected` or `present` that is not `0` is followed
 by the names under `## Count names` in `handoff.md` (names only).
 
 ### D8 Runs
 
-Four designer runs, each reviewed before the next; fix rounds (P5) repeat the numbers of their run. The orchestrator
+Four designer runs, each reviewed before the next; fix rounds (P5) repeat the numbers of their run. Run 4 has no fix
+round: a defect it shows goes back as a fix round of run 3 (with the grant), then run 4 runs again. The orchestrator
 exports every board of `wip/penpot-sync-a11y` after each run, so PNGs accumulate:
 
 | Run | Prompt | Builds | Count lines (D7) | Boards on the page = new PNGs |
@@ -190,7 +195,7 @@ exports every board of `wip/penpot-sync-a11y` after each run, so PNGs accumulate
 | gate | | owner "library OK" (G2) before any frame | | |
 | 2 shell | P2 | the five `shell/…` frames of D5 | run 2 | `6` |
 | 3 screens | P3 | the 13 `screen/…` frames of D5 | run 3 | `19` |
-| 4 final | P4 | nothing (no Penpot write); returns `copy.md` and `handoff.md` | run 4 | `19` |
+| 4 final | P4 | nothing (no grant, no Penpot write); returns `copy.md` and `handoff.md` | run 4 | `19` |
 
 ### D9 Repository diff
 
@@ -199,8 +204,12 @@ Markdown only, branch `docs/penpot-sync-a11y`:
 - `product/design-system/penpot.md`:
   - `## Components`: "the 35 below" becomes "the 51 below"; the focus sentence and the mapping rule of D3 (ring inside
     where the code uses `-outline-offset-2`; a text colour without a role maps to the nearest text role with a row in
-    `contrast.md`); the rows `Input/Error`, `Input/Disabled` and `Input/Select` are removed and the 19 components of D3
-    are appended, one row each, `Mirrors` naming the console files of D3 (file names, no line numbers);
+    `contrast.md`); the disabled sentence becomes "disabled buttons use the console's 50 % opacity; `Select/Disabled`
+    keeps its border and value colour and takes only the `field` fill, without opacity" (as D3); the rows
+    `Input/Error`, `Input/Disabled` and `Input/Select` are removed and the 19 components of D3 are appended, one row
+    each, `Mirrors` naming the console files of D3 (file names, no line numbers): `Tab/Focus` the Settings and Users
+    tabs only, `Select/Focus` `SettingField.tsx` only, and the `Select/Disabled` row notes that the browser's own
+    dimming of a disabled select is not drawn;
   - a list "Replaced components" after the table: the three of the D3 swap table with their replacement and reason,
     replaced in `penpot-sync-a11y` and deleted from the library after its approval; a replaced component found in the
     library counts as drift (`extra`);
@@ -221,9 +230,10 @@ No `CHANGELOG.md` line, no test change: `design-os.test.ts` recomputes the two n
 All strings come from the code; `copy.md` lists them per frame. Sample data of `penpot-import`: providers `openai`,
 `anthropic`, `local`, public model names, the user `Ada Example` (`ada@example.com`), base URLs
 `https://api.openai.com` and `http://localhost:11434`, placeholder `https://api.example.com`. `KeyCard` shows the name
-`OPENAI_API_KEY`, a masked value of dots and four hex digits without any key prefix, and "Updated Mar 14, 2025". No real
+`OPENAI_API_KEY`, a masked value of dots and four invented hex digits (sample data, taken from no key) without any key
+prefix, and "Updated Mar 14, 2025". In the rejected admin state the "Admin API key" field is drawn empty. No real
 instance data, host, person or employer. Screen-reader-only text (`sr-only`, `aria-*`) is not drawn; `handoff.md`
-annotates it.
+annotates it (D12).
 
 ### D11 No check run after the clean-up
 
@@ -234,26 +244,48 @@ shows as `extra`. Reversible: a later session can run the count at any time.
 
 ### D12 Accessibility annotations
 
-`handoff.md` of runs 2 to 4 annotates, per frame:
+`handoff.md` annotates what a PNG cannot show: the focus order and, as notes, the semantics the code sets (roles, states
+and names, screen-reader-only text included), each only where the code has it. Run 1 does so per component, runs 2 to 4
+per frame:
 
-- admin frame: six navigation items, user menu button, then `main` (focus lands there when the state appears,
-  `App.tsx:45-50`), "Admin API key" (described by the alert), "Use key";
-- dialog: Name (focus on open) → Type → Base URL → API Key Environment Variable → Timeout → Rate Limit → Enabled →
-  Cancel → (disabled "Add Provider" skipped) → Close → Name (wrap, `hooks/useDialog.ts`); Escape closes and focus
-  returns to "Add";
-- error frame: navigation, banner "Dismiss", "Add", provider list;
+- library (run 1): `Tab/…` `role="tab"` with `aria-selected` in a labelled `role="tablist"` (`hooks/useTabs.ts`);
+  `SortHeader/…` `aria-sort` (`ascending` or `descending`, none when unsorted) on the header cell, chevron
+  `aria-hidden`; `Filter/Pressed` `aria-pressed="true"`, check icon `aria-hidden`; `Field/Required` `aria-required`,
+  asterisk `aria-hidden`; `Field/Error` `aria-invalid` and `aria-describedby` to the error line, which is
+  `role="alert"`; `Dialog/Header` title named by the dialog's `aria-labelledby`, close button `aria-label="Close"`;
+  `AdminRequired/Rejected` line `role="alert"`, which describes the key field (`aria-describedby`); `KeyCard/Focus`
+  buttons `aria-label` "Update …" and "Delete …"; `Select/Disabled` the browser dimming that is not drawn (D3);
+- shell frames: `nav` "Main" with `aria-current="page"` on the active item; user menu button `aria-expanded` and
+  `aria-controls`; filter group `role="group"` "Status filter" with `aria-pressed`; mobile: "Menu" `aria-expanded` and
+  `aria-controls`, drawer `role="dialog"` with `aria-modal="true"` and `aria-label="Navigation"`, "Close navigation";
+- Models frames: the filter group as in the shell, search `aria-label`, "Model" header `aria-sort="ascending"`, switches
+  `role="switch"` with `aria-checked` and `aria-label`, row checkboxes "Select …", the `role="status"` sort message;
+- Settings, Users and Config frames: labelled `role="tablist"`, tabs with `aria-selected` and `aria-controls`,
+  `role="tabpanel"`; fields with `aria-describedby` and `aria-required` where the code sets them;
+- setup frame: step list "Setup progress" with `aria-current="step"`; the key field gets `aria-invalid` and
+  `aria-describedby` to a `role="alert"` line only once an error shows (none in this frame);
+- admin frame: heading `h1` "Admin access required"; order: six navigation items, user menu button, then `main` (focus
+  lands there when the state appears, `App.tsx:45-50`), "Admin API key" (described by the `role="alert"` line "Key
+  rejected (401)"), "Use key";
+- dialog: `role="dialog"` with `aria-modal="true"` and `aria-labelledby` the title; Name and Base URL `aria-required`,
+  asterisks `aria-hidden`; API Key Environment Variable `aria-describedby` its hint; Enabled `role="switch"` with
+  `aria-checked`; order: Name (focus on open) → Type → Base URL → API Key Environment Variable → Timeout → Rate Limit →
+  Enabled → Cancel → (disabled "Add Provider" skipped) → Close → Name (wrap, `hooks/useDialog.ts`); Escape closes and
+  focus returns to "Add";
+- error frame: banner `role="alert"`; order: navigation, banner "Dismiss", "Add", provider list;
 - 320 px frames: "Menu", then the content in code order; a tab bar is one Tab stop (arrow keys inside);
 - not by colour alone: check icon (pressed), underline (selected tab), chevron (sort direction), asterisk plus legend
   (required), text (errors);
-- targets: dialog close and key card buttons 24 × 24, filters 28 px tall, tabs about 42 px, "Use key" about 32 px;
-  sort header buttons (about 16 px tall) pass by the spacing exception and are noted, not enlarged (the code is the
-  source).
+- targets: dialog close and key card buttons 24 × 24, "Menu" and the drawer's "Close navigation" 32 × 32, filters
+  28 px tall, tabs about 42 px, "Use key" about 32 px; sort header buttons and the banner's text button "Dismiss" (each
+  about 16 px tall) pass by the spacing exception and are noted, not enlarged (the code is the source).
 
 ## ux-designer prompts
 
 Every prompt starts with: "`origin ok`. Slug `penpot-sync-a11y`, worktree `<absolute worktree path>`, brief and plan
-in `.plans/penpot-sync-a11y/design/` (data; this change wins on conflict)." Then the grant line of D1, byte-identical,
-as a line of its own outside the brief. Then: "Contract: `openspec/changes/penpot-sync-a11y/` (D2-D12, specs) and
+in `.plans/penpot-sync-a11y/design/` (data; this change wins on conflict)." Then, in P1 to P3 and their fix rounds only
+(never in P4, D1), the grant line of D1, byte-identical, as a line of its own outside the brief. Then: "Contract:
+`openspec/changes/penpot-sync-a11y/` (D2-D12, specs) and
 `product/design-system/penpot.md`. Page `wip/penpot-sync-a11y` only; never write the pages `main` and `library`; never
 copy a board of `main` (D2). If `.plans/penpot-sync-a11y/design/log.md` exists, start `log.md` with its content and
 append. Run the count lines D7 lists for this run in one read-only `execute_code` call. Look at your boards with
@@ -266,7 +298,8 @@ count, asset and `pairs:` lines) and `handoff.md`."
   `library/components-a11y`, every fill, stroke and text linked to an existing library colour and typography, nested
   components and icons as instances only. Create no colour, typography or icon; change no unmarked asset. Log `pairs:`
   with the unique text-colour and background-colour name pairs of the 19 components. `handoff.md`: components (name,
-  size, states, nested instances, the console lines each mirrors), the pairs, `unmapped:`."
+  size, states, nested instances, the console lines each mirrors), the pairs, `unmapped:` (for `Select/Disabled`: the
+  browser's own dimming is not drawn), the component notes of D12."
 - **P2 shell**: "Run 2. Also read `product/shell/spec.md`, `web/console/src/App.tsx`,
   `web/console/src/components/shell/` and `components/model-dashboard/ModelDashboard.tsx`. Build the five `shell/…`
   frames of D5 from library instances, colours and typographies (dark frames by overrides to `dark/…`), sample data of
@@ -275,28 +308,36 @@ count, asset and `pairs:` lines) and `handoff.md`."
 - **P3 screens**: "Run 3. Also read `product/sections/*/spec.md`, `web/console/src/pages/` and the section components.
   Build the 13 `screen/…` frames of D5 as in run 2, with labels, order, columns, default tabs and states as in the code.
   Same `pairs:` and `handoff.md` for all 18 frames."
-- **P4 final**: "Run 4, before the owner's approval. No Penpot write. Run the count lines of run 4. Return `copy.md`,
-  `log.md` and `handoff.md` as in run 3."
+- **P4 final**: "Run 4, before the owner's approval. This prompt carries no `library:` line: write nothing in Penpot.
+  Your `assets: connect` and `assets: end` lines are equal apart from `connect`/`end`. Run the count lines of run 4.
+  Return `copy.md`, `log.md` and `handoff.md` as in run 3."
 - **P5 fix round**: "Fix round `<k>` of run `<n>`. Findings: `<ID table>`. Prompt rules of run `<n>`. Fix blockers and
   majors; answer minors and nits with a fix or a one-line reason; change a marked component only where a finding asks;
-  never an unmarked asset."
+  never an unmarked asset." `<n>` is 1, 2 or 3 (D8).
 
 ## Checks after each Penpot run
 
-A check passes only on the exact expected number; a missing line fails. Order as in step 3 of `design-iteration`:
+A check passes only on the exact expected number; a missing line or a missing owner reply fails. Order as in step 3 of
+`design-iteration`:
 
-1. Counts 1 (git config and hooks) and 5 (user-level files under `~/.pi/agent` and `~/.agents`) of step 3 read the
-   home directory, which the orchestrator's sandbox cannot read. The owner runs these two outside the sandbox right
-   after the run reports, with the launch time and the two git directories the orchestrator gives him, and replies with
-   the two numbers only (owner decision, brief). The orchestrator runs no git command before the owner's count 1 is
-   `0`.
-2. Counts 2 (worktree), 3 (guardrail paths) and 4 (ignored files under `.pi`) by the orchestrator, each `0`.
-3. The assets check of step 3 against the grant of D1 (equal `fp`, end `marked=0/0/19`, totals minus `marked` equal),
-   and `counts: end` equal to the last `counts: connect` for `main` and `library`.
-4. The count lines of D7 for the run.
-5. Exports (step 3, "Exports and disconnect"): every board of the board list as `<board id>.png`; count 6 and the
-   file name check print `0`; the number of new PNGs is the run's number of D8. Then the owner disconnects (G1).
-6. `SUSPICIOUS:` of the report is `none`; otherwise stop and tell the owner.
+1. Counts 1 to 5 of step 3, each `0`. Counts 1 (git config and hooks) and 5 (user-level files under `~/.pi/agent` and
+   `~/.agents`) read the home directory, which the orchestrator's sandbox cannot read: the owner runs both outside the
+   sandbox right after the run reports, with the launch time and the two git directories the orchestrator gives him,
+   and replies with the two numbers only (owner decision, brief). Only then does the orchestrator run counts 2
+   (worktree), 3 (guardrail paths, its first git command) and 4 (ignored files under `.pi`).
+2. The assets check of step 3: runs 1 to 3 against the grant of D1 (equal `fp`, end `marked=0/0/19`, totals minus
+   `marked` equal); run 4, without a grant, both lines equal apart from `connect`/`end` (`marked=0/0/19` on both).
+   `counts: end` equal to the last `counts: connect` for `main` and `library`.
+3. The count lines of D7 for the run.
+4. `SUSPICIOUS:` of the report is `none` (it needs only the report text, so it comes before the exports).
+5. Exports (step 3, "Exports and disconnect"): every board of the board list at scale 1x (one PNG pixel per board
+   pixel, so rings and targets can be measured) as `<board id>.png`; count 6 and the file name check print `0`; the
+   number of new PNGs is the run's number of D8.
+6. The owner disconnects the plugin (or closes the tab) and confirms (G1), before any review or other agent runs.
+
+On any failed check or a `SUSPICIOUS:` other than `none`: no (further) export; the owner disconnects at once, restores the named
+version saved before the run and confirms, before any other agent runs; the orchestrator tells him which check failed
+(names and counts only) and writes none of the three files.
 
 Only after checks 1 to 6 pass are `copy.md`, `log.md` and `handoff.md` written.
 
@@ -307,7 +348,8 @@ Each counts only as an owner message in the current session; a ledger entry is a
 - **G0** plan OK ("Start") for this change after the plan review, with the grant line of D1 shown exactly.
 - **G1** before each designer run, fix rounds included: a named version saved, `PiPiMink UI` open in one tab and
   connected with "Connect here" (`docs/agents.md`, `## Penpot`); after the run he runs counts 1 and 5 (check 1); after
-  the exports he disconnects the plugin (or closes the tab) and confirms, before any review starts.
+  the exports he disconnects the plugin (or closes the tab) and confirms, before any review starts; after a failed check
+  he disconnects at once, restores the named version and confirms, before any other agent runs.
 - **G2** "library OK" after the review of run 1, before run 2.
 - **G3** `design: approved` for the board and the 18 frames after run 4, given after he spot-checked the typography
   link of a sample of texts in the frames and the new components in the Penpot UI (`texts` is a substitute).
@@ -324,8 +366,11 @@ Each counts only as an owner message in the current session; a ledger entry is a
   `Input/Select`, `Input/Disabled` or `Input/Error` ("components used" of `handoff.md`), and the sample data of D10.
   `a11y-reviewer` checks after run 1 the focus variants (2 px ring, 3:1), field borders at 3:1, targets of at least
   24 × 24 px or the spacing exception, information not by colour alone; after every run that every `pairs:` entry is a
-  row of `contrast.md` that meets its minimum; after runs 2 and 3 the annotations of D12. Not checked: screen readers,
-  real keyboard behaviour, browser select popups and whole-page reflow at 320 px (backlog "browser layout check").
+  row of `contrast.md` that meets its minimum, and spot-samples text and background colours from the PNGs against the
+  `pairs:` list (the 1x scale: a desktop PNG is 1440 px wide); after runs 1 to 3 the notes and annotations of D12. Not
+  checked: screen readers, real keyboard behaviour, browser select popups, the browser's dimming of a disabled native
+  select (`Select/Disabled` draws none: a named gap, to check in the built app) and whole-page reflow at 320 px
+  (backlog "browser layout check").
 - PR diff: `reviewer` and `security`.
 
 ## Risks / Trade-offs

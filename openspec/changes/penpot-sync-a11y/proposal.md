@@ -62,7 +62,8 @@ None.
   model detail panel, the user table, the task form, setup steps 2 and 3, custom date range, run-benchmarks and
   confirmation dialogs; hover states beyond the existing ones; a segment component for the latency views and time range
   presets.
-- Browser popups of native selects and date fields; screen-reader-only text (annotated in the handoff, not drawn).
+- Browser popups of native selects and date fields, and the browser's dimming of a disabled native select (a named gap,
+  design D3); screen-reader-only text (annotated in the handoff, not drawn).
 - New colours, typographies or icons; Penpot native tokens; prototypes.
 - Changes to the pages `main` and `library` by an agent; the owner moves, swaps and deletes after approval.
 - A read-only check run after the owner's clean-up (design D11).

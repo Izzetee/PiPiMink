@@ -11,16 +11,22 @@ and the gates G0-G4 are those of `design.md`.
   `awk '/^## Light theme$/{f=1;next} /^## /{f=0} f&&/[0-9] \|$/{n++} END{print n+0}' product/design-system/contrast.md`
   prints `81` (79 + 2), the same command with `Dark theme` prints `71`,
   `npx markdownlint-cli2 product/design-system/contrast.md` passes
-- [ ] 1.2 Edit `product/design-system/penpot.md` as design D9 lists (component table with 51 rows, the list "Replaced
-  components", the section `## Frames` with 18 rows, `drift: components expected=51`); check:
+- [ ] 1.2 Edit `product/design-system/penpot.md` as design D9 lists (component table with 51 rows, the disabled
+  sentence, the list "Replaced components", the section `## Frames` with 18 rows, `drift: components expected=51`);
+  check:
   ``grep -cE '^\| `[A-Z][A-Za-z]*/' product/design-system/penpot.md`` prints `51`,
   ``grep -cE '^\| `Input/(Select|Disabled|Error)`' product/design-system/penpot.md`` prints `0`,
   ``grep -cE '^- `Input/(Select|Disabled|Error)`' product/design-system/penpot.md`` prints `3`,
   ``grep -cE '^\| `(shell|screen)/' product/design-system/penpot.md`` prints `18`,
   `grep -c 'drift: components expected=51' product/design-system/penpot.md` prints `1`,
   `grep -c 'expected=35' product/design-system/penpot.md` prints `0`,
+  `grep -c 'disabled variants' product/design-system/penpot.md` prints `0`,
+  `grep -c 'disabled buttons use' product/design-system/penpot.md` prints `1`,
+  ``grep -E '^\| `Select/Disabled`' product/design-system/penpot.md | grep -c 'dimming'`` prints `1`,
+  ``grep -E '^\| `Tab/Focus`' product/design-system/penpot.md | grep -c 'Settings.*Users'`` prints `1`,
   ``grep -cE '^```(js|javascript|ts)' product/design-system/penpot.md`` prints `0`,
-  `npx markdownlint-cli2 product/design-system/penpot.md` passes, the design-os test of task 1.1 passes
+  `npx markdownlint-cli2 product/design-system/penpot.md` passes, the design-os test of task 1.1 passes, and the
+  disabled sentence, read against design D3, gives buttons 50 % opacity and `Select/Disabled` none
 - [ ] 1.3 Commit locally, explicit paths, `docs(design): Penpot component and frame list for console v0.8.1`; check:
   `git config user.email | grep -c '@users\.noreply\.github\.com$'` prints `1`, the staged secret grep of `AGENTS.md`
   prints `0`, the public text check of `AGENTS.md` prints `0`,
@@ -41,9 +47,11 @@ and the gates G0-G4 are those of `design.md`.
 
 ## 3. Design runs (`ux-designer`, orchestrator)
 
-Each run: the owner's G1, launch in the background with the run's prompt, checks 1-6 with the run's numbers of D7 and
-D8, the owner's disconnect, design review (section "Review") with at most three fix rounds (P5, each with G1 and checks
-1-6), then `arbiter`.
+Each run: the owner's G1, launch in the background with the run's prompt (the grant line of design D1 in runs 1 to 3
+and their fix rounds, none in run 4), checks 1-6 with the run's numbers of D7 and D8 (check 6 is the owner's
+disconnect), design review (section "Review") with at most three fix rounds (P5, each with G1 and checks 1-6), then
+`arbiter`. On a failed check or a `SUSPICIOUS:` other than `none`: no export, the owner disconnects at once, restores
+the named version and confirms before any other agent runs (design, "Checks after each Penpot run").
 
 - [ ] 3.1 Run 1 library (P1), then the owner's "library OK" (G2); check: checks 1-6 pass with the run 1 lines of D7,
   `marked=0/0/19` on the `assets: end` line and `1` new PNG, both review verdicts `OK` or `OK with notes`, every
@@ -55,8 +63,9 @@ D8, the owner's disconnect, design review (section "Review") with at most three 
   `frames: expected=18 present=18 missing=0 extra=0 duplicate=0`, `reuse: expected=68 missing=0` and `19` new PNGs,
   both verdicts `OK` or `OK with notes`, every `pairs:` entry is a `contrast.md` row that meets its minimum, no
   `Input/Select`, `Input/Disabled` or `Input/Error` among the components used in `handoff.md`
-- [ ] 3.4 Run 4 final (P4), right before the owner's approval; check: checks 1-6 pass with the run 4 lines of D7 (both
-  `unlinked` scopes `0`) and `19` new PNGs
+- [ ] 3.4 Run 4 final (P4, without the grant line), right before the owner's approval; check: checks 1-6 pass with the
+  run 4 lines of D7 (both `unlinked` scopes `0`), `assets: connect` and `assets: end` equal apart from
+  `connect`/`end` with `marked=0/0/19` on both, and `19` new PNGs
 
 ## 4. Approval, clean-up and PR
 
@@ -90,6 +99,8 @@ D8, the owner's disconnect, design review (section "Review") with at most three 
 - Right after each run reports: run counts 1 and 5 of `design-iteration` step 3 outside the sandbox, with the launch
   time and the git directories the orchestrator gives you, and reply with the two numbers only.
 - After the orchestrator's exports: disconnect the plugin (or close the tab) and confirm, before any review starts.
+- If the orchestrator reports a failed check or a `SUSPICIOUS:` line other than `none`: disconnect at once, restore
+  the named version saved before the run and confirm, before any other agent runs.
 - Say "library OK" after the review of run 1 (G2).
 - Before `design: approved`, spot-check the typography link of a sample of texts in the frames and the new components
   in the Penpot UI: the design panel shows a library typography name, not detached font values.
