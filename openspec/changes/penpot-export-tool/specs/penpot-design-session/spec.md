@@ -37,6 +37,29 @@ elsewhere, so the Penpot key does not leave that network.
 
 ## MODIFIED Requirements
 
+### Requirement: Exports from a separate session
+
+The design session's shell SHALL NOT persist Penpot exports; its orchestrator MAY persist them only through the tool
+`penpot_export` with the validated `EXPORT` arguments, never from a shell. `ux-designer` and the reviewers never
+export. After its checks the session SHALL print one line `EXPORT <absolute frames dir> <board-id> ...` (ids from the
+designer's `board: <name> id: <id>` lines, `^[A-Za-z0-9_-]+$`); without the tool the separate-session handshake stays.
+
+#### Scenario: Handshake documented in both files
+
+- **WHEN** `grep -c 'EXPORT <absolute frames dir>' docs/agents.md .pi/skills/design-iteration/SKILL.md` runs
+- **THEN** it prints `1` for each file
+
+#### Scenario: Board lines carry ids
+
+- **WHEN** `grep -c 'board: <name> id: <id>' .pi/agents/ux-designer.md .pi/skills/design-iteration/SKILL.md` runs
+- **THEN** it prints `1` for each file
+
+#### Scenario: Old export path gone
+
+- **WHEN** `grep -c 'base64 -d' docs/agents.md .pi/skills/design-iteration/SKILL.md .pi/agents/ux-designer.md`
+  runs
+- **THEN** it prints `0` for each file
+
 ### Requirement: Export is the read-only orchestrator exception
 
 The export SHALL be the existing read-only orchestrator exception of `AGENTS.md` (`export_shape` alone), performed by the

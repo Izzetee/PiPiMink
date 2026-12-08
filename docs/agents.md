@@ -45,7 +45,8 @@ No Penpot MCP server runs on the workstation.
 2. Add the server `penpot` to the user-level `~/.pi/agent/mcp-adapter.json` (never to the repository): the `"url"` of
    the maintainer's hosted Penpot MCP endpoint, the header `"Authorization": "Bearer ${PENPOT_MCP_KEY}"`, a
    `"description"` and `"excludeTools": ["import_image"]`, nothing else. The entry makes `penpot` visible in every Pi
-   session of every project (through the `mcp` proxy). Main sessions never call a Penpot tool.
+   session of every project (through the `mcp` proxy). Main sessions call no Penpot tool, except the orchestrator's
+   `penpot_export` below.
 3. Start Pi with a launcher that injects `PENPOT_MCP_KEY` from the maintainer's secret store into the session
    environment. The key rotates every 90 days, handled by the maintainer; it is never written to the repository, a
    prompt or a log. `/mcp` lists `penpot`. **Known limit**: the key sits in the environment of the whole launcher
