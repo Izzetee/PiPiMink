@@ -33,8 +33,9 @@ tags, releases or deploys: after a merge it tells the owner whether the change b
 ## Penpot
 
 Only `ux-designer` has Penpot tools, through the maintainer's hosted Penpot MCP endpoint. The one exception is the
-read-only export of `AGENTS.md`: the orchestrator of a separate maintainer session may call `export_shape` alone (through
-the maintainer's local export script), never another Penpot tool, and the design session never does. The owner's steps
+read-only export of `AGENTS.md`: the orchestrator may call `export_shape` alone, through the tool `penpot_export` of a
+design session that holds the key, else through the maintainer's local export script in a separate session; never another
+Penpot tool, never from a shell, and `ux-designer` and the reviewers never get the tool. The owner's steps
 below (setup, named version, "Connect here", disconnect, restore) are the owner's own and no agent runs their commands.
 No Penpot MCP server runs on the workstation.
 
@@ -51,6 +52,9 @@ No Penpot MCP server runs on the workstation.
    session, so every agent shell of that session inherits it; only rules keep it out of output. Start the launcher only
    for design sessions and do other work in a session without it. A design session may also start from the editor's
    agent panel through a separate agent profile in the editor that runs the launcher; the normal profile stays keyless.
+   The launcher starts a design session only inside the maintainer's local network and refuses otherwise, so the key
+   does not leave it. It may also provide the tool `penpot_export` (a local extension that runs outside the bash
+   sandbox, calls `export_shape` alone and refuses paths outside the session's working directory).
 4. `excludeTools` only hides tools from Pi. The hosted server runs in remote (multi-user) mode without file system
    access and offers no `import_image`; the maintainer pins its version together with Penpot. Do not rely on the
    exclusion alone if that ever changes.
@@ -64,12 +68,15 @@ No Penpot MCP server runs on the workstation.
 3. When the `ux-designer` run ends and the orchestrator's checks pass, the design session prints exactly one line
    `EXPORT <absolute frames dir> <board-id> ...` (ids are the `id:` values of the designer's `board: <name> id: <id>`
    log lines and match `^[A-Za-z0-9_-]+$`; names are never used). Its shell is sandboxed and never
-   reaches Penpot, and a codemode script cannot export (the adapter returns only text, so the image is lost). Hand the
+   reaches Penpot, and a codemode script cannot export (the adapter returns only text, so the image is lost). If the tool
+   `penpot_export` is available, the orchestrator still prints the line (for the ledger), calls the tool with the same arguments (`frames_dir`, `board_ids`) and treats
+   its answer exactly like the separate session's answer below. Otherwise hand the
    line to the orchestrator of a separate, unsandboxed session of yours (an agent action, the read-only export
    exception above): it runs the maintainer's local export script,
    which calls only `export_shape` over the MCP HTTP endpoint with the key from the launcher environment, retries on
    timeouts or a missing image, writes `<board-id>.png` (mode 0600) and answers `exported n/n`. Any other answer means
-   stop. The design session then checks the PNGs; a missing board is re-exported for that id only. Then disconnect the
+   stop. The design session then checks the PNGs; a missing board is re-exported for that id only (with the tool when
+   available). Then disconnect the
    plugin (or close the tab) and tell the orchestrator. Reviews and other agents run only after that, so nobody with
    the key can write to the file meanwhile. The next run starts again at step 1.
 4. Restoring a named version may not reset the page `wip/<slug>`: after a restore the designer checks that page and the

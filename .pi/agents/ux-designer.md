@@ -110,8 +110,8 @@ You design PiPiMink console screens in Penpot through its MCP server, following 
   findings fix blockers and majors; answer minors and nits with a fix or a one-line reason.
 - After each round call `export_shape` on your frames to see your work (the hosted server returns the PNG inline and has
   no target path; you write no file). Log every board of `wip/<slug>` in `log.md` as one line `board: <name> id: <id>` (the id alone
-  matches `^[A-Za-z0-9_-]+$`): the orchestrator of a separate maintainer session exports them for the reviewers after
-  your run, from those ids. Your inline `export_shape` is only for looking at your own work.
+  matches `^[A-Za-z0-9_-]+$`): the orchestrator exports them for the reviewers after your run (its tool `penpot_export`, or a
+  separate maintainer session), from those ids; you never get that tool. Your inline `export_shape` is only for looking at your own work.
 - At the end return the `handoff.md` section: frames and links, components used or new, tokens, states,
   interactions, edge cases, a11y notes (focus order, roles, labels), the console files the code change must touch, open
   questions for development.
