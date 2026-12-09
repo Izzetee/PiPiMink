@@ -55,8 +55,17 @@ No Penpot MCP server runs on the workstation.
    agent panel through a separate agent profile in the editor that runs the launcher; the normal profile stays keyless.
    The launcher starts a design session only inside the maintainer's local network and refuses otherwise, so the key
    does not leave it. It may also provide the tool `penpot_export` (a local extension that runs outside the bash
-   sandbox, calls `export_shape` alone and refuses paths outside the session's working directory).
-4. `excludeTools` only hides tools from Pi. The hosted server runs in remote (multi-user) mode without file system
+   sandbox, calls `export_shape` alone and refuses paths outside the session's working directory). It may also provide a
+   second tool, `penpot_postrun_checks` (a maintainer-provided tool, only for the orchestrator): after each `ux-designer`
+   run it performs the post-run checks 1 (git config and hooks) and 5 (user-level files) of `design-iteration` outside
+   the bash sandbox with the skill's exact commands and answers `check1=<n>`, `check5=<n>` and, when check 5 is not `0`,
+   up to 5 `check5-where: <count> <folder>` lines. The orchestrator calls it before any git command; a check passes only
+   when it is exactly `0`. Otherwise it stops, shows you the where-lines, you decide and the ledger records the decision.
+   Without the tool the skill runs both checks in the sandboxed shell as before.
+4. Pause the auto-updaters of skills and agents (anything that rewrites files under `~/.pi/agent` or `~/.agents`) for
+   the duration of a design change: check 5 counts every file there that is newer than the launch, so an update that
+   lands during a run fails the check.
+5. `excludeTools` only hides tools from Pi. The hosted server runs in remote (multi-user) mode without file system
    access and offers no `import_image`; the maintainer pins its version together with Penpot. Do not rely on the
    exclusion alone if that ever changes.
 

@@ -48,6 +48,15 @@ Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner
      `<git-dir>` (`GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null rev-parse --path-format=absolute --git-common-dir --git-dir`). Run every git command around a designer run hardened as shown, so a planted config,
      hook or attributes file cannot run. The designer has no `write` or `edit` tool and returns `copy.md`, `log.md` and
      `handoff.md` as text.
+   - If the tool `penpot_postrun_checks` is available (a maintainer-provided tool; the launcher provides it in a design
+     session that holds the key, only to this orchestrator, never to `ux-designer` or a reviewer), call it first, before
+     any git command, for checks 1 (git config and hooks) and 5 (user-level files) instead of running them in the
+     sandboxed shell. It runs the commands below outside the sandbox. Arguments: `launch_time` (local
+     `YYYY-MM-DD HH:MM:SS`, the recorded launch time) and `repo_dir` (the absolute worktree, inside the session's
+     working directory). It derives the git directories itself and answers `check1=<n>`, `check5=<n>` and, when check 5
+     is not `0`, up to 5 lines `check5-where: <count> <folder>`. A check passes only if its value is exactly `0`; any
+     other value or answer: stop, show the where-lines to the maintainer, who decides; record the decision in the ledger.
+     Without the tool run checks 1 and 5 as written below. Checks 2, 3, 4 and the exports check stay in the shell.
    - After each run these must print `0`, in this order and before any other git command. A check passes only if its
      output is exactly `0` (every count pipes through `tr -d ' '`, because BSD `wc` pads); empty output or an error
      line (a bad time, a missing root, a symlinked root) fails: stop and tell the owner.
