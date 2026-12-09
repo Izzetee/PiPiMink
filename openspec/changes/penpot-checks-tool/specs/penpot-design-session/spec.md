@@ -5,15 +5,19 @@
 ### Requirement: Post-run checks through the tool when available
 
 After each designer run the orchestrator SHALL, when the maintainer-provided tool `penpot_postrun_checks` is available,
-call it before any git command for checks 1 (git config and hooks) and 5 (user-level files) with `launch_time` and
-`repo_dir` instead of the sandboxed shell. A check SHALL pass only when its value is exactly `0`; otherwise the run
-SHALL stop, the maintainer SHALL see the where-lines and decide, and the ledger SHALL record it. Without the tool the
-shell commands SHALL stay.
+call it first, before any git command, for checks 1 and 5 with `launch_time` and `repo_dir`, then run shell checks 2,
+3, 4. A check SHALL pass only when its value is exactly `0`; else the run SHALL stop, the maintainer decides and the
+ledger records it. Without the tool checks 1 to 5 SHALL run in the shell in that order.
 
 #### Scenario: Tool documented in the docs and the skill
 
 - **WHEN** `grep -c 'penpot_postrun_checks' docs/agents.md .pi/skills/design-iteration/SKILL.md` runs
 - **THEN** it prints at least `1` for each file
+
+#### Scenario: Order with the tool
+
+- **WHEN** the tool is available
+- **THEN** checks 1 and 5 run through the tool before any git command, then checks 2, 3, 4 in the shell
 
 #### Scenario: Non-zero check stops
 
@@ -23,7 +27,7 @@ shell commands SHALL stay.
 #### Scenario: Fallback kept
 
 - **WHEN** the tool is not available
-- **THEN** checks 1 and 5 run as the shell commands of `design-iteration`
+- **THEN** checks 1, 2, 3, 4, 5 run as the shell commands of `design-iteration`, in that order
 
 #### Scenario: No tool for designer and reviewers
 

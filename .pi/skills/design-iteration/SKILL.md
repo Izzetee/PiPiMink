@@ -57,8 +57,9 @@ Input: a slug. `.plans/<slug>/design/brief.md` must exist; if not, ask the owner
      is not `0`, up to 5 lines `check5-where: <count> <folder>`. A check passes only if its value is exactly `0`; any
      other value or answer: stop, show the where-lines to the maintainer, who decides; record the decision in the ledger.
      Without the tool run checks 1 and 5 as written below. Checks 2, 3, 4 and the exports check stay in the shell.
-   - After each run these must print `0`, in this order and before any other git command. A check passes only if its
-     output is exactly `0` (every count pipes through `tr -d ' '`, because BSD `wc` pads); empty output or an error
+   - After each run these must print `0`. Order with the tool: checks 1 and 5 through the tool first (before any git
+     command), then the shell checks 2, 3, 4. Without the tool: checks 1 to 5 in the shell in the order listed, before
+     any other git command. A check passes only if its output is exactly `0` (every count pipes through `tr -d ' '`, because BSD `wc` pads); empty output or an error
      line (a bad time, a missing root, a symlinked root) fails: stop and tell the owner.
      - git config and hooks, without running git (a planted `core.fsmonitor` or hook runs on the first git command):
        `{ find "$HOME" -maxdepth 1 -name .gitconfig -newermt "<launch time>"; find "<git-common-dir>/hooks" "<git-common-dir>" "<git-dir>" -maxdepth 1 \( -name 'config*' -o -path '*/hooks/*' \) -newermt "<launch time>"; } 2>&1 | wc -l | tr -d ' '`
