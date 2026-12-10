@@ -184,7 +184,7 @@ fixed texts (e.g. `must be one of models`) and never echo a value.
 ### D4 Admin API (decided)
 
 New `cmd/server/routing_handlers.go`; all routes under `/admin/routing/` (admin by the existing `/admin/` rule); JSON;
-request bodies limited to 64 KiB (import 16 MiB, `413 {"error":"too_large"}`; 16 MiB holds a version 1 or 2 document at every limit of the table above with margin, so every file the document rules accept can also be imported over HTTP). `PUT` and `POST` requests need
+request bodies limited to 64 KiB (import 4 MiB, `413 {"error":"too_large"}`). Every document, version 1 or 2, from a file or over HTTP, is at most 4 MiB (4194304 bytes) as received, in addition to the count limits of the table above; the same size rule applies to the P1 file, so every file P1 accepts can be imported over HTTP. `PUT` and `POST` requests need
 `Content-Type: application/json` (parameters allowed), else `415 {"error":"unsupported_media_type"}` before the body
 is read, so a cross-site form post cannot reach them without a CORS preflight, which PiPiMink does not grant.
 

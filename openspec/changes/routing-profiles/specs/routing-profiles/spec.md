@@ -126,13 +126,13 @@ validate the resulting state as a whole and apply it in one transaction, or chan
 #### Scenario: Former P1 files
 
 - **WHEN** each file that P1's `internal/config/router_profiles_test.go` loads successfully, and a version 1 file at
-  every P1 limit (100 profiles, 200 models of 200 characters, 10000 clients), is imported
+  the P1 count limits that stays within 4 MiB, is imported
 - **THEN** each import succeeds (`internal/routingdoc/document_test.go`)
 
-#### Scenario: Import at every limit over HTTP
+#### Scenario: Import at the size limit over HTTP
 
-- **WHEN** a version 1 file at every P1 limit and a version 2 document at every document limit are sent to the import
-  endpoint, and a body of 16 MiB plus one byte is sent
+- **WHEN** a valid version 1 document and a valid version 2 document of exactly 4194304 bytes are sent to the import
+  endpoint, and a body of 4194305 bytes is sent
 - **THEN** both documents are imported and round-trip unchanged through export, and the oversized body gets `413`
   `{"error":"too_large"}` (`cmd/server/routing_profiles_handlers_test.go`)
 

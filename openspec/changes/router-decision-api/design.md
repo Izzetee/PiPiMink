@@ -103,7 +103,7 @@ Profiles file (`internal/config/router_profiles.go`, decoded with `DisallowUnkno
 ```
 
 Validation (each failure names its JSON path, e.g. `profiles.standard.default_model: not one of models`, with a
-fixed message that never echoes a value): `version` must be `1`; `profiles` 1 to 100 entries; profile names
+fixed message that never echoes a value): the file is at most 4 MiB (4194304 bytes) as read from disk, else `file too large`; `version` must be `1`; `profiles` 1 to 100 entries; profile names
 `^[a-z0-9][a-z0-9_-]{0,63}$`; `models` 1 to 200 entries, unique, compared exactly (no wildcards), each matching the
 model name pattern and none equal to a profile name; `default_model` in `models`; `reasoning_effort` in `""`,
 `minimal`, `low`, `medium`, `high`; `clients` at most 10000 entries; client names 1 to 128 characters, valid UTF-8, no
