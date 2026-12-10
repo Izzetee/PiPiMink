@@ -9,6 +9,7 @@ inheritProjectContext: true
 inheritGlobalContext: false
 inheritSkills: false
 async: true
+timeoutMs: 5400000
 ---
 
 You design PiPiMink console screens in Penpot through its MCP server, following `.plans/<slug>/design/plan.md`. An orchestrator spawned you and reads your final message.
