@@ -102,11 +102,17 @@ Profiles file (`internal/config/router_profiles.go`, decoded with `DisallowUnkno
 }
 ```
 
-Validation (each failure names its JSON path, e.g. `profiles.standard.default_model: not one of models`): `version` must
-be `1`; `profiles` non-empty; profile names `^[a-z0-9][a-z0-9_-]{0,63}$`; `models` non-empty, unique, each 1 to 200
-characters, compared exactly (no wildcards); `default_model` in `models`; `reasoning_effort` in `""`, `minimal`, `low`,
-`medium`, `high`; client names 1 to 128 characters; every client's profile exists; `default_profile` empty or an
-existing profile. Model names are the names the gateway knows (its `llm.models[].name`) and must equal the names in
+Validation (each failure names its JSON path, e.g. `profiles.standard.default_model: not one of models`, with a
+fixed message that never echoes a value): `version` must be `1`; `profiles` 1 to 100 entries; profile names
+`^[a-z0-9][a-z0-9_-]{0,63}$`; `models` 1 to 200 entries, unique, compared exactly (no wildcards), each matching the
+model name pattern and none equal to a profile name; `default_model` in `models`; `reasoning_effort` in `""`,
+`minimal`, `low`, `medium`, `high`; `clients` at most 10000 entries; client names 1 to 128 characters, valid UTF-8, no
+control characters; every client's profile exists; `default_profile` empty or an existing profile. The model name
+pattern is `config.ModelNamePattern`, a compiled `^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$` defined in
+`router_profiles.go`; it keeps quotes, spaces, control characters, `#`, `{`, `}`, `[`, `]`, `,`, `*`, `&`, `!`, `|`,
+`>`, `%` and `` ` `` out of every name (safe in YAML, JSON, CEL strings and the console); `gateway-catalog` and
+`routing-profiles` reuse it. These rules equal the version 1 rules of `routing-profiles`, so every file valid here stays
+importable there. Model names are the names the gateway knows (its `llm.models[].name`) and must equal the names in
 PiPiMink's model registry for scoring to find them.
 
 ### D4 Request handling and decision input (decided; the input subset is owner question Q3)
@@ -217,6 +223,10 @@ Candidates = profile `models` ∩ enabled registry models whose `Tags` parse as 
   (outcome `scored`). Every selector result with `CacheHit` increments `pipimink_router_cache_hits_total`, accepted or
   not. The LLM's own `reason` text is discarded.
 - The tie-breaker sends the decision input to the selection provider, like proxy routing does; SETUP says so.
+- The selector's answer can carry prompt text (prompt injection). The log lines of `model_selection.go` that print text
+  taken from that answer (`Extracted model name: …`, `Selected model … is not in available models`, the JSON keys of an
+  answer without `modelname`) print the name only when it is a model of the given set, else only its byte length or the
+  key count. This changes log text only, in proxy mode as well; no existing test reads these lines.
 
 ### D8 Budget and default answers (decided; the default value is owner question Q2)
 
@@ -231,6 +241,13 @@ Candidates = profile `models` ∩ enabled registry models whose `Tags` parse as 
   `default_model` is answered even if it is not enabled in the registry (operator configuration, known to the gateway).
 - Logging: default answers and rejections log one line with cause, client and profile; scored answers add no line
   beyond the request line of `loggingMiddleware`.
+- Latency acceptance (the issue's p95 target of 300 ms): `cmd/server/router_latency_test.go`
+  `TestRouteDecisionLatency` builds a server with a seeded (`rand.New(rand.NewSource(1))`) registry of 20 candidates
+  with tags, benchmark scores and latencies, tie-breaker off, and sends 500 sequential requests per body size (2 KiB
+  and 1 MiB, the user message padded to size) through the full handler chain (`httptest.NewRecorder` on the router,
+  auth middleware included); it measures each request from `ServeHTTP` call to return, sorts the durations, takes
+  index `ceil(0.95·n) − 1` as p95, asserts p95 `< 300ms` per size, and logs p50, p95 and max per size plus the same
+  for 20 requests at 10 MiB (logged, not asserted). It runs with `-short`.
 
 ### D9 Decision log (decided for M2; storage form is owner question Q6)
 
@@ -363,7 +380,11 @@ tie-breaker and rejection paths (`cmd/server/router_privacy_test.go`).
   names (e.g. register the gateway as an `openai-compatible` provider with an explicit `models` list); add
   `reasoning_effort: callout.body.reasoning_effort` to `transformation` only when every profile sets
   `reasoning_effort`; the tie-breaker sends the decision input to the selection provider; how to compare
-  `pipimink_router_decisions_total` with gateway traffic; the measured p95 of the deterministic path (task 5.6).
+  `pipimink_router_decisions_total` with gateway traffic; a `403` or a failed callout does not deny the request: the
+  gateway then serves the virtual model's `failureMode.fallback` to the caller (spike T7, T8), so that fallback must be
+  a model every key whose `allowedModels` contains the virtual model may use, and the gateway's `allowedModels` stays
+  the access boundary; the p50, p95 and max that `TestRouteDecisionLatency` logged on the build machine (CPU class and
+  Go version, no host name).
 - `.env.example`: a commented block with the four names and their defaults, no value. `router-profiles.example.json`
   as in D3. Configuration reference rows in `SETUP.md`. Swagger annotations on `handleRoute` with
   `@Param Authorization header string true "Bearer <router token>"`, regenerated `docs/`. `CHANGELOG.md` entry under
@@ -387,10 +408,10 @@ test files in `cmd/server` and `internal/llm`; no existing test file there chang
 | `cmd/server/router_auth_test.go` | credential matrix incl. `REQUIRE_AUTH_FOR_CHAT` both ways, token unset, router token on `/models` and `/admin/settings`, vault `PUT /admin/api-keys/ROUTER_TOKEN` |
 | `cmd/server/router_handlers_test.go` | malformed bodies, 413, unknown client with and without default profile, allowlist property incl. tie-breaker returning arbitrary names, tie-breaker accept/reject/timeout, budget default via blocked `routeDecide`, panic default, no candidates, log row content (M2) |
 | `cmd/server/router_contract_test.go` | fixture request → response shape, UUID pattern, `reasoning_effort` presence, example YAML vs request fields and required keys, timeout > 700ms, `SETUP.md` contains the YAML verbatim, example profile models ⊆ example gateway model names |
-| `cmd/server/router_tiebreak_test.go` | real `llm.Client` against an `httptest` selection provider: close-score cache reuse (one upstream call), context deadline honoured |
+| `cmd/server/router_tiebreak_test.go` | real `llm.Client` against an `httptest` selection provider: close-score cache reuse (one upstream call), context deadline honoured, a selector answer carrying the prompt marker stays out of the log |
 | `cmd/server/router_metrics_test.go` | counters and histogram after scored, tiebreak and default answers |
 | `cmd/server/router_privacy_test.go` | marker absent from log, rows and error bodies on all paths |
-| `cmd/server/router_bench_test.go` | `BenchmarkRouteDecision` with 20 candidates and 1 MiB / 10 MiB bodies (p95 documented in SETUP) |
+| `cmd/server/router_latency_test.go` | spec "Decision latency": p95 per body size asserted below 300 ms, values logged for SETUP |
 | `internal/database/analytics_live_test.go` | mixed rows: aggregates equal proxy-only values; list returns new fields (PostgreSQL, skipped with `-short`) |
 | `internal/database/migrate_sqlmock_test.go`, `migrate_live_test.go` | migration 2 applied once, defaults on old rows |
 
@@ -423,8 +444,11 @@ The specs are written for the recommended option of each; another choice changes
 - [Gateway behaviour not covered by the spike: explicit `llm.models` names with `stripPrefix`, a missing
   `reasoning_effort` in the answer] → the example omits the `reasoning_effort` transformation; owner end-to-end check
   in Handoff.
-- [Large agent conversations] → body limit `MAX_REQUEST_SIZE`; the budget starts after the body is read; the benchmark
-  test measures parse time at 10 MiB.
+- [Large agent conversations] → body limit `MAX_REQUEST_SIZE`; the budget starts after the body is read; the latency
+  test logs the times at 10 MiB.
+- [A `403 unknown_client` or a PiPiMink failure does not deny a request: the gateway serves its fallback] → SETUP
+  explains that the fallback must suit every key allowed to request the virtual model; the gateway's `allowedModels`
+  is the access boundary.
 - [Callout rows in the existing console log show empty prompts; gateway volume is missing from KPIs] → intended until
   P4; metrics carry the volume.
 - [Rollback to the previous image counts callout rows in its aggregates] → only rows written while the new image ran;
@@ -433,6 +457,14 @@ The specs are written for the recommended option of each; another choice changes
   `unauthorized`); documented.
 - [`router-profiles.json` is not git-ignored (`.gitignore` is a guardrail path)] → it holds no secret; SETUP advises
   keeping it outside the clone; owner may add it in a guardrail change (Handoff).
+
+## Approval
+
+- Plan gate, owner 2026-12-10T11:22Z: Q1 A (`default_profile`, else `403`), Q2 A (`700ms`), Q3 A (system messages
+  and the last user message, 16 KiB), Q4 A (`POST /v1/route`), Q5 A (`ROUTER_TOKEN`), Q6 A (six columns on
+  `routing_decisions`). The specs are written for these answers.
+- Plan review round 1 (`reviewer`, `security`, `a11y-reviewer`) folded in: model name rules aligned with
+  `routing-profiles` (D3), selector log lines (D7), latency acceptance test (D8), fallback note (D12).
 
 ## Migration Plan
 

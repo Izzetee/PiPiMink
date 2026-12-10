@@ -25,23 +25,26 @@ Implementation is a later, separately run autonomous build project from this spe
   quality-first unless a profile asks otherwise; cost weighting exists because issue #152 explicitly asks for it.
 - **Resolution** for `POST /v1/route`: a `requested` name that is a profile wins (the gateway has already checked that
   the key may request it), subject to the subject's allowed profiles; otherwise the user's or client's default profile;
-  otherwise the global default; otherwise `403 unknown_client` as in P1. New rejection `403 profile_not_allowed`. The
-  request accepts an optional `user` field, used only when user subjects exist.
-- **Candidates**: the profile's `models` plus, when `tags` are set, available models whose strengths match a tag (for
-  the callout only models of the gateway catalog source); a category override narrows them. Never outside this set.
+  otherwise the global default; otherwise `403 unknown_client` as in P1. A requested profile outside the subject's
+  allowed profiles is answered from the subject's default profile and counted, never rejected (a rejection would make
+  the gateway serve that virtual model's fallback). The request accepts an optional `user` field, used only when user
+  subjects exist.
+- **Candidates**: the available models among the profile's `models` (on the callout with a gateway provider only those
+  of the gateway source), narrowed by `tags` and by a category override; never a model outside `models`.
 - **Storage moves to the database**: migration 4 adds `routing_profiles`, `routing_subjects`, `routing_model_costs`.
   The P1 file (`ROUTER_PROFILES_FILE`, version 1, or the new version 2) seeds an empty store once and stays the
-  import format; import and export over the API (replace or merge, atomic). Decisions read an in-memory snapshot,
-  refreshed on every write and every 30 seconds (other replicas).
+  import format; import and export over the API (replace or merge, atomic); writes are serialised across replicas by a
+  database lock. Decisions read an in-memory snapshot, refreshed on every write and every 30 seconds (other replicas).
 - **Preview** `POST /admin/routing/preview`: "what would be chosen" for a sample prompt, with per-candidate scores; no
   LLM call, no log row, prompt never logged.
 - **Gateway snippet generator** `GET /admin/routing/gateway-snippet`: generic agentgateway v1.8.1 YAML for
   `llm.virtualModels`, one callout entry per profile with `failureMode.fallback`, `backendAuth`, `requestTimeout`
-  above the decision budget, quoted CEL, a cache key of `apiKey.client` plus the unguarded session header, optional
-  `reasoning_effort` and `user` lines; byte-identical to P1's example for the example profile.
+  above the decision budget, quoted CEL, a cache key of `apiKey.client` (plus `apiKey.user` with per-user subjects) and
+  the unguarded session header, optional `reasoning_effort` and `user` lines, and warnings (fallback outside the
+  catalog or outside a caller's allowed profiles); byte-identical to P1's example for the example profile.
 - **Proxy mode uses the same profiles**: `/v1/chat/completions` with a profile name as `model`, and auto-routed
   requests of `/chat`, `/v1/chat/completions` and the Ollama API when a default profile is set, decide with the same
-  engine; without profiles the existing LLM selector stays unchanged. `GET /v1/models` lists profile names.
+  engine and the same decision input as the callout; without profiles the existing LLM selector stays unchanged. `GET /v1/models` lists profile names.
 - **Catalog integration (P2)**: every profile name is excluded from the catalog; catalog issues come from the stored
   profiles and include fallback models.
 - Audit log entries for every profile, subject, cost and import change.
@@ -55,8 +58,9 @@ Implementation is a later, separately run autonomous build project from this spe
 
 ### Modified Capabilities
 
-- `router-decision-api` (from P1, archived before this change): profiles file rules, decision request (`user`),
-  per-client candidate set (resolution order), deterministic scoring (weights), router metrics (new rejection reason).
+- `router-decision-api` (from P1 and P2, archived before this change): router configuration (budget validated without
+  the token), profiles file rules, decision request (`user`), per-client candidate set (resolution order), deterministic
+  scoring (weights), router metrics (not-allowed counter), proxy mode unchanged (only without profiles).
 - `gateway-catalog` (from P2, archived before this change): exclusions include profile names; issues read stored
   profiles and fallback models.
 - `log-privacy`: preview prompts and the `user` value stay transient.
@@ -64,8 +68,9 @@ Implementation is a later, separately run autonomous build project from this spe
 ## Impact
 
 - This change: planning artifacts only.
-- Later build: new `internal/routing/profile.go`, `document.go`, `resolve.go`, `snippet.go` (types, validation,
-  resolution, generator), `internal/routing/score.go` (weights, cost), new `internal/database/routing_store.go`,
+- Later build: new leaf package `internal/routingdoc` (`profile.go`, `document.go`: types, validation, version 1
+  mapping, the model name pattern), new `internal/routing/resolve.go`, `candidates.go`, `snippet.go` (resolution,
+  candidates, generator), `internal/routing/score.go` (weights, cost), new `internal/database/routing_store.go`,
   migration `internal/database/migrations/sql/00004_routing_profiles.sql`, new `cmd/server/routing_handlers.go`,
   `cmd/server/routing_snapshot.go`, `cmd/server/router_handlers.go` (resolution, `user`), `cmd/server/handlers.go` and
   `ollama_handlers.go` (proxy profiles, `/v1/models`), `cmd/server/gateway_catalog.go` (exclusions, issues),
@@ -74,11 +79,13 @@ Implementation is a later, separately run autonomous build project from this spe
 - Database schema: additive migration 4 creates three tables (no change to existing tables); the previous release
   ignores them. With `DATABASE_MIGRATE_ON_START=false` run `pipimink migrate` before starting the new image.
 - HTTP API: new admin endpoints under `/admin/routing/` (profiles, default profile, subjects, model costs, import,
-  export, preview, gateway snippet); `POST /v1/route` accepts `user` and may answer `403 profile_not_allowed`;
-  `GET /v1/models` of the proxy also lists profile names; catalog issues gain `fallback_model_not_in_catalog`.
+  export, preview, gateway snippet; `PUT` and `POST` need `Content-Type: application/json`); `POST /v1/route` accepts
+  `user` and answers a not-allowed requested profile from the subject's default profile (new metric
+  `pipimink_router_not_allowed_total`); `GET /v1/models` of the proxy also lists profile names; catalog issues gain
+  `fallback_model_not_in_catalog` and `fallback_not_allowed`.
 - Environment variable names: none new. `ROUTER_PROFILES_FILE` changes meaning: seed and import file (version 1 or 2),
   read whenever present (also without `ROUTER_TOKEN`); a missing default file is no error, a missing explicitly set
-  file still is.
+  file still is. `ROUTER_DECISION_BUDGET` is validated whenever set, also without `ROUTER_TOKEN`.
 - `providers.json` fields: none.
 - Docker image: none.
 - Console: none in this change (the profiles screens are P4 `console-2`).

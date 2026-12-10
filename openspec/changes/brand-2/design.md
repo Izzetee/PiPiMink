@@ -75,7 +75,10 @@ No `change=` part: no colour or typography of another slug changes. No typograph
 
 Brand colours are steps of one Tailwind v4 palette named in `colors.json` as `"brand": "<palette>"` (the update writes
 the approved palette here: **palette: pending design**). `app.css` defines `--color-brand-<step>` for each used step
-with Tailwind's value (as `--color-primary-*` does). `design-os.test.ts` extends its palette check to `brand`.
+with Tailwind's value (as `--color-primary-*` does). `design-os.test.ts` extends its palette check to `brand`, and its
+`parseColour` maps the palette names `primary`, `secondary` and `brand` through `colors.json` to their Tailwind palette
+before the lookup, so the contrast scan checks a class such as `text-brand-600` instead of skipping it (today such a
+class resolves to no colour and is ignored without a warning; the console uses none yet).
 `penpot.md` gets a "Brand colours" section: names `brand/<step>`, count command
 `grep -c -- '--color-brand-' web/console/src/app.css`, drift line `drift: brand expected=<n> present=<n> missing=0
 extra=0 value=0`, and the six `Logo/` rows in the component table (51 → 57). The neutral palette, white and black may
@@ -146,7 +149,9 @@ reads only `assets/brand/*.svg` and writes only the D4 paths.
   `<link rel="apple-touch-icon" href="/console/apple-touch-icon.png" />`.
 - `AppShell.tsx`: each of the three places renders two images of the same size class as today,
   `/console/logo-symbol-light.svg` with `dark:hidden` and `/console/logo-symbol-dark.svg` with `hidden dark:block`, both
-  `alt=""` (the visible "PiPiMink" text names the place). `AppShell.test.tsx` gains the "Shell logo" scenario.
+  `alt=""` (the visible "PiPiMink" text names the place). `AppShell.test.tsx` gains the "Shell logo" scenario, which
+  asserts the classes and `alt` values (jsdom applies no Tailwind CSS); the visible variant per theme is checked by hand
+  (Handoff).
 - `README.md`: first block
 
   ```html
@@ -169,7 +174,7 @@ reads only `assets/brand/*.svg` and writes only the D4 paths.
 | --- | --- |
 | `web/console/src/brand.test.ts` (new; jsdom `DOMParser`, PNG header and ICO directory read with `node:fs`) | D4 files and sizes, D5 rules incl. unsafe fixtures in `web/console/src/__fixtures__/brand/`, token colours, D6 contrast incl. the failing fixture, `index.html` links, `README.md` header |
 | `web/console/src/components/shell/AppShell.test.tsx` (extended) | spec "Shell logo" |
-| `web/console/src/design-os.test.ts` (extended) | brand palette check |
+| `web/console/src/design-os.test.ts` (extended) | brand palette check, token palette classes in the contrast scan with the failing `text-brand-300` fixture |
 | command | `npm run brand` leaves `git status --porcelain -- assets/brand web/console/public` empty |
 
 ## Owner decisions (plan gate)
@@ -205,6 +210,11 @@ with it).
 ## Approval
 
 Filled by the update after the design step: `design: approved <frame ids> (owner <UTC>)`.
+
+- Plan gate: Q1 A (SVG source, the build renders PNG and ICO), Q2 A (delete the old PNGs), Q3 A (a Tailwind palette):
+  orchestrator recommendation, owner confirmation pending (recorded 2026-12-10T12:06Z).
+- Plan review round 1 folded in: token palette classes in the contrast scan (D3, `console-accessibility` delta), shell
+  logo test on classes with the visible variant checked by hand (D8).
 
 ## PR text
 

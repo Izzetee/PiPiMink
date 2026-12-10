@@ -159,15 +159,21 @@ issues. It SHALL never contain a response body or a key.
 
 Once a refresh has succeeded, the status SHALL list, sorted by kind, profile and model: each router profile model not in
 the catalog (`profile_model_not_in_catalog`, or `default_model_not_in_catalog` for the profile's default), and the
-selection or judge model when its provider is the gateway and it is not in the catalog
-(`selection_model_not_in_catalog`, `judge_model_not_in_catalog`). The catalog is the gateway source's available models.
+selection or judge model whose provider is the gateway when not in the catalog (`selection_model_not_in_catalog`,
+`judge_model_not_in_catalog`). A name is in the catalog when listed from the gateway source and not removed upstream,
+enabled or not.
 
 #### Scenario: Profile validation
 
 - **WHEN** the P1 profiles file allows `backend/model-a`, `backend/old` and default `backend/gone`, and the catalog holds
-  `backend/model-a` and `backend/model-b`
+  `backend/model-a` (enabled, tagged) and `backend/model-b` (newly discovered: disabled, untagged)
 - **THEN** issues are `default_model_not_in_catalog` for `backend/gone` and `profile_model_not_in_catalog` for
   `backend/old`, and `pipimink_gateway_catalog_issues` is 2 (`cmd/server/gateway_catalog_test.go`)
+
+#### Scenario: Disabled model is in the catalog
+
+- **WHEN** a profile lists `backend/model-b`, which the gateway lists and which is disabled and untagged
+- **THEN** no issue names `backend/model-b`
 
 #### Scenario: Judge and selection model
 
@@ -179,7 +185,7 @@ selection or judge model when its provider is the gateway and it is not in the c
 When an enabled gateway provider exists and `MODEL_SELECTION_PROVIDER` is unset, the selection provider, and through its
 fallback the judge provider, SHALL be the gateway provider. Tagging, benchmarks and chat calls for gateway models SHALL
 go to the gateway's chat endpoint with PiPiMink's gateway key. Tagging a gateway model SHALL never delete it; a non-chat
-model SHALL be stored disabled.
+model SHALL be stored disabled. With `REQUIRE_AUTH_FOR_CHAT` false the start SHALL log a warning about anonymous chat.
 
 #### Scenario: Selection default
 
@@ -197,6 +203,13 @@ model SHALL be stored disabled.
 
 - **WHEN** tagging reports a gateway model as not chat-compatible
 - **THEN** the model stays in the registry, disabled with empty tags, and the next refresh adds nothing
+
+#### Scenario: Anonymous chat warning
+
+- **WHEN** configuration loads with an enabled gateway provider, once with `REQUIRE_AUTH_FOR_CHAT=false` and once with
+  `true`
+- **THEN** `gatewayCatalogWarnings` returns the anonymous chat warning the first time and nothing the second time
+  (`internal/config/gateway_config_test.go`)
 
 ### Requirement: Catalog metrics
 

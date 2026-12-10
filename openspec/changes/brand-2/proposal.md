@@ -43,6 +43,8 @@ build project wire the assets in from this change.
 
 - `design-os`: the brand palette joins the design tokens; the Penpot library gains brand colours and the six logo
   components (component list 51 → 57).
+- `console-accessibility`: the contrast scan resolves `primary`, `secondary` and `brand` palette classes instead of
+  skipping them.
 
 ## Impact
 
@@ -51,7 +53,8 @@ build project wire the assets in from this change.
 - Later build: new `assets/brand/` (SVG sources, `png/`, `favicon.ico`), `web/console/public/` (favicon set, app icons,
   symbol SVGs), `web/console/index.html` (icon links), `web/console/src/components/shell/AppShell.tsx` (three logo
   images), `web/console/src/app.css` (`--color-brand-*`), `product/design-system/colors.json` (`brand`),
-  `product/design-system/penpot.md`, `web/console/src/design-os.test.ts` (brand palette), new
+  `product/design-system/penpot.md`, `web/console/src/design-os.test.ts` (brand palette, token palette classes in
+  the contrast scan), new
   `web/console/src/brand.test.ts`, new `web/console/scripts/render-brand.mjs` and `npm run brand`,
   `web/console/package.json` and lockfile (one dev dependency, Q1), `README.md`, `.markdownlint.json` (allow `picture`
   and `source`), `TRADEMARKS.md`, `CHANGELOG.md`; deletion of `assets/pipimink_cropped_1.png`,

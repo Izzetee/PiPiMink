@@ -11,12 +11,12 @@ archived before this change is archived (its MODIFIED deltas target their specs)
 
 State the build starts from (after P1 and P2):
 
-- `internal/config/router_profiles.go` loads the version 1 profiles file into `cfg` when `ROUTER_TOKEN` is set;
-  `internal/routing` has the decision input, the classifier (P1 D5) and the scorer (P1 D6:
+- `internal/config/router_profiles.go` loads the version 1 profiles file into `cfg` when `ROUTER_TOKEN` is set and
+  defines `config.ModelNamePattern`; `internal/routing` (imports `benchmark` and `models`) has the decision input, the classifier (P1 D5) and the scorer (P1 D6:
   `S = 0.6·B + 0.3·T + 0.1·L`); `cmd/server/router_handlers.go` resolves the profile by `client`, filters candidates
-  (`Available()` from P2), runs the budgeted decision through `s.routeDecide`, the optional tie-breaker (P1 D7) and
+  (`Available()` and, with a gateway provider, its source, from P2), runs the budgeted decision through `s.routeDecide`, the optional tie-breaker (P1 D7) and
   writes callout rows (`source`, `client`, `profile`, …).
-- P2: the gateway provider (`config.GatewayProvider`), `config.ModelNamePattern`, the refresher with the function
+- P2: the gateway provider (`config.GatewayProvider`), the refresher with the function
   field `s.catalogExclusions`, the catalog status with issues computed from the P1 file's profiles.
 - Proxy: `handleOpenAIChatCompletions` forwards a known registry model directly and auto-routes otherwise through
   `DecideModelBasedOnCapabilities`; `/chat` and the Ollama chat and generate handlers always auto-route;
@@ -37,11 +37,23 @@ test; existing tests stay unchanged.
 
 ### D1 Plan only, three build milestones (decided)
 
-**M1** store and API: migration 4, types and validation, the database store, snapshot and reloader, profile, default,
-subject, cost, import and export endpoints, seed, audit, P2 exclusions and issues. **M2** decisions: resolution with
-`requested`, `user` and allowed profiles, weighted scoring with cost, tag candidates and category overrides in
-`POST /v1/route`, the new rejection, preview. **M3** snippet generator, proxy mode, `/v1/models`, docs. Each is one PR;
-M2 depends on M1, M3 on M2.
+**M1** store and API: migration 4, the `internal/routingdoc` package (types and validation), the database store,
+snapshot and reloader, profile, default, subject, cost, import and export endpoints, seed, audit, P2 exclusions and
+issues. **M2** decisions: resolution with `requested`, `user` and allowed profiles, weighted scoring with cost, tag and
+category narrowing in `POST /v1/route`, the not-allowed counter, preview. **M3** snippet generator, proxy mode,
+`/v1/models`, docs. Each is one PR; M2 depends on M1, M3 on M2.
+
+### D1a Package layout (normative)
+
+`internal/benchmark` imports `internal/config`, and `config` must parse routing documents, so the document cannot live
+in `internal/routing` (which imports `benchmark`). New leaf package `internal/routingdoc` imports only the standard
+library and holds `Document`, `Profile`, `Subject`, `Weights`, `Validate`, the version 1 mapping, `ModelNamePattern`
+(moved from P1's `config`, which keeps `var ModelNamePattern = routingdoc.ModelNamePattern`) and `Categories` (the
+seven benchmark category names plus `general`). `internal/config` and `internal/database` import `routingdoc`;
+`internal/routing` (snapshot, resolution, candidates, scoring, snippet) imports `routingdoc`, `benchmark` and `models`,
+never `config` (the handler passes the budget and the gateway source in). `internal/routing/categories_test.go` asserts
+that `routingdoc.Categories` without `general` equals `benchmark.AllCategories()`. Check:
+`go list -f '{{join .Imports "\n"}}' ./internal/routingdoc | grep -c pipimink` prints `0` and `go build ./...` passes.
 
 ### D2 Storage (normative)
 
@@ -74,23 +86,26 @@ CREATE TABLE IF NOT EXISTS routing_model_costs (
 
 ```go
 type routingStore interface { // declared in cmd/server; *database.DB implements it
-    LoadRouting() (routing.Document, error)
-    ApplyRouting(doc routing.Document) error // replaces the whole state in one transaction
+    LoadRouting() (routingdoc.Document, error)
+    // UpdateRouting runs change on the current state and stores the result, in one transaction.
+    UpdateRouting(change func(doc *routingdoc.Document) error) (routingdoc.Document, error)
 }
 ```
 
-Every write endpoint does: lock `s.routingWriteMu`; `LoadRouting`; apply the change to the loaded document in memory;
-`routing.ValidateDocument`; `ApplyRouting`; rebuild the snapshot; write the audit entry; unlock. `ApplyRouting` runs in
-one transaction: `DELETE FROM routing_subjects`, `DELETE FROM routing_profiles`, `DELETE FROM routing_model_costs`,
-then inserts all rows (profiles first). The state is small (≤ 100 profiles, ≤ 10000 subjects, ≤ 2000 costs), so whole
-replacement keeps one code path for single writes, import and seed. Across replicas the last writer wins (admin edits
-are rare; noted in SETUP). The interface is asserted from `s.db` (`s.db.(routingStore)`), so `MockDB` and existing
-tests stay unchanged; without it the routing endpoints answer `503 {"error":"store_unavailable"}` and the snapshot
-comes from the profiles file (P1 behaviour).
+`UpdateRouting` runs in one transaction: `SELECT pg_advisory_xact_lock(hashtext('pipimink.routing'))`, read the state,
+call `change` (it applies the write and returns `routingdoc.Validate`'s error or another error, which aborts with a
+rollback), then `DELETE FROM routing_subjects`, `DELETE FROM routing_profiles`, `DELETE FROM routing_model_costs`,
+insert all rows (profiles first) and commit; it returns the committed document. Every write endpoint calls it with its
+change, rebuilds the snapshot from the returned document and writes the audit entry. The state is small (≤ 100
+profiles, ≤ 10000 subjects, ≤ 2000 costs), so whole replacement keeps one code path for single writes, import and seed;
+the advisory lock serialises writes across replicas, so no edit is lost; readers are not blocked. The interface is
+asserted from `s.db` (`s.db.(routingStore)`), so `MockDB` and existing tests stay unchanged; without it the routing
+endpoints answer `503 {"error":"store_unavailable"}` and the snapshot comes from the profiles file (P1 behaviour).
 
 ### D3 Document and validation (normative)
 
-Package `internal/routing`, file `profile.go` and `document.go`. JSON field names are snake_case as in the P1 file.
+Package `internal/routingdoc` (D1a), files `profile.go` and `document.go`. JSON field names are snake_case as in the P1
+file.
 
 ```json
 {
@@ -142,16 +157,16 @@ This is `docs/examples/routing-profiles.example.json` (and a valid profiles file
 | Field path | Rule |
 | --- | --- |
 | `version` | `1` (P1 rules, then mapped) or `2` |
-| `profiles` | 1 to 100 entries |
+| `profiles` | 0 to 100 entries (version 1: 1 to 100); an empty store is valid (no profile, no default, no subject) |
 | `profiles.<name>` | name matches `^[a-z0-9][a-z0-9_-]{0,63}$` (invalid names are reported as path `profiles`) |
 | `.description` | ≤ 200 characters, no control characters |
-| `.models` | 1 to 200, unique, each matches `config.ModelNamePattern`, none is a profile name |
+| `.models` | 1 to 200, unique, each matches `routingdoc.ModelNamePattern`, none is a profile name |
 | `.tags` | ≤ 20, unique, each matches `^[a-z0-9][a-z0-9 _-]{0,63}$` |
 | `.default_model` | one of `models` |
 | `.fallback_model` | `""` or matches the pattern and is no profile name |
 | `.reasoning_effort` | `""`, `minimal`, `low`, `medium`, `high` |
 | `.weights.quality`, `.latency`, `.cost` | finite, 0 to 1; sum > 0 (sum failure path `.weights`) |
-| `.category_overrides` | keys are benchmark categories or `general` (else path `.category_overrides`); each value `{"models": [...]}` with 1 to 200 unique entries of `models` |
+| `.category_overrides` | keys in `routingdoc.Categories` (else path `.category_overrides`); each value `{"models": [...]}` with 1 to 200 unique entries of `models` |
 | `default_profile` | `""` or an existing profile |
 | `subjects` | ≤ 10000; `(kind, name)` unique |
 | `subjects[i].kind` | `client` or `user` |
@@ -162,13 +177,16 @@ This is `docs/examples/routing-profiles.example.json` (and a valid profiles file
 
 Omitted optional fields take the defaults (`description` `""`, `tags` `[]`, `fallback_model` `""`,
 `reasoning_effort` `""`, `weights` 0.9/0.1/0, `category_overrides` `{}`). The effective fallback is `fallback_model` or
-else `default_model`. Version 1 maps as the spec scenario "Version 1 import" says. Messages are fixed texts (e.g.
-`must be one of models`) and never echo a value.
+else `default_model`. Version 1 maps as the spec scenario "Version 1 import" says; P1 D3 uses the same name rules and
+limits, so every file P1 accepts maps to a valid version 2 document (spec scenario "Former P1 files"). Messages are
+fixed texts (e.g. `must be one of models`) and never echo a value.
 
 ### D4 Admin API (decided)
 
 New `cmd/server/routing_handlers.go`; all routes under `/admin/routing/` (admin by the existing `/admin/` rule); JSON;
-request bodies limited to 64 KiB (import 1 MiB, `413 {"error":"too_large"}`).
+request bodies limited to 64 KiB (import 1 MiB, `413 {"error":"too_large"}`). `PUT` and `POST` requests need
+`Content-Type: application/json` (parameters allowed), else `415 {"error":"unsupported_media_type"}` before the body
+is read, so a cross-site form post cannot reach them without a CORS preflight, which PiPiMink does not grant.
 
 | Method and path | Body | Answers |
 | --- | --- | --- |
@@ -195,11 +213,13 @@ the same model; `default_profile` replaces the default only when non-empty. Audi
 ### D5 Seed and snapshot (decided)
 
 - Config (`internal/config/router_profiles.go`): the file is read when `ROUTER_PROFILES_FILE` is set (missing → load
-  error) or when `router-profiles.json` exists in the working directory; parsed into a `routing.Document` (version 1 or
-  2) and validated; invalid → load error. `ROUTER_TOKEN` no longer controls reading.
-- Start (`Run`, after migrations and `loadModelsFromDatabase`, before the listener accepts requests): with a store,
-  `LoadRouting`; when it has no profile and a file document exists, `ApplyRouting(file)` and log
-  `Routing profiles: seeded from <path>: profiles=<n> subjects=<n>`; when both exist, log
+  error) or when `router-profiles.json` exists in the working directory; parsed into a `routingdoc.Document` (version 1
+  or 2) and validated; invalid → load error. `ROUTER_TOKEN` no longer controls reading. `ROUTER_DECISION_BUDGET` is
+  validated whenever it is set, with or without `ROUTER_TOKEN`, because proxy mode uses it too (D10).
+- Start (`Run`, after migrations and `loadModelsFromDatabase`, before the listener accepts requests): with a store and a
+  file document, `UpdateRouting` with a change that applies the file document only when the state read inside the
+  transaction has no profile (so replicas starting together seed once), and logs
+  `Routing profiles: seeded from <path>: profiles=<n> subjects=<n>` or
   `Routing profiles: database holds <n> profiles; <path> ignored`. Without a store, the snapshot is the file document.
 - Snapshot `routing.Snapshot` (profiles by name, default name, subjects by `kind+"\x00"+name`, costs by model) behind
   `atomic.Pointer` on the server; built from the document; rebuilt after each write and every 30 seconds by a goroutine
@@ -207,7 +227,8 @@ the same model; `default_profile` replaces the default only when non-empty. Audi
   failed reload keeps the old snapshot and logs `Routing profiles: reload failed`.
 - `routerStatusLine` reports profile and subject counts of the snapshot.
 - P2 integration: `s.catalogExclusions` returns `cfg.GatewayCatalogExclude` plus every snapshot profile name; issues
-  (P2 D9) read the snapshot's profiles and add `fallback_model_not_in_catalog` for an explicit `fallback_model`.
+  (P2 D9) read the snapshot's profiles and add `fallback_model_not_in_catalog` for an explicit `fallback_model` and
+  `fallback_not_allowed` (D9).
 
 ### D6 Resolution (normative)
 
@@ -215,8 +236,11 @@ the same model; `default_profile` replaces the default only when non-empty. Audi
 
 1. Subject: `user != ""` and a `user` subject named `user` exists → it (`resolvedBy` suffix `user`); else `client != ""`
    and a `client` subject exists → it (`client`); else none.
-2. `requested` names a profile → if the subject has a non-empty `allowed_profiles` without it → rejection
-   `profile_not_allowed`; else that profile, `resolvedBy` `requested`.
+2. `requested` names a profile → if the subject has a non-empty `allowed_profiles` without it → the subject's
+   `default_profile`, `resolvedBy` `denied:client` or `denied:user`; else that profile, `resolvedBy` `requested`. A
+   denied request is answered inside the caller's own allowlist instead of being rejected: a `403` would make the
+   gateway serve the requested virtual model's `failureMode.fallback` to the caller (spike T7, T8), a model outside its
+   allowlist.
 3. Subject exists → its `default_profile`, `resolvedBy` `subject:client` or `subject:user`.
 4. `snap.Default != ""` → it, `resolvedBy` `default`.
 5. Rejection `unknown_client`.
@@ -228,7 +252,7 @@ default `auto-coding`; user `u1` default `auto-premium`.
 | requested | client | user | default | Result |
 | --- | --- | --- | --- | --- |
 | `auto-coding` | `c1` | | | `auto-coding`, `requested` |
-| `auto-premium` | `c1` | | | rejection `profile_not_allowed` |
+| `auto-premium` | `c1` | | | `auto`, `denied:client` |
 | `auto-premium` | `c2` | | | `auto-premium`, `requested` |
 | `gpt-x` | `c2` | | | `auto-coding`, `subject:client` |
 | `gpt-x` | `c1` | `u1` | | `auto-premium`, `subject:user` |
@@ -237,20 +261,23 @@ default `auto-coding`; user `u1` default `auto-premium`.
 | `gpt-x` | `nobody` | | `""` | rejection `unknown_client` |
 | `auto-coding` | `nobody` | | `""` | `auto-coding`, `requested` |
 
-`POST /v1/route` maps `profile_not_allowed` and
-`unknown_client` to `403 {"error":"<reason>"}` and the P1 rejection counter. The request's `user` field (string or
-null, else `400`) is read only for step 1; it is never logged, stored or put into a metric label.
+`POST /v1/route` maps `unknown_client` to `403 {"error":"unknown_client"}` and the P1 rejection counter. A `denied:*`
+resolution is a normal decision with the subject's default profile (row `profile` = that profile, `requested_model` =
+the requested name) and increments `pipimink_router_not_allowed_total` (counter, no labels, pre-initialised at 0). The
+request's `user` field (string or null, else `400`) is read only for step 1; it is never logged, stored or put into a
+metric label.
 
 ### D7 Candidates and scoring (normative)
 
-`routing.Candidates(p Profile, category string, models map[string]models.ModelInfo, gatewaySource string, callout bool, profileNames map[string]bool) []string`:
+`routing.Candidates(p routingdoc.Profile, category string, registry map[string]models.ModelInfo, gatewaySource string, callout bool) []string`:
 
-- explicit = names in `p.Models` that exist in `models`, are `Available()` and whose `Tags` parse as a JSON object;
-- tagged (only when `p.Tags` is non-empty) = names in `models` that are available, have object tags, are no profile
-  name, and whose lower-cased `strengths` strings contain any tag as a substring; when `callout` is true only names
-  whose `Source == gatewaySource` (no gateway provider → no tagged candidates on the callout);
-- union, sorted by name; when `p.CategoryOverrides[category]` exists and its intersection with the union is non-empty,
-  the result is that intersection.
+- base = names in `p.Models` that exist in `registry`, are `Available()`, whose `Tags` parse as a JSON object and, when
+  `callout` is true and `gatewaySource != ""` (an enabled gateway provider), whose `Source == gatewaySource` (P2 D6);
+- tags (only when `p.Tags` is non-empty): narrowed to the names whose lower-cased `strengths` strings contain any tag
+  as a substring, unless that leaves none;
+- category override (when `p.CategoryOverrides[category]` exists): narrowed to its models, unless that leaves none;
+- sorted by name. Tags and overrides only narrow: a model outside `models` is never a candidate, so enabling a model
+  never adds it to a profile through its self-assessed tags.
 
 Scoring in `internal/routing/score.go`: `B`, `T`, `L` exactly as P1 D6; `Q = (2·B + T) / 3`;
 `C = (5 − tier) / 4` for a tier in `snap.Costs`, else `0.5`; weights `w = p.Weights / (quality + latency + cost)`;
@@ -283,8 +310,9 @@ log line beyond the request line. Answer:
 }
 ```
 
-`outcome` `rejected` carries `rejection` and empty model fields; `default` carries `defaultCause` `no_candidates`.
-Candidates are sorted by rank.
+`outcome` `rejected` carries `rejection` (`unknown_client`) and empty model fields; `default` carries `defaultCause`
+`no_candidates`; a denied requested profile shows `resolvedBy` `denied:client` or `denied:user`. Candidates are sorted
+by rank.
 
 ### D9 Gateway snippet generator (normative)
 
@@ -293,7 +321,7 @@ Candidates are sorted by rank.
 
 | Parameter | Default | Rule |
 | --- | --- | --- |
-| `profile` (repeatable) | all profiles, sorted | each an existing profile |
+| `profile` (repeatable) | all profiles, sorted | each an existing profile; with no profile in the store → invalid |
 | `host` | `http://pipimink:8080` | `^https?://[A-Za-z0-9][A-Za-z0-9.-]{0,252}(:[0-9]{1,5})?$` |
 | `timeout` | `1s` | Go duration, whole milliseconds, `> ROUTER_DECISION_BUDGET` and `≤ 10s` |
 | `cacheTtl` | `10m` | Go duration, whole seconds, `0` (no cache block) or `1s` to `24h` |
@@ -327,17 +355,29 @@ llm:
           cache:                                                  <- block only when cacheTtl > 0
             key:
               - apiKey.client
+              - apiKey.user                                       <- only when user=true
               - 'request.headers["<h>"]'
             ttl: <cacheTtl>
 ```
 
-`<user>` is `, "user": (has(apiKey.user) ? apiKey.user : "")` when `user=true`, else empty. The two marked lines are
-written without the `<-` notes. Entries follow each other under `virtualModels:` in profile order; the text ends with
-one newline. With defaults and a single profile `auto` whose effective fallback is `backend/safe-default`, the lines
-from `llm:` on equal the `llm:` line and the `virtualModels:` block of P1's `docs/examples/agentgateway-callout.yaml`.
-Warnings (sorted): `fallback_not_in_catalog` (profile, model) when the catalog is known (P2) and the effective fallback
-is not in it; `catalog_unknown` when a gateway provider exists but no refresh succeeded; `no_gateway_provider`;
-`user_metadata_required` when `user=true`.
+`<user>` is `, "user": (has(apiKey.user) ? apiKey.user : "")` when `user=true`, else empty. With `user=true` the
+unguarded `apiKey.user` keys the cache per gateway-verified user, so users who share one `client` never share a
+decision; a key without `user` metadata is then not cached (like a request without the session header). The marked
+lines are written without the `<-` notes. Entries follow each other under `virtualModels:` in profile order; the text
+ends with one newline. With defaults and a single profile `auto` whose effective fallback is `backend/safe-default`, the
+lines from `llm:` on equal the `llm:` line and the `virtualModels:` block of P1's
+`docs/examples/agentgateway-callout.yaml`.
+Warnings (sorted by kind, profile, model, subject): `fallback_not_in_catalog` (profile, model) when the catalog is
+known (P2) and the effective fallback is not in it; `fallback_not_allowed` (profile, model, subject); `catalog_unknown`
+when a gateway provider exists but no refresh succeeded; `no_gateway_provider`; `user_metadata_required` when
+`user=true`.
+
+`fallback_not_allowed` (`routing.FallbackIssues(snap)`, also a catalog issue, D5): a model is allowed for a subject
+when it is in `models` of a profile the subject may use (its `allowed_profiles`, or every profile when that list is
+empty). For each profile `p` with effective fallback `F`: when `F` is in no profile's `models`, one issue with `subject`
+`""` (a caller without a restricting subject may reach `p`); otherwise one issue per subject whose non-empty
+`allowed_profiles` contains `p` and for which `F` is not allowed, with `subject` `<kind>:<name>`. The gateway serves
+`F` to every caller of `p` whenever PiPiMink does not answer, so `F` should be a model each of them may use.
 
 ### D10 Proxy mode (decided; owner question Q5)
 
@@ -346,7 +386,11 @@ New helper `s.proxyProfile(requestedModel string, explicit bool) (routing.Profil
 - `/v1/chat/completions`: a `model` that is a registry model keeps today's direct path; a `model` that is a profile
   name → that profile; otherwise (today's auto-route) → the default profile when set, else the legacy selector.
 - `/chat`, `/api/chat`, `/api/generate`: the default profile when set, else the legacy selector.
-- With a profile: decision input = the text the handler passes to the selector today; candidates with `callout` false;
+- With a profile: the decision input is built by P1's `routing` input function from the request, as on the callout:
+  `/v1/chat/completions` and `/api/chat` from their `messages` (system messages and the last user message, 16 KiB),
+  `/chat` from its `messages` or else its `message` as one user message, `/api/generate` from `system` and `prompt` as
+  a system and a user message. The same messages with the same candidates therefore get the same model on both paths
+  (spec "Same decision on both paths"); the legacy selector keeps its own input. Candidates with `callout` false;
   scoring as D7; tie-breaker and budget as P1 (`ROUTER_DECISION_BUDGET`, also when `ROUTER_TOKEN` is unset); a default
   answer uses `default_model`. The chosen model is forwarded exactly as a legacy decision would be; the row has source
   `proxy`, `profile`, evaluator `deterministic` (or the selection model after a tie-break) and the existing prompt
@@ -365,28 +409,32 @@ not fail the write. The seed at start writes no audit entry.
 ### D12 Docs (decided)
 
 `SETUP.md` section "Routing profiles" after the P2 section: profile fields and defaults, weights and the cost tier
-meaning (quality-first by default), tags and category overrides, resolution order, gateway keys' `allowedModels` as the
-authority over which virtual model a client may request and `allowed_profiles` as an extra restriction, per-user
-subjects only with gateway key metadata `user`, the API table, import and export, the seed rule, the 30-second
-propagation and last-writer-wins across replicas, preview, the snippet generator and its parameters, proxy mode
-behaviour. `docs/examples/routing-profiles.example.json` (D3). Swagger annotations on every new handler, regenerated
-`docs/`. `CHANGELOG.md` under `[Unreleased]`.
+meaning (quality-first by default), tags and category overrides (both only narrow `models`), resolution order, gateway
+keys' `allowedModels` as the authority over which virtual model, and so which `failureMode.fallback`, a key reaches;
+`allowed_profiles` limits the profile PiPiMink decides with (a request for another profile is answered from the
+subject's default profile), so keep both aligned and heed the `fallback_not_allowed` warning; per-user subjects only
+with gateway key metadata `user` (the snippet then keys the cache per user), the API table and its JSON content type,
+import and export, the seed rule, the 30-second propagation and the database lock that serialises writes across
+replicas, preview, the snippet generator and its parameters, proxy mode behaviour.
+`docs/examples/routing-profiles.example.json` (D3). Swagger annotations on every new handler, regenerated `docs/`.
+`CHANGELOG.md` under `[Unreleased]`.
 
 ## Test plan (for the builder)
 
 | File | Covers |
 | --- | --- |
-| `internal/routing/profile_test.go`, `document_test.go` (new) | D3 table, defaults, example document, version 1 mapping |
+| `internal/routingdoc/profile_test.go`, `document_test.go` (new) | D3 table, defaults, example document, version 1 mapping, former P1 files, empty document |
+| `internal/routing/categories_test.go` (new) | `routingdoc.Categories` equals the benchmark categories plus `general` |
 | `internal/routing/resolve_test.go` (new) | D6 table |
-| `internal/routing/candidates_test.go` (new) | tag candidates both paths, profile names excluded, overrides and the unavailable pin |
+| `internal/routing/candidates_test.go` (new) | gateway-source rule, tag narrowing both paths, tags never add a model, overrides and the unavailable pin |
 | `internal/routing/score_test.go` (extended) | P1 equivalence over 500 registries, cost weight, allowlist property with tags and overrides |
-| `internal/routing/snippet_test.go` (new) | golden comparison with the P1 example, options, duration and quoting rules, YAML parse |
-| `internal/config/router_profiles_test.go`, `router_config_test.go` (extended) | version 2 file, missing default file, explicit missing file |
-| `internal/database/routing_store_sqlmock_test.go` (new), `routing_store_live_test.go` (new, PostgreSQL), `migrate_*` (updated, latest version 4) | apply in one transaction, one default, round trip, migration |
-| `cmd/server/routing_handlers_test.go` (new; mock embedding `*MockDB` with `routingStore`) | every endpoint and error code, in-use, audit, preview |
+| `internal/routing/snippet_test.go` (new) | golden comparison with the P1 example, options incl. the `apiKey.user` cache key, duration and quoting rules, YAML parse, `fallback_not_allowed` |
+| `internal/config/router_profiles_test.go`, `router_config_test.go` (extended) | version 2 file, missing default file, explicit missing file, bad budget without `ROUTER_TOKEN` |
+| `internal/database/routing_store_sqlmock_test.go` (new), `routing_store_live_test.go` (new, PostgreSQL), `migrate_*` (updated, latest version 4) | advisory lock, read and replace in one transaction, rollback on a failing change, one default, round trip, two concurrent updates both kept, migration |
+| `cmd/server/routing_handlers_test.go` (new; mock embedding `*MockDB` with `routingStore`) | every endpoint and error code incl. `415`, in-use, last profile deleted, audit, preview |
 | `cmd/server/routing_seed_test.go` (new) | seed once, ignore later, invalid file |
-| `cmd/server/router_profiles_test.go` (new) | `/v1/route` with requested, user, allowed lists, immediate effect, no store read per decision, allowlist property |
-| `cmd/server/proxy_profiles_test.go` (new) | profile as model name, default profile on `/chat` and Ollama, `/v1/models` |
+| `cmd/server/router_profiles_test.go` (new) | `/v1/route` with requested, user, denied profile, immediate effect, no store read per decision, allowlist property |
+| `cmd/server/proxy_profiles_test.go` (new) | profile as model name, default profile on `/chat` and Ollama, same decision on both paths, `/v1/models` |
 | `cmd/server/routing_privacy_test.go` (new) | log-privacy delta |
 | `cmd/server/gateway_catalog_test.go` (extended) | profile names excluded, issues from stored profiles |
 
@@ -412,12 +460,29 @@ The specs are written for the recommended option of each.
   issue #152; SETUP says so.
 - [`has(apiKey.user)` and the `user` metadata path were not verified by the spike] → `user=false` by default, warning
   `user_metadata_required`, owner check in Handoff.
-- [Tag candidates widen the allowlist dynamically] → only available (admin-enabled) models; on the callout only
-  gateway catalog models; SETUP explains; profiles without tags behave as P1.
-- [Last writer wins across replicas; 30-second propagation] → admin edits are rare; documented.
+- [Tags as a selection signal from self-assessed LLM output] → tags only narrow the admin-chosen `models`; on the
+  callout only gateway catalog models; the preview shows the candidates; profiles without tags behave as P1.
+- [The gateway serves a virtual model's fallback to every caller whenever PiPiMink does not answer] → denied requests
+  are answered from the caller's default profile instead of a `403`; `fallback_not_allowed` warns when a fallback
+  leaves a caller's allowlist; the gateway's `allowedModels` stays the boundary (SETUP).
+- [30-second propagation to other replicas] → admin edits are rare; writes are serialised by a database lock, so
+  none is lost; documented.
 - [Whole-state replacement per write] → bounded state size; one transaction; snapshot rebuilt only after commit.
 - [Proxy behaviour changes once a default profile is set] → deliberate (both modes decide the same way); without
   profiles nothing changes; owner question Q5.
+- [Gateway cache scope per virtual model and the `apiKey.user` key were not verified by the spike] → owner check in
+  Handoff.
+
+## Approval
+
+- Plan gate: Q1 A (cost tier 1 to 5), Q2 A (per-user subjects only from gateway-verified key metadata `user`), Q3 A
+  (a requested profile wins), Q4 A (the file seeds an empty store only), Q5 A (proxy uses profiles when named or a
+  default is set): orchestrator recommendation, owner confirmation pending (recorded 2026-12-10T12:06Z).
+- Plan review round 1 folded in: `internal/routingdoc` against an import cycle (D1a), writes under a database lock
+  (D2), empty store (D3), P1 files stay valid (D3), JSON content type (D4), budget validated without the token (D5), a
+  denied requested profile answered from the caller's default profile (D6), tags only narrow and callout candidates
+  stay in the gateway source (D7), per-user cache key and `fallback_not_allowed` (D9), one decision input on both paths
+  (D10), deltas for `Router configuration at start` and `Proxy mode unchanged`.
 
 ## Migration Plan
 
@@ -449,8 +514,8 @@ fallback, auth, timeout, quoted CEL and per-client cache key; proxy mode decidin
 ## Impact
 
 - Database schema: none in this PR (planned: additive migration 4, three new tables)
-- HTTP API: none in this PR (planned: /admin/routing/* endpoints; `user` and 403 profile_not_allowed on POST /v1/route;
-  profile names in GET /v1/models)
+- HTTP API: none in this PR (planned: /admin/routing/* endpoints; `user` on POST /v1/route, a not-allowed profile
+  answered from the caller's default profile; profile names in GET /v1/models)
 - Environment variable names: none (planned: ROUTER_PROFILES_FILE becomes a seed and import file)
 - providers.json fields: none
 - Docker image: none

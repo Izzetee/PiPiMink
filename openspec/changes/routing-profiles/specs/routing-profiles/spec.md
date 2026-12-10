@@ -18,7 +18,7 @@ weights `quality` 0.9, `latency` 0.1, `cost` 0; fallback = default model.
 #### Scenario: Valid example document
 
 - **WHEN** `docs/examples/routing-profiles.example.json` is imported
-- **THEN** the import succeeds with 3 profiles, 2 subjects and 2 cost tiers (`internal/routing/document_test.go`)
+- **THEN** the import succeeds with 3 profiles, 2 subjects and 2 cost tiers (`internal/routingdoc/document_test.go`)
 
 #### Scenario: Invalid profiles
 
@@ -26,20 +26,21 @@ weights `quality` 0.9, `latency` 0.1, `cost` 0; fallback = default model.
   default outside models, a profile name as model or fallback, weight 1.5, all weights 0, unknown category override,
   override model outside models, 21 tags, `reasoning_effort` `max`, unknown field)
 - **THEN** each answers `400` with `{"error":"invalid_profile","field":<path>,"message":<text>}` and the listed field
-  path (`internal/routing/profile_test.go`, `cmd/server/routing_handlers_test.go`)
+  path (`internal/routingdoc/profile_test.go`, `cmd/server/routing_handlers_test.go`)
 
 ### Requirement: Profile API
 
 Admins SHALL list, read, create or replace (`PUT`, `201` new, `200` replaced) and delete profiles under
-`/admin/routing/profiles`; a missing profile SHALL answer `404 {"error":"not_found"}`; deleting a profile that is the
-default or a subject's default or allowed profile SHALL answer `409 {"error":"in_use","references":[...]}`. Non-admin
-callers and the router token SHALL get `401` or `403`.
+`/admin/routing/profiles`; a missing profile SHALL answer `404 {"error":"not_found"}`; deleting a profile still
+referenced as the default or by a subject SHALL answer `409 {"error":"in_use","references":[...]}`; the last profile
+MAY be deleted. Non-admin callers and the router token SHALL get `401` or `403`; a `PUT` or `POST` without
+`Content-Type: application/json` SHALL get `415`.
 
 #### Scenario: Create, replace, delete
 
 - **WHEN** an admin puts profile `auto`, puts it again with another description, reads it, then deletes it
-- **THEN** the answers are `201`, `200`, `200` with the new description and `updated_at`, and `204`
-  (`cmd/server/routing_handlers_test.go`)
+- **THEN** the answers are `201`, `200`, `200` with the new description and `updated_at`, and `204`, and the profile
+  list is then empty (`cmd/server/routing_handlers_test.go`)
 
 #### Scenario: Delete in use
 
@@ -52,6 +53,11 @@ callers and the router token SHALL get `401` or `403`.
 - **WHEN** `GET /admin/routing/profiles` is called with a non-admin `ppm_` token, without credentials and with the router
   token
 - **THEN** none answers `200`
+
+#### Scenario: Wrong content type
+
+- **WHEN** an admin puts a valid profile with `Content-Type: text/plain`
+- **THEN** the answer is `415 {"error":"unsupported_media_type"}` and nothing is stored
 
 ### Requirement: Default profile
 
@@ -115,7 +121,13 @@ validate the resulting state as a whole and apply it in one transaction, or chan
 
 - **WHEN** `router-profiles.example.json` from P1 is imported
 - **THEN** each profile has weights 0.9/0.1/0, no tags, fallback equal to its default, and each client becomes a client
-  subject without allowed profiles (`internal/routing/document_test.go`)
+  subject without allowed profiles (`internal/routingdoc/document_test.go`)
+
+#### Scenario: Former P1 files
+
+- **WHEN** each file that P1's `internal/config/router_profiles_test.go` loads successfully, and a version 1 file at
+  every P1 limit (100 profiles, 200 models of 200 characters, 10000 clients), is imported
+- **THEN** each import succeeds (`internal/routingdoc/document_test.go`)
 
 #### Scenario: Atomic failure
 
@@ -138,9 +150,9 @@ the start.
 ### Requirement: Profile resolution
 
 For a decision the service SHALL take the subject of `user` (when non-empty and a user subject exists) else of `client`;
-if `requested` names a profile it SHALL use it, unless the subject lists allowed profiles without it
-(`403 profile_not_allowed`); otherwise the subject's default, else the global default, else
-`403 unknown_client`.
+if `requested` names a profile it SHALL use it, unless the subject lists allowed profiles without it: then it SHALL
+decide with the subject's default profile, answer `200` and count `pipimink_router_not_allowed_total`. Otherwise it
+SHALL use the subject's default, else the global default, else answer `403 unknown_client`.
 
 #### Scenario: Resolution table
 
@@ -148,11 +160,12 @@ if `requested` names a profile it SHALL use it, unless the subject lists allowed
   list hit and miss, user subject over client subject, unknown user, no subject with and without default)
 - **THEN** each yields the listed profile or rejection (`internal/routing/resolve_test.go`)
 
-#### Scenario: Not allowed through the endpoint
+#### Scenario: Requested profile not allowed
 
-- **WHEN** client `c1` may use only `auto` and posts `requested` `auto-premium` to `POST /v1/route`
-- **THEN** the answer is `403 {"error":"profile_not_allowed"}` and
-  `pipimink_router_rejected_total{reason="profile_not_allowed"}` rises (`cmd/server/router_profiles_test.go`)
+- **WHEN** client `c1` may use only `auto` (its default) and posts `requested` `auto-premium` to `POST /v1/route`
+- **THEN** the answer is `200` with a candidate or the default model of `auto`, never a model only `auto-premium`
+  allows, the row has profile `auto` and requested name `auto-premium`, `pipimink_router_not_allowed_total` rises by
+  one and `pipimink_router_rejected_total` is unchanged (`cmd/server/router_profiles_test.go`)
 
 ### Requirement: Weighted scoring
 
@@ -173,17 +186,26 @@ for every input.
 
 ### Requirement: Candidate rules
 
-Candidates SHALL be the available models among the profile's `models`, plus, when `tags` are set, available models
-whose lower-cased strengths contain a tag (for `POST /v1/route` only models whose source is the gateway provider),
-never a profile name. When `category_overrides` has the classified category, candidates SHALL be narrowed to its models
-unless that leaves none.
+Candidates SHALL be the available models among the profile's `models` (for `POST /v1/route` with an enabled gateway
+provider only those of its source), narrowed to those whose lower-cased strengths contain a tag when `tags` are set,
+then to the override models of the classified category when `category_overrides` has it. A narrowing that leaves none
+SHALL be skipped. A model outside `models` SHALL never be a candidate.
 
-#### Scenario: Tag candidates on the gateway path
+#### Scenario: Tags narrow on both paths
 
-- **WHEN** profile `auto-coding` lists `m-a` and tag `code`, and available `m-g` (gateway source) and `m-d` (direct
-  source) both have strength `code-generation`
-- **THEN** callout candidates are `m-a`, `m-g` and proxy candidates are `m-a`, `m-d`, `m-g`
-  (`internal/routing/candidates_test.go`)
+- **WHEN** profile `auto-coding` lists `m-a`, `m-g` (both gateway source) and `m-d` (direct source) with tag `code`,
+  `m-g` and `m-d` have strength `code-generation`, `m-a` has none, and a gateway provider is enabled
+- **THEN** callout candidates are `m-g` and proxy candidates are `m-d`, `m-g` (`internal/routing/candidates_test.go`)
+
+#### Scenario: Tags never add a model
+
+- **WHEN** available model `m-x` has strength `code-generation` and is not in the profile's `models`
+- **THEN** `m-x` is no candidate on either path
+
+#### Scenario: No tag match
+
+- **WHEN** no model of the profile has a strength matching its tags
+- **THEN** all available models of the profile compete
 
 #### Scenario: Category pin
 
@@ -224,7 +246,8 @@ change.
 `GET /admin/routing/gateway-snippet` (admin) SHALL answer `{"agentgateway":"v1.8.1","yaml":<text>,"warnings":[...]}`
 with one callout entry per selected profile in the format of design D9, always with `failureMode.fallback`,
 `backendAuth`, a `requestTimeout` above `ROUTER_DECISION_BUDGET` and, unless the cache is off, a cache key of
-`apiKey.client` and the quoted session header. Invalid parameters SHALL answer `400` naming the parameter.
+`apiKey.client`, `apiKey.user` when `user=true`, and the quoted session header. Invalid parameters SHALL answer `400`
+naming the parameter.
 
 #### Scenario: Matches the P1 example
 
@@ -236,8 +259,9 @@ with one callout entry per selected profile in the format of design D9, always w
 
 - **WHEN** it runs for a profile with `reasoning_effort` `high`, with `user=true`, with `cacheTtl=0` and with a model
   name containing `:`
-- **THEN** the entry has the `reasoning_effort` transformation, the guarded `user` body field, no `cache` block, and the
-  single-quoted model name, and the YAML parses with `gopkg.in/yaml.v3`
+- **THEN** the entry has the `reasoning_effort` transformation; with `user=true` the guarded `user` body field and the
+  cache key `apiKey.client`, `apiKey.user`, session header in this order; with `cacheTtl=0` no `cache` block; the
+  single-quoted model name; and each YAML parses with `gopkg.in/yaml.v3`
 
 #### Scenario: Invalid parameters
 
@@ -249,6 +273,13 @@ with one callout entry per selected profile in the format of design D9, always w
 
 - **WHEN** the gateway catalog is known and a profile's fallback model is not in it
 - **THEN** `warnings` contains `{"kind":"fallback_not_in_catalog","profile":<p>,"model":<m>}`
+
+#### Scenario: Fallback outside a caller's allowlist
+
+- **WHEN** profile `auto` lists `m-a`, `m-b` with fallback `m-p`, profile `auto-premium` lists `m-p`, and client `c1`
+  may use only `auto`
+- **THEN** `warnings` contains `{"kind":"fallback_not_allowed","profile":"auto","model":"m-p","subject":"client:c1"}`
+  (`internal/routing/snippet_test.go`)
 
 ### Requirement: Proxy mode uses profiles
 
@@ -268,10 +299,18 @@ profile; otherwise its existing selector SHALL run unchanged. `GET /v1/models` S
 - **WHEN** no profile exists
 - **THEN** existing proxy tests pass unchanged and `GET /v1/models` lists no profile name
 
+#### Scenario: Same decision on both paths
+
+- **WHEN** the same `messages` (a system message, an earlier user message about poetry, a last user message asking to
+  debug a stack trace) are sent with profile `auto` to `POST /v1/route` and to `/v1/chat/completions`, with every
+  candidate from the gateway source
+- **THEN** both decide the same model with the same reason (`cmd/server/proxy_profiles_test.go`)
+
 ### Requirement: Changes take effect without a restart
 
 A successful write SHALL be used by the next decision of the same instance; other instances SHALL use it within 30
-seconds. Decisions SHALL read an in-memory snapshot, never the database.
+seconds. Writes SHALL be serialised across instances, so no write is lost. Decisions SHALL read an in-memory snapshot,
+never the database.
 
 #### Scenario: Immediate effect
 
@@ -282,6 +321,11 @@ seconds. Decisions SHALL read an in-memory snapshot, never the database.
 
 - **WHEN** 100 decisions are answered
 - **THEN** the store mock records no call during them
+
+#### Scenario: Concurrent writes
+
+- **WHEN** two store connections put profiles `p1` and `p2` at the same time on a store holding `auto`
+- **THEN** afterwards the store holds `auto`, `p1` and `p2` (`internal/database/routing_store_live_test.go`)
 
 ### Requirement: Audit of routing changes
 

@@ -21,8 +21,9 @@ takes the notes from the `## [<version>]` section.
 ## Goals / Non-Goals
 
 **Goals:** no existing installation changes behaviour on upgrade; a new installation starts in the recommended shape;
-gateway mode keeps PiPiMink out of the token path visibly; the mode is visible and switchable; upgrade and gateway
-documentation is complete and checked; one version number; the owner has a checklist for the tag.
+both modes keep every PiPiMink endpoint, so PiPiMink's own routing stays available everywhere (owner decision Q1 B); the
+mode is visible and switchable and sets the recommended path, the console's emphasis and the start-up checks; upgrade
+and gateway documentation is complete and checked; one version number; the owner has a checklist for the tag.
 
 **Non-Goals:** performing the release, CI end-to-end with a gateway, deployment files (see proposal, Out of scope).
 
@@ -30,7 +31,7 @@ documentation is complete and checked; one version number; the owner has a check
 
 ### D1 Milestones (decided)
 
-**M1** routing mode: configuration, setting, resolution, notice, gate, status (sections 2 to 4 of tasks). **M2**
+**M1** routing mode: configuration, setting, resolution, notice, status (sections 2 to 4 of tasks). **M2**
 release: docs, compatibility constant and test, forward-only guard, version numbers, changelog (sections 5 to 7). One PR
 each.
 
@@ -38,16 +39,20 @@ each.
 
 - `Config.RoutingMode string` from `ROUTING_MODE` (`""`, `gateway`, `proxy`; other → load error).
 - Settings registry entry: key `ROUTING_MODE`, category `routing`, type `text`, label "Routing mode", description
-  "gateway: PiPiMink decides for an AI gateway and the proxy chat endpoints are closed. proxy: PiPiMink forwards chat
-  requests itself.", validation pattern `^(gateway|proxy)$`; `SetSettingValue` sets `cfg.RoutingMode` and rejects other
+  "gateway (recommended): clients send chat requests to an AI gateway and PiPiMink decides the model for it. proxy:
+  clients send chat requests to PiPiMink, which forwards them itself. Both modes keep every endpoint.", validation
+  pattern `^(gateway|proxy)$`; `SetSettingValue` sets `cfg.RoutingMode` and rejects other
   values. Being in the registry makes the name reserved for the vault (existing `ValidateKeyName` rule).
 - The server holds the effective mode and source in an `atomic.Pointer[routingModeState]`
   (`{Mode, Source string}`); `NewServer` initialises it from `cfg.RoutingMode` with source `env`, or `proxy` with
   source `default-existing` when empty (so test servers built without `Run` are proxy servers); `Run` resolves it after
-  migrations with `resolveRoutingMode(cfg, dbHasModels, providersFileExists, providers)`:
+  migrations and the initial `loadModelsFromDatabase` with `resolveRoutingMode(cfg, directModels,
+  providersFileExists, providers)`:
 
   1. `cfg.RoutingMode != ""` → that mode, `env`.
-  2. `dbHasModels` (`HasModels()`) → `proxy`, `default-existing`.
+  2. `directModels`: the model collection holds a model whose `Source` is not the name of an `agentgateway` provider
+     of the providers file → `proxy`, `default-existing`. Models of the gateway catalog (P2) do not count, so a
+     gateway-only instance stays in gateway mode after its first catalog refresh and restart.
   3. providers file exists and lists a provider with `type` other than `agentgateway` (enabled or not) → `proxy`,
      `default-existing`.
   4. no providers file and `OPENAI_API_KEY` non-empty → `proxy`, `default-existing`.
@@ -58,13 +63,14 @@ each.
 
 | `ROUTING_MODE` | models in DB | providers file | `OPENAI_API_KEY` | Mode, source |
 | --- | --- | --- | --- | --- |
-| `gateway` | yes | direct provider | set | `gateway`, `env` |
-| `proxy` | no | none | unset | `proxy`, `env` |
-| unset | yes | none | unset | `proxy`, `default-existing` |
-| unset | no | `openai-compatible` provider | unset | `proxy`, `default-existing` |
-| unset | no | none | set | `proxy`, `default-existing` |
-| unset | no | only an `agentgateway` provider | set | `gateway`, `default-new` |
-| unset | no | none | unset | `gateway`, `default-new` |
+| `gateway` | direct-source | direct provider | set | `gateway`, `env` |
+| `proxy` | none | none | unset | `proxy`, `env` |
+| unset | direct-source | none | unset | `proxy`, `default-existing` |
+| unset | none | `openai-compatible` provider | unset | `proxy`, `default-existing` |
+| unset | none | none | set | `proxy`, `default-existing` |
+| unset | none | only an `agentgateway` provider | set | `gateway`, `default-new` |
+| unset | gateway-source only | only an `agentgateway` provider | unset | `gateway`, `default-new` |
+| unset | none | none | unset | `gateway`, `default-new` |
 
 ### D3 Start-up lines (normative)
 
@@ -78,14 +84,16 @@ In gateway mode, additionally: `Routing mode gateway: ROUTER_TOKEN is not set; P
 `Routing mode gateway: no agentgateway provider is enabled; the model catalog comes from other providers.` when they
 apply. None of the lines names a value.
 
-### D4 Gate (normative; owner question Q1)
+### D4 Both modes keep every endpoint (normative; owner decision Q1 B)
 
-New `cmd/server/routing_mode.go`: `func (s *Server) requireProxyMode(h http.HandlerFunc) http.HandlerFunc` wraps the
-five routes in `setupRoutes` (`/chat`, `/v1/chat/completions`, `/api/chat`, `/api/generate`, `/api/embeddings`). The
-wrapper runs after the auth middleware (route-level), reads the atomic state, and in gateway mode answers `409`,
-`Content-Type: application/json`, body
-`{"error":"routing_mode_gateway","message":"PiPiMink runs in gateway mode: send chat requests to the AI gateway."}`
-without reading the body. No log line per request (the HTTP metrics count the status).
+The mode changes no route and no handler: `/chat`, `/v1/chat/completions`, `/v1/models`, the Ollama API, `POST
+/v1/route` and every admin endpoint behave the same in both modes, so PiPiMink's own routing (proxy chat with the
+legacy selector or profiles, P3) stays available next to the gateway path. The effective mode is read only by the
+start-up lines (D3), `GET /admin/status` (D5) and the console: its landing page and the wizard's preselected path
+(`console-2`). New `cmd/server/routing_mode.go` holds `resolveRoutingMode`, the state and the start-up lines; no request
+path reads the state. A test (`cmd/server/routing_mode_test.go`) posts the same chat request to the five chat
+endpoints (`/chat`, `/v1/chat/completions`, `/api/chat`, `/api/generate`, `/api/embeddings`) with a mocked selector and
+provider in both modes and compares status, body and selector calls.
 
 ### D5 Status (decided)
 
@@ -106,7 +114,9 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 ### D7 Documentation (decided)
 
 - `SETUP.md`: new top section "Choose a mode" (one table: gateway vs proxy, what runs where, when to choose which,
-  `ROUTING_MODE` and the default rule of D2); "Gateway mode (recommended)": prerequisites (agentgateway v1.8.1 with
+  `ROUTING_MODE` and the default rule of D2; both modes keep every endpoint, the mode sets the recommended path, the
+  console's landing page and wizard, and the start-up checks; with a gateway provider set `REQUIRE_AUTH_FOR_CHAT=true`,
+  because the proxy chat endpoints stay open); "Gateway mode (recommended)": prerequisites (agentgateway v1.8.1 with
   concrete `llm.models`), PiPiMink settings (`ROUTING_MODE=gateway`, `ROUTER_TOKEN`, the `agentgateway` provider with
   `PIPIMINK_GATEWAY_KEY`, link to the P2 example), console setup wizard or API, tagging and benchmarks through the
   gateway, profiles, generating and applying the snippet (gateway variable `PIPIMINK_ROUTER_TOKEN`), verification (a
@@ -119,14 +129,14 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
   upstream count as enabled again; callout rows enter the old analytics); new variable names (`ROUTER_TOKEN`,
   `ROUTER_PROFILES_FILE`, `ROUTER_DECISION_BUDGET`, `ROUTER_LLM_TIEBREAK`, `GATEWAY_CATALOG_REFRESH_INTERVAL`,
   `GATEWAY_CATALOG_EXCLUDE`, `ROUTING_MODE`); the new provider type; the `MODEL_SELECTION_PROVIDER` default with a
-  gateway provider; the gateway-mode `409`; the console changes.
+  gateway provider; the console changes. Nothing breaks on upgrade: every endpoint stays in both modes.
 - `README.md`: "The Core Idea" and "How It Works" describe the gateway path first (the issue's architecture as a Mermaid
   flowchart: clients → agentgateway → callout to PiPiMink → provider) and proxy mode second; "Exposed APIs" adds
   `POST /v1/route` and the admin routing and gateway endpoints; "Quick Start" points to "Choose a mode".
 - `.env.example`: `ROUTING_MODE` with a comment, no value.
 - `CHANGELOG.md`: the `[Unreleased]` entries of P1 to P4 move under `## [2.0.0] — Gateway Routing & Console 2.0`,
-  grouped Added, Changed, Security, Upgrade notes (with the **BREAKING** line for new installations and the `409`);
-  `[Unreleased]` stays as an empty heading above it.
+  grouped Added, Changed, Security, Upgrade notes (a new installation without `ROUTING_MODE` starts in gateway mode;
+  no endpoint changes); `[Unreleased]` stays as an empty heading above it.
 - Version: `web/console/package.json` `"version": "2.0.0"` (lockfile through `npm install --package-lock-only`),
   `main.go` `// @version 2.0.0`, regenerated `docs/`.
 
@@ -150,7 +160,7 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 | --- | --- |
 | `auto` answered by the model PiPiMink chose | P1 contract tests; D8 step 3 (owner) |
 | Fallback within the gateway timeout when PiPiMink is down or slow | P1 budget tests; spike T7 to T10; D8 step 3 |
-| Decision p95 documented and below the budget | P1 task 5.6 benchmark in `SETUP.md` |
+| Decision p95 documented and below the budget | P1 latency test (p95 asserted below 300 ms, P1 task 5.6), values in `SETUP.md` |
 | No prompt text in logs or database for callouts | P1 and P3 log-privacy tests |
 | Model list equals the gateway's `/v1/models` plus removed status | P2 sync and status tests |
 | Proxy mode passes its existing tests unchanged | P1 to P3 and this change's unchanged-test checks |
@@ -161,7 +171,7 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 | File | Covers |
 | --- | --- |
 | `internal/config/routing_mode_test.go` (new) | values, load error, registry entry, reserved name |
-| `cmd/server/routing_mode_test.go` (new) | D2 table, D3 lines, gate on five endpoints, other endpoints, runtime switch with `-race` |
+| `cmd/server/routing_mode_test.go` (new) | D2 table incl. gateway-source models, D3 lines, five chat endpoints and `POST /v1/route` equal in both modes, runtime switch with `-race` |
 | `cmd/server/status_handler_routing_test.go` (new) | four status fields |
 | `cmd/server/docs_consistency_test.go` (new) | `SETUP.md` sections and version constant |
 | `cmd/server/version_consistency_test.go` (new) | version numbers and drift fixture |
@@ -169,10 +179,11 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 
 ## Owner decisions (plan gate)
 
-The specs are written for the recommended option of each.
+The specs are written for the owner's answers (see "Approval"): Q1 B, Q2 A, Q3 A.
 
-- **Q1 Proxy endpoints in gateway mode**: (A, recommended) answer `409 routing_mode_gateway` on the five chat endpoints;
-  (B) keep every endpoint in both modes; the mode only selects defaults, the wizard path and start-up checks.
+- **Q1 Proxy endpoints in gateway mode**: (A, first recommendation) answer `409 routing_mode_gateway` on the five chat
+  endpoints; (B, owner's choice) keep every endpoint in both modes; the mode only selects defaults, the wizard path and
+  start-up checks.
 - **Q2 Unset mode**: (A, recommended) the D2 heuristic (existing installations stay proxy, new ones start in gateway);
   (B) unset always means `proxy` in 2.0; gateway mode only when set explicitly or by the wizard (no breaking default).
 - **Q3 Compatibility statement**: (A, recommended) tested with v1.8.1, other v1.8.x expected to work, earlier versions
@@ -180,13 +191,23 @@ The specs are written for the recommended option of each.
 
 ## Risks / Trade-offs
 
-- [A new installation that follows old instructions gets `409` on chat] → the start-up line, the status, the console
-  wizard and the `409` message name the fix; upgrade notes mark it **BREAKING**; Q2 B avoids it.
+- [Gateway mode does not keep PiPiMink out of the token path: clients may still call the proxy chat endpoints] →
+  deliberate (owner Q1 B: PiPiMink's own routing stays); the console and SETUP point clients to the gateway; with a
+  gateway provider the P2 start-up warning and SETUP recommend `REQUIRE_AUTH_FOR_CHAT=true`.
 - [Heuristic misjudges an installation] → an explicit `ROUTING_MODE` always wins; the source is shown in the status and
   the log.
 - [Runtime switch races with requests] → atomic state; the switch test runs with `-race`.
 - [Version test couples three files] → intended; a release bump changes them together.
 - [Gateway behaviour beyond the spike, newer gateway versions] → compatibility statement, owner end-to-end check.
+
+## Approval
+
+- Plan gate (owner decisions relayed by the orchestrator, recorded 2026-12-10T12:06Z): Q1 B: every existing PiPiMink
+  endpoint, the proxy chat endpoints included, stays active in both modes; `ROUTING_MODE` only sets the default path,
+  the setup wizard and the console's emphasis, because PiPiMink's own routing must remain. Q2 A: detect existing
+  installations. Q3 A: agentgateway v1.8.x supported, v1.8.1 tested.
+- Plan review round 1 folded in: gateway-catalog models do not make an instance "existing" (D2), the `409` gate removed
+  (D4), latency evidence from the P1 latency test (D9).
 
 ## Migration Plan
 
@@ -201,8 +222,9 @@ Title: docs(openspec): plan release-2-0 (plan only)
 ## Description
 
 Plan-only OpenSpec change `release-2-0`, phase P5 of #152: `ROUTING_MODE` (gateway | proxy) with a default that keeps
-existing installations in proxy mode (start-up notice) and starts new ones in gateway mode, gateway mode closing the
-proxy chat endpoints with 409, the mode in the status and switchable at runtime; SETUP and README for gateway mode,
+existing installations in proxy mode (start-up notice) and starts new ones in gateway mode, every endpoint kept in
+both modes (the mode sets the recommended path, the console's landing page and wizard and the start-up checks), the
+mode in the status and switchable at runtime; SETUP and README for gateway mode,
 upgrade notes, a tested-version statement for agentgateway (reference v1.8.1), version 2.0.0 kept consistent by a test,
 a forward-only migration guard, the CHANGELOG section and the owner's release checklist. Depends on all earlier 2.0
 changes. Implementation is a later, separately run autonomous build; the release is the owner's. No code.
@@ -214,7 +236,7 @@ changes. Implementation is a later, separately run autonomous build; the release
 ## Impact
 
 - Database schema: none
-- HTTP API: none in this PR (planned: status fields; 409 on proxy chat endpoints in gateway mode; Swagger 2.0.0)
+- HTTP API: none in this PR (planned: status fields; Swagger 2.0.0; no endpoint changes with the mode)
 - Environment variable names: none in this PR (planned: ROUTING_MODE)
 - providers.json fields: none
 - Docker image: none

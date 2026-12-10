@@ -4,8 +4,8 @@
 
 Phase P5 of issue #152. After P1 to P4 PiPiMink can be the decision service behind an AI gateway, but nothing says which
 role an instance plays: an existing proxy installation must keep working after the upgrade, a new installation should
-start in the recommended gateway shape, and in gateway mode the proxy chat endpoints should not silently put PiPiMink
-back into the token path. Operators also need upgrade notes, gateway-mode documentation, a clear statement which
+start in the recommended gateway shape, and PiPiMink's own routing (its proxy chat endpoints) must stay available in
+every mode (owner decision). Operators also need upgrade notes, gateway-mode documentation, a clear statement which
 agentgateway versions are supported, consistent version numbers and a release checklist for 2.0.0. This change plans
 the `ROUTING_MODE` setting and the 2.0 release work. Implementation is a later, separately run autonomous build
 project; the release itself (tag, image, GitHub release) stays with the owner.
@@ -14,13 +14,15 @@ project; the release itself (tag, image, GitHub release) stays with the owner.
 
 - **`ROUTING_MODE`** (`gateway` | `proxy`): explicit value wins; when unset, an existing installation (models in the
   database, a direct provider in the providers file, or an environment-only OpenAI key) runs in `proxy` with a start-up
-  notice, a new installation in `gateway`. Shown in `GET /admin/status` (`routingMode`, `routingModeSource`,
+  notice, a new installation in `gateway` (models from the gateway catalog do not count as an existing installation).
+  Shown in `GET /admin/status` (`routingMode`, `routingModeSource`,
   `routerConfigured`, `gatewayConfigured`); switchable at runtime through the settings API (the setup wizard of
   `console-2` sets it).
-- **Gateway mode** answers `409 {"error":"routing_mode_gateway"}` on the proxy chat endpoints (`POST /chat`,
-  `POST /v1/chat/completions`, `POST /api/chat`, `POST /api/generate`, `POST /api/embeddings`), so PiPiMink is never
-  silently in the token path; start-up warnings when the router token or the gateway provider is missing. Proxy mode is
-  today's behaviour plus profiles (P3). `POST /v1/route` works in both modes.
+- **Both modes keep every endpoint** (owner decision Q1 B): the proxy chat endpoints (`POST /chat`,
+  `POST /v1/chat/completions`, `POST /api/chat`, `POST /api/generate`, `POST /api/embeddings`) and `POST /v1/route`
+  work in both modes. The mode sets the recommended path: the console's landing page and the setup wizard's
+  preselection (`console-2`), the start-up notice, and in gateway mode warnings when the router token or the gateway
+  provider is missing.
 - **Docs**: `SETUP.md` gains "Choose a mode", "Gateway mode (recommended)" (quick start, verification, silent-fallback
   check), "Supported agentgateway versions" and "Upgrading to 2.0"; the existing setup becomes "Proxy mode"; `README.md`
   describes the gateway architecture.
@@ -56,13 +58,13 @@ project; the release itself (tag, image, GitHub release) stays with the owner.
   `cmd/server/version_consistency_test.go`, `main.go` (`@version 2.0.0`), `docs/` (Swagger), `web/console/package.json`
   and `package-lock.json` (version), `SETUP.md`, `README.md`, `.env.example`, `CHANGELOG.md`, tests next to each.
 - Database schema: none (reads whether models exist).
-- HTTP API: `GET /admin/status` gains four fields; in gateway mode five proxy chat endpoints answer `409`; Swagger
+- HTTP API: `GET /admin/status` gains four fields; no endpoint changes with the mode; Swagger
   version 2.0.0.
 - Environment variable names: new `ROUTING_MODE` (a managed setting, therefore reserved for the vault).
 - `providers.json` fields: none.
 - Docker image: none (version label from the release tag as today).
-- **BREAKING** for new installations only: without `ROUTING_MODE`, a fresh instance starts in gateway mode and its
-  proxy chat endpoints answer `409` until a mode is chosen.
+- Breaking changes: none. Without `ROUTING_MODE` a fresh instance starts in gateway mode, which changes only the
+  console's landing page, the wizard's preselection and the start-up lines.
 
 ## Out of scope
 

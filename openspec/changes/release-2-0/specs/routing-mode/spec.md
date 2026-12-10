@@ -25,15 +25,22 @@ the variable. `ROUTING_MODE` SHALL be a managed setting, so the API key vault an
 
 ### Requirement: Default mode
 
-Without `ROUTING_MODE` the service SHALL run in `proxy` (source `default-existing`) when the database holds a model,
-the providers file lists a provider whose type is not `agentgateway`, or no providers file exists and `OPENAI_API_KEY`
-is set; otherwise in `gateway` (source `default-new`). With the variable set the source SHALL be `env`.
+Without `ROUTING_MODE` the service SHALL run in `proxy` (source `default-existing`) when the database holds a model
+whose source is not an `agentgateway` provider, the providers file lists a provider whose type is not `agentgateway`,
+or no providers file exists and `OPENAI_API_KEY` is set; otherwise in `gateway` (source `default-new`). With the
+variable set the source SHALL be `env`.
 
 #### Scenario: Default table
 
 - **WHEN** the table test of design D2 resolves its cases (set values, existing database, direct provider, environment
-  key only, gateway provider only, empty instance)
+  key only, gateway provider only, gateway provider with catalog models, empty instance)
 - **THEN** each yields the listed mode and source (`cmd/server/routing_mode_test.go`)
+
+#### Scenario: Gateway instance stays in gateway mode
+
+- **WHEN** an instance with only an `agentgateway` provider and no `ROUTING_MODE` starts, syncs its catalog, and starts
+  again
+- **THEN** both starts resolve `gateway` with source `default-new`
 
 ### Requirement: Start-up notice
 
@@ -51,17 +58,18 @@ mode one warning per missing part: no `ROUTER_TOKEN`, no enabled `agentgateway` 
 - **WHEN** an instance starts with `ROUTING_MODE=gateway`, no router token and no gateway provider
 - **THEN** the log contains both warnings and the server starts
 
-### Requirement: Gateway mode closes the proxy chat endpoints
+### Requirement: Both modes keep every endpoint
 
-In `gateway` mode `POST /chat`, `POST /v1/chat/completions`, `POST /api/chat`, `POST /api/generate` and
-`POST /api/embeddings` SHALL answer `409` with `{"error":"routing_mode_gateway","message":<fixed text>}` after
-authentication and before reading the body or calling a model; all other endpoints, including `POST /v1/route`, SHALL be
-unaffected. In `proxy` mode they SHALL behave as before.
+The routing mode SHALL change no endpoint: `POST /chat`, `POST /v1/chat/completions`, `POST /api/chat`,
+`POST /api/generate`, `POST /api/embeddings`, `POST /v1/route` and all other endpoints SHALL answer the same in
+`gateway` and `proxy` mode, so PiPiMink's own routing stays available. The mode SHALL only set the start-up notice and
+warnings, the status fields and, in the console, the landing page and the wizard's preselected path.
 
 #### Scenario: Chat in gateway mode
 
-- **WHEN** a client posts a chat request to each of the five endpoints in gateway mode
-- **THEN** each answers `409` with error `routing_mode_gateway`, and no selector or provider call is made
+- **WHEN** the same chat request is posted to each of the five chat endpoints, once in gateway and once in proxy mode,
+  with a mocked selector and provider
+- **THEN** each pair has the same status and body and the same selector and provider calls
   (`cmd/server/routing_mode_test.go`)
 
 #### Scenario: Other endpoints
@@ -91,13 +99,13 @@ unaffected. In `proxy` mode they SHALL behave as before.
 ### Requirement: Runtime switch
 
 `PATCH /admin/settings` with key `ROUTING_MODE` SHALL validate the value, write it like other settings (refused with
-`409` in read-only configuration) and take effect for the next request without a restart, with source `env`.
+`409` in read-only configuration) and take effect for the next status request without a restart, with source `env`.
 
 #### Scenario: Switch to proxy
 
-- **WHEN** an admin patches `ROUTING_MODE` to `proxy` on a gateway-mode instance and posts to `/v1/chat/completions`
-- **THEN** the patch answers `200`, the status reports `proxy` with source `env`, and the chat request is routed as in
-  proxy mode; the test passes with `go test -race` (`cmd/server/routing_mode_test.go`)
+- **WHEN** an admin patches `ROUTING_MODE` to `proxy` on a gateway-mode instance while other goroutines read the status
+- **THEN** the patch answers `200`, the next status reports `proxy` with source `env`, and the test passes with
+  `go test -race` (`cmd/server/routing_mode_test.go`)
 
 #### Scenario: Invalid value
 

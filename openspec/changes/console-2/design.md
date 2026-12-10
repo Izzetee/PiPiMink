@@ -53,18 +53,27 @@ Each milestone is one PR. M2, M3 and M5 can run in any order after M1.
 Affected areas: `components/shell`, new `components/gateway` and `components/routing-profiles`,
 `components/model-dashboard`, `components/analytics`, `pages/SetupPage.tsx`, the other pages. Breakpoints: desktop
 (1280 px), mobile (320 px). Themes: light and dark. Constraints: Design OS tokens and the library first; existing
-components reused; WCAG 2.2 AA (contrast incl. non-text 3:1, focus indicator 3:1, keyboard without traps, names and
-labels, target size 24 × 24, reflow at 320 px, status messages, no colour-only state); content of D5 to D7.
+components reused; WCAG 2.2 AA, each criterion named in the a11y verdict: 1.1.1 text alternatives, 1.3.1 headings
+(one `h1` per page, ordered levels) and landmarks, 1.4.1 no colour-only state, 1.4.3 and 1.4.11 contrast (text 4.5:1,
+non-text and focus indicator 3:1, also on muted and inverse surfaces), 1.4.10 reflow at 320 px, 1.4.12 text spacing,
+1.4.13 tooltip labels dismissable with Escape, hoverable and persistent, 2.1.1 and 2.1.2 keyboard without traps, 2.3.3
+no motion that `prefers-reduced-motion` does not stop, 2.4.3 focus order and return, 2.4.7 visible focus, 2.4.11 focus
+not hidden by sticky bars, 2.5.7 no dragging-only control (weights are number inputs, the import drop zone has a file
+button), 2.5.8 target size 24 × 24, 3.3.1 and 3.3.2 labels and errors, 3.3.7 no redundant entry in the wizard (values
+entered once are carried to later steps), 4.1.2 names and roles, 4.1.3 status messages; content of D5 to D7.
 
-**Required frames** (each light and dark at desktop, plus light at 320 px; states as listed):
+**Required frames** (each light and dark at desktop and at 320 px; states as listed). Each screen also gets, light and
+dark at desktop: a frame with a focused control (and one on a muted or inverse surface where the screen has one), its
+controls' hover and disabled states, and, for a screen with a sticky bar, a focused control scrolled directly under
+the bar:
 
 | Screen | States |
 | --- | --- |
 | `shell` | expanded, collapsed, mobile drawer |
-| `gateway` | configured, not configured, refresh error, not-discoverable and issues, no-decisions warning, snippet with warnings, snippet field error |
-| `routing/profiles` | list, empty, delete in use |
+| `gateway` | configured, not configured, setup checklist, refresh error, not-discoverable and issues, no-decisions warning, snippet with warnings, snippet field error |
+| `routing/profiles` | list, empty, delete confirmation, delete in use |
 | `routing/editor` | new, edit, field errors |
-| `routing/subjects`, `routing/costs`, `routing/import-export` | list, empty, error |
+| `routing/subjects`, `routing/costs`, `routing/import-export` | list, empty, error; import-export also the replace confirmation |
 | `routing/preview` | scored, default, rejected |
 | `models` | catalog with the four statuses, detail panel with cost tier |
 | `analytics/decisions` | mixed sources, filtered, empty |
@@ -74,7 +83,9 @@ labels, target size 24 × 24, reflow at 320 px, status messages, no colour-only 
 **Library grant**: the design plan lists the new and changed components and any new colour role; the planner then
 writes the line `library: console-2 colors=<a> typographies=<b> components=<c>` here through `openspec-update-change`
 before step 2 ("Ask once"). Until that update this change grants no library write. **Library line: pending design
-plan.**
+plan.** The approval update (step 2) also replaces `<components>`, `<frames>` and `<reuse>` in this change's
+`design-os` delta with the approved counts (spec "Gate check" verifies none is left) and, when the approved frames add
+a dialog component, the `aria-modal` count of the `console-accessibility` delta.
 
 **Reviews**: `reviewer` (design) and `a11y-reviewer` after every designer run (from the exports, read-only); at most 3
 fix rounds per run; the a11y verdict lists each WCAG criterion of the brief as pass, fail or needs-build-check.
@@ -111,14 +122,17 @@ Answer (rates and times rounded to 4 and 1 decimals; `lastDecisionAt` RFC 3339 o
   "decisionTimeMs": {"p50": 5, "p95": 85.9},
   "lastDecisionAt": "2026-01-01T10:00:00Z",
   "servedSinceStart": 4567,
-  "rejectedSinceStart": {"unauthorized": 0, "bad_request": 0, "too_large": 0, "unknown_client": 0, "profile_not_allowed": 0},
+  "rejectedSinceStart": {"unauthorized": 0, "bad_request": 0, "too_large": 0, "unknown_client": 0},
+  "notAllowedSinceStart": 0,
   "noDecisionsInWindow": false
 }
 ```
 
-`servedSinceStart` and `rejectedSinceStart` come from `atomic.Int64` counters that `handleRoute` and the router auth
-branch increment next to the Prometheus counters (no metric scraping). `routerConfigured` = `ROUTER_TOKEN` set;
-`gatewayConfigured` = an enabled `agentgateway` provider; `noDecisionsInWindow` = `routerConfigured && decisions == 0`.
+`servedSinceStart`, `rejectedSinceStart` and `notAllowedSinceStart` come from `atomic.Int64` counters that
+`handleRoute` and the router auth branch increment next to the Prometheus counters (no metric scraping;
+`notAllowedSinceStart` counts requests answered from the subject's default profile, P3 D6). `routerConfigured` =
+`ROUTER_TOKEN` set; `gatewayConfigured` = an enabled `agentgateway` provider; `noDecisionsInWindow` =
+`routerConfigured && decisions == 0`.
 
 ### D4 Source filter (normative)
 
@@ -132,7 +146,9 @@ the handler uses it only when `source` is given. Other values → `400 {"error":
 
 - `App.tsx`: routes `gateway` → `GatewayPage`, `routing` → `RoutingPage`; `MainNav` items Gateway (icon `Network`) and
   Routing (icon `Route`) (lucide; the icon list in `penpot.md` grows by the design's icons). Order per the approved
-  frames. `design-os.test.ts` `ROUTE_SECTIONS` gains `gateway: 'gateway'`, `routing: 'routing-profiles'`.
+  frames. `design-os.test.ts` `ROUTE_SECTIONS` gains `gateway: 'gateway'`, `routing: 'routing-profiles'`. The index
+  route and the unknown-path redirect read `routingMode` from the status the app already loads (`GET /admin/status`):
+  `gateway` → `/console/gateway`, otherwise `/console/models` (the field arrives with `release-2-0` M1).
 - API clients: `api/gateway.ts` (`getCatalogStatus`, `getHealth(window)`, `getSnippet(params)`), `api/routing.ts`
   (profiles, default, subjects, costs, import, export, preview); types in `types/gateway.ts` and
   `types/routing-profiles.ts` mirroring the P2, P3 and D3 JSON exactly (snake_case where the API uses it).
@@ -141,14 +157,26 @@ the handler uses it only when `source` is given. Other values → `400 {"error":
   `bad_response` "The gateway's model list was not understood", `too_large` "The gateway's model list is too large",
   `empty` "The gateway lists no concrete model", `store_unavailable` "The catalog could not be stored";
   not-discoverable hint "Wildcard entries hide their models. List the models by name in the gateway's llm.models.");
-  Decision health (D3, window select, warning text "No decisions in this window. If the gateway served requests for
+  Decision health (D3, window select, the values as a table with headers, no chart unless the approved frames add one,
+  then with patterns or labels besides colour and 3:1 segments; a window change announces "Showing the last 15
+  minutes", "Showing the last hour" or "Showing the last 24 hours" once loaded; warning text "No decisions in this window. If the gateway served requests for
   its virtual models, compare pipimink_router_decisions_total with the gateway's requests where
-  agw.ai.original_model is the virtual model; the gateway logs callout failures only at debug level."); Snippet
+  agw.ai.original_model is the virtual model; the gateway logs callout failures only at debug level."); Setup
+  checklist (shown while a part is missing; parts and sources: gateway provider `configured`, catalog models
+  `counts.active > 0`, router token `routerConfigured` of the health answer, tagged gateway models from `GET /models`,
+  default profile from `GET /admin/routing/profiles`, snippet as a link to the generator; state words "done" and "not
+  set"; actions: Providers page, Gateway refresh, the wizard's token generator component, Models page, Routing page);
+  Snippet
   generator (P3 D9 parameters; profiles as a checkbox group; YAML region named "Gateway configuration"; copy through
   `navigator.clipboard.writeText`, failure announced as an alert with "select the text and copy it").
-- Routing page tabs (tabs pattern of `console-accessibility`): Profiles, Clients and users, Costs, Preview, Import and
-  export. The profile editor maps every P3 field; field paths of `invalid_profile` map to controls by the path after
-  `profiles.<name>.` (unknown paths show the message in the form's alert).
+- Routing page tabs (tabs pattern of `console-accessibility`, tab list "Routing sections"): Profiles, Clients and users,
+  Costs, Preview, Import and export. The profile editor maps every P3 field; field paths of `invalid_profile` map to
+  controls by the path after `profiles.<name>.` (unknown paths show the message in the form's alert). Confirmations
+  reuse `ConfirmDialog` (alert dialog, focus on Cancel, Escape cancels, focus returns to the opener): "Delete profile"
+  (`This removes <name>.`) before `DELETE`; on `409 in_use` the dialog closes, the page alert names the references and
+  focus returns to the delete button; "Replace routing data" ("This replaces all profiles, subjects and cost tiers.")
+  before an import with mode replace. The import offers a file button; a drop zone, if the frames show one, is
+  optional.
 - Models page: status text from `enabled`, `tagged`, `removedUpstream`, `removedUpstreamAt` (order of precedence:
   removed upstream, disabled, untagged, active); coverage `<n>/<total>` with total = number of benchmark categories;
   cost tier select 1 to 5 or "none" saving all tiers with `PUT /admin/routing/model-costs` (read first, change one,
@@ -157,21 +185,27 @@ the handler uses it only when `source` is given. Other values → `400 {"error":
 
 ### D6 Setup wizard (normative order)
 
-Status-driven as today (shown while there is no admin key and no model). Steps: 1 Secure (unchanged); 2 Mode (radio
-group "Gateway (recommended)" preselected, "Proxy"; `PATCH /admin/settings` `{"changes":[{"key":"ROUTING_MODE",
+Status-driven as today (shown while there is no admin key and no model; once open it runs to its end in the same
+browser session, even after discovery has created models). Steps: 1 Secure (unchanged); 2 Mode (radio group "Gateway
+(recommended)" and "Proxy", preselected from `routingMode` of `GET /admin/status`, gateway when absent;
+`PATCH /admin/settings` `{"changes":[{"key":"ROUTING_MODE",
 "value":<mode>}]}` in the settings API's existing body shape; `409` → instruction text and continue). Gateway path:
 3 Connect gateway (base URL default `http://agentgateway:4000`, key value; `PUT /admin/api-keys/PIPIMINK_GATEWAY_KEY`,
 `POST /providers` `{"name":"gateway","type":"agentgateway","base_url":…,"api_key_env":"PIPIMINK_GATEWAY_KEY",
 "timeout":"2m","enabled":true}`); 4 Catalog (`POST /models/discover`, then `GET /admin/gateway/catalog`, counts and
 not-discoverable hint); 5 Router token (generated in the browser: 32 random bytes as 64 lower-case hex characters;
-shown in a read-only labelled field with copy; text: set `ROUTER_TOKEN` for PiPiMink and `PIPIMINK_ROUTER_TOKEN` for
-the gateway in your secret store, then restart PiPiMink; never sent to the server, dropped when the step is left);
+shown in a read-only labelled field with copy, the copy announced as "Router token copied"; text: set `ROUTER_TOKEN`
+for PiPiMink and `PIPIMINK_ROUTER_TOKEN` for the gateway in your secret store and restart PiPiMink after finishing the
+wizard (the remaining steps do not need the token); never sent to the server, dropped when the step is left);
 6 Tag models (checkbox group of catalog models, `POST /models/tag`, progress from `GET /models/tag/status` as in the
 Models page); 7 First profile (models checkbox group of tagged models, default model select; `PUT
 /admin/routing/profiles/auto`, `PUT /admin/routing/default-profile` `{"name":"auto"}`); 8 Snippet
-(`GET /admin/routing/gateway-snippet?profile=auto`, YAML region and copy); Done. Proxy path: today's Connect and
-Discover steps. Each step keeps today's skip button where today has one; the gateway path's step list is an ordered
-list with the current step (existing requirement "Setup progress is announced").
+(`GET /admin/routing/gateway-snippet?profile=auto`, YAML region and copy); Done (repeats the restart instruction and
+links the Gateway page). Proxy path: today's Connect and Discover steps. Each step keeps today's skip button where today
+has one; the step list is an ordered list with the current step (requirement "Setup progress is announced"). Values
+entered once (base URL, gateway key name) are carried to later steps, never asked again (WCAG 3.3.7). A setup left
+before Done (closed tab, restart) is finished from the Gateway page's setup checklist (D5), because the wizard no
+longer shows once models exist.
 
 ### D7 Product files (decided)
 
@@ -186,9 +220,12 @@ the approved design adds colour roles.
 - Design: `a11y-reviewer` per designer run (D2).
 - Build, automated: the existing Design OS scan runs on all new files unchanged (contrast pairs of class strings, focus
   outline, target size, 320 px widths, faint text, click handlers); new `web/console/src/a11y.test.tsx` with
-  `axe-core` (dev dependency, lockfile) through a helper `expectNoAxeViolations(container)` with the rule tags of the
-  spec and `color-contrast` disabled; Testing Library tests for names, roles, keyboard (tabs, dialogs with Escape and
-  focus return, checkbox groups), live regions and field errors as the spec scenarios name.
+  `axe-core` (dev dependency, lockfile) through a helper `expectNoAxeViolations(container)` with the rule tags and the
+  best-practice rules `heading-order`, `page-has-heading-one`, `landmark-one-main` and `region` of the spec, and
+  `color-contrast` disabled; pages render inside `AppShell`, Setup and Login inside their own layout, which gains a
+  `main` element (M4, M5). `target-size` stays inconclusive in jsdom (no layout); the Design OS scan's target-size rule
+  covers it. Testing Library tests for names, roles, keyboard (tabs, dialogs with Escape and focus return, checkbox
+  groups), live regions and field errors as the spec scenarios name.
 - Manual before the release (Handoff, owner): screen reader pass (VoiceOver or NVDA) of the gateway setup path and the
   profile editor; reflow at 320 CSS px and 400 % zoom on every new page; keyboard-only walk of every new page with
   visible focus; target sizes on a touch device; text spacing (WCAG 1.4.12) on the Gateway and Routing pages.
@@ -199,10 +236,10 @@ the approved design adds colour roles.
 | --- | --- |
 | `internal/database/gateway_health_live_test.go` (new, PostgreSQL), `analytics_live_test.go` (extended) | health aggregates, source filter |
 | `cmd/server/gateway_health_test.go` (new) | endpoint, window values, counters, admin only, source parameter |
-| `web/console/src/pages/GatewayPage.test.tsx`, `components/gateway/SnippetGenerator.test.tsx` (new) | gateway view, health, snippet |
-| `web/console/src/components/routing-profiles/*.test.tsx` (new) | editor, errors, delete in use, subjects, costs, preview, import |
-| `ModelDashboard.test.tsx`, `RoutingDecisionsList.test.tsx`, `SetupPage.test.tsx`, `AppShell.test.tsx` (extended) | models statuses, decisions columns and filter, wizard order and token, navigation |
-| `web/console/src/a11y.test.tsx` (new) | rule check per page and theme, fixture |
+| `web/console/src/pages/GatewayPage.test.tsx`, `components/gateway/SnippetGenerator.test.tsx` (new) | gateway view, setup checklist, health table and window announcement, snippet |
+| `web/console/src/components/routing-profiles/*.test.tsx` (new) | editor, errors, delete confirmation and delete in use, subjects, costs, preview, import confirmation |
+| `ModelDashboard.test.tsx`, `RoutingDecisionsList.test.tsx`, `SetupPage.test.tsx`, `AppShell.test.tsx`, `App.test.tsx`, `tab-bars.test.tsx` (extended) | models statuses, decisions columns and filter, wizard order, steps, errors, token and copy, navigation names, landing page by mode, Routing tab bar |
+| `web/console/src/a11y.test.tsx` (new) | rule check per page and theme, fixtures |
 | `web/console/src/design-os.test.ts` (extended) | route map, sections |
 
 ## Owner decisions (plan gate)
@@ -228,7 +265,10 @@ The specs are written for the recommended option of each.
   manual checks in Handoff before the release.
 - [Restyled pages break existing tests] → tests may change only where markup changed; removing an accessibility
   assertion is a review blocker.
-- [Wizard order depends on P5 M1] → M4 is last; the other milestones do not depend on P5.
+- [Wizard order depends on P5 M1] → M4 is last; the other milestones do not depend on P5 (without `routingMode` the
+  landing page is Models and the wizard preselects gateway).
+- [The router token needs a restart; the wizard is first-run only] → the restart comes after the wizard; an interrupted
+  setup is finished from the Gateway page's setup checklist.
 - [Token changes ripple into `contrast.md`, `penpot.md` and the Penpot library] → only through the Design OS process;
   the library line names the counts.
 
@@ -240,6 +280,15 @@ and additive).
 ## Approval
 
 Filled by the update after the design step: `design: approved <frame ids> (owner <UTC>)`.
+
+- Plan gate: Q1 A (`axe-core`), Q2 A (router token generated in the browser, shown once), Q3 A (two new menu items),
+  Q4 A (Gateway page always shown): orchestrator recommendation, owner confirmation pending (recorded
+  2026-12-10T12:06Z). `release-2-0` Q1 B (owner): every endpoint stays in both modes; the mode sets the landing page
+  and the wizard's preselection (D5, D6).
+- Plan review round 1 folded in: WCAG 2.2 criteria and focus, hover, disabled and 320 px dark frames in the brief (D2),
+  count placeholders of the `design-os` delta (D2), not-allowed counter (D3), confirmations and health table (D5), wizard
+  restart at the end and the setup checklist (D5, D6), best-practice axe rules (D8), MODIFIED `console-accessibility`
+  requirements for the new navigation, pages, dialogs, tab bar and wizard steps.
 
 ## PR text
 

@@ -11,21 +11,23 @@ design gate of the UI build. Look and layout follow the approved Penpot frames n
 ### Requirement: Approved frames before the UI build
 
 The UI milestones SHALL start only when this change's `design.md` holds a line `design: approved <frame ids>` given by
-the owner after a `design-iteration` run with `a11y-reviewer` in every round, and SHALL build the screens of those
-frames. The backend milestone M0 SHALL not wait for the design.
+the owner after a `design-iteration` run with `a11y-reviewer` in every round and the approval update has set the counts
+of the `design-os` delta, and SHALL build the screens of those frames. The backend milestone M0 SHALL not wait for the
+design.
 
 #### Scenario: Gate check
 
 - **WHEN** a UI milestone starts
-- **THEN** `grep -c '^design: approved ' openspec/changes/console-2/design.md` prints `1`; otherwise it stops with
-  `BLOCKED`
+- **THEN** `grep -c '^design: approved ' openspec/changes/console-2/design.md` prints `1` and
+  `grep -cE '<(components|frames|reuse)>' openspec/changes/console-2/specs/design-os/spec.md` prints `0`; otherwise it
+  stops with `BLOCKED`
 
 ### Requirement: Gateway health endpoint
 
 `GET /admin/gateway/health?window=15m|1h|24h` (admin, default `1h`) SHALL answer, for callout decisions in the window,
 their count, defaults by cause and default rate, cache hit rate, p50 and p95 decision time, the last decision time,
-decisions served and rejections by reason since start, and `noDecisionsInWindow` (router configured, no decision). Any
-other window SHALL answer `400`.
+decisions served, rejections by reason and not-allowed profile requests since start, and `noDecisionsInWindow` (router
+configured, no decision). Any other window SHALL answer `400`.
 
 #### Scenario: Health from rows
 
@@ -58,14 +60,19 @@ those rows; without it the list SHALL be unchanged; another value SHALL answer `
 ### Requirement: Navigation
 
 The shell SHALL offer the items Gateway (`/console/gateway`) and Routing (`/console/routing`) in addition to the
-existing six, each with an icon and a visible or tooltip label, and the root and unknown paths SHALL still lead to
-Models.
+existing six, each with an icon and a visible or tooltip label. The root and unknown paths SHALL lead to Gateway when
+`GET /admin/status` reports `routingMode` `gateway`, and to Models otherwise (also while the field is absent).
 
 #### Scenario: New items
 
 - **WHEN** the shell renders for a signed-in admin
 - **THEN** the navigation landmark holds links named Gateway and Routing that open their pages
   (`web/console/src/components/shell/AppShell.test.tsx`)
+
+#### Scenario: Landing page by mode
+
+- **WHEN** `/console/` opens with a status of `routingMode` `gateway`, then `proxy`, then without the field
+- **THEN** the Gateway page, then the Models page, then the Models page is shown (`web/console/src/App.test.tsx`)
 
 ### Requirement: Gateway connection and catalog view
 
@@ -92,16 +99,38 @@ result.
 - **WHEN** the admin activates the refresh button and discovery succeeds
 - **THEN** a status message announces the result and the status is reloaded
 
+### Requirement: Gateway setup checklist
+
+While a part of the gateway path is missing, the Gateway page SHALL show a checklist with each part's state in words and
+its action: gateway provider, catalog models, router token (its action shows the wizard's token generator), tagged
+gateway models, default profile and snippet, so a setup interrupted by a restart can be finished without the first-run
+wizard.
+
+#### Scenario: After a restart
+
+- **WHEN** the catalog status is configured with active models, the health answer has `routerConfigured` false, and no
+  default profile exists
+- **THEN** the checklist shows "Router token: not set" with a button "Generate router token", "Default profile: not set"
+  with a link to the Routing page, and the done parts say "done" (`web/console/src/pages/GatewayPage.test.tsx`)
+
 ### Requirement: Decision health view
 
-The Gateway page SHALL show the health endpoint's values for a selectable window and, when `noDecisionsInWindow` is
-true, a warning that explains how to compare `pipimink_router_decisions_total` with the gateway's traffic for the
-virtual model (`agw.ai.original_model`), because the gateway reports callout failures only at debug level.
+The Gateway page SHALL show the health endpoint's values for a selectable window as text or in a table with headers (a
+chart MAY add to them, with series told apart by more than colour and graphic parts at 3:1) and, when
+`noDecisionsInWindow` is true, a warning that explains how to compare `pipimink_router_decisions_total` with the
+gateway's traffic for the virtual model (`agw.ai.original_model`), as the gateway logs callout failures only at debug
+level.
 
 #### Scenario: Warning
 
 - **WHEN** the health answer has `noDecisionsInWindow` true
 - **THEN** the warning names both signals and is a status message, not only a colour (`GatewayPage.test.tsx`)
+
+#### Scenario: Values in a table
+
+- **WHEN** the health answer of design D3 is shown
+- **THEN** decisions, each default cause, default rate, cache hit rate, p50, p95, served and each rejection count are
+  cells of a table whose cells have row or column headers
 
 ### Requirement: Snippet generator view
 
@@ -139,8 +168,10 @@ the referencing subjects or the default.
 
 #### Scenario: Delete in use
 
-- **WHEN** the API answers `409` with a client reference
-- **THEN** the confirmation shows the client's name and the profile stays in the list
+- **WHEN** the admin confirms deleting a profile in the "Delete profile" alert dialog and the API answers `409` with a
+  client reference
+- **THEN** the dialog closes, an element with the alert role names the client, the profile stays in the list, and
+  focus is on the profile's delete button (`web/console/src/components/routing-profiles/ProfileList.test.tsx`)
 
 ### Requirement: Subjects, costs, preview, import and export views
 
@@ -156,8 +187,9 @@ scores, and import (replace or merge) and export the routing document.
 
 #### Scenario: Import replace needs confirmation
 
-- **WHEN** the admin imports a file with mode replace
-- **THEN** a confirmation names the mode before `POST /admin/routing/import?mode=replace` is sent
+- **WHEN** the admin imports a file with mode replace, once confirming and once pressing Escape
+- **THEN** an alert dialog named "Replace routing data" names the mode; only the confirmed import sends
+  `POST /admin/routing/import?mode=replace`, and after Escape focus is back on the import button
 
 ### Requirement: Gateway-backed models view
 
@@ -183,9 +215,10 @@ through the API's `source` parameter.
 
 ### Requirement: Setup wizard with gateway mode
 
-The wizard SHALL ask for the mode after the admin key, with gateway preselected; the gateway path SHALL connect the
-gateway (`agentgateway` provider and PiPiMink's key in the vault), discover and show the catalog, show a generated router
-token once, tag models, create the default profile `auto` and show its snippet; the proxy path SHALL be today's.
+The wizard SHALL ask for the mode after the admin key, preselected from `routingMode` of `GET /admin/status` (gateway
+when absent); the gateway path SHALL connect the gateway (`agentgateway` provider and PiPiMink's key in the vault),
+discover and show the catalog, show a generated router token once, tag models, create the default profile `auto`, show
+its snippet and end with the restart for `ROUTER_TOKEN`; the proxy path SHALL be today's.
 
 #### Scenario: Gateway path requests
 
@@ -200,7 +233,9 @@ token once, tag models, create the default profile `auto` and show its snippet; 
 
 - **WHEN** the router token step renders
 - **THEN** it shows a 64-character hex token from `crypto.getRandomValues`, names `ROUTER_TOKEN` and
-  `PIPIMINK_ROUTER_TOKEN`, sends the token in no request, and leaving the step removes it from the page
+  `PIPIMINK_ROUTER_TOKEN`, says to restart PiPiMink after the wizard (not now), announces "Router token copied" after
+  copy, sends the token in no request, and leaving the step removes it from the page; the Done step repeats the restart
+  instruction
 
 #### Scenario: Read-only configuration
 

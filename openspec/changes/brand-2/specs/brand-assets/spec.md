@@ -101,9 +101,11 @@ the dark theme, with an empty `alt` where the visible text "PiPiMink" sits next 
 
 #### Scenario: Shell logo
 
-- **WHEN** `AppShell` renders in the light and in the dark theme
-- **THEN** each of its logo places shows exactly one visible symbol image of the theme's variant, every logo image has
-  `alt=""`, and the name "PiPiMink" is still read once per place (`web/console/src/components/shell/AppShell.test.tsx`)
+- **WHEN** `AppShell` renders (`web/console/src/components/shell/AppShell.test.tsx`; jsdom applies no Tailwind CSS, so
+  the visible variant per theme is part of the manual check)
+- **THEN** each of its logo places holds `logo-symbol-light.svg` with the class `dark:hidden` and `logo-symbol-dark.svg`
+  with the classes `hidden` and `dark:block`, every logo image has `alt=""`, and the name "PiPiMink" is read once per
+  place
 
 ### Requirement: README and docs use the brand assets
 

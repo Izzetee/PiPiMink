@@ -11,13 +11,15 @@ it, section 8 runs for each. "Test first" means the named test is written and se
   written; check: `openspec validate gateway-catalog --strict` passes
 - [x] 1.2 Plan hygiene; check: `openspec validate --all --strict` passes, markdownlint passes on the change files, the
   secret grep and the public text check on the branch diff print `0`
+- [x] 1.3 Plan review round 1 folded in (design "Approval"), delta `router-decision-api` added; check:
+  `openspec validate --all --strict` passes
 
 ## 2. M1 Configuration and type
 
 - [ ] 2.1 Test first: `internal/config/gateway_config_test.go` (spec "Gateway provider type" "Valid example" and
-  "Invalid gateway providers"; "Catalog configuration" both scenarios; status line), then
+  "Invalid gateway providers"; "Catalog configuration" both scenarios; status line; "Anonymous chat warning"), then
   `config.ProviderTypeAgentGateway`, `internal/config/gateway.go` (`ValidateGatewayProviders`, `GatewayProvider`,
-  `ModelNamePattern`), the two `Config` fields and `Load()` rules of D3, the two `reservedNames` entries and
+  `gatewayCatalogWarnings`), the two `Config` fields and `Load()` rules of D3, the two `reservedNames` entries and
   `docs/examples/providers.agentgateway.json`; check: `go test -short ./internal/config/...` passes
 - [ ] 2.2 Provider API validation in `handleAddProvider`, `handleUpdateProvider`, `handleToggleProvider` (D2); check:
   spec "Second gateway through the API" passes (`cmd/server/gateway_catalog_test.go`)
@@ -28,8 +30,9 @@ it, section 8 runs for each. "Test first" means the named test is written and se
   then `internal/llm/gateway_catalog.go` (D4); check: `go test -short ./internal/llm/...` passes with no existing
   `internal/llm` test file modified
 - [ ] 3.2 Test first: `internal/models/available_test.go`, then `RemovedUpstreamAt`, `Available()`, the three filters
-  and `FromDatabaseMap` (D6), the `ChatWithModelContext` check and the P1 candidate filter; check: spec "Collection
-  filters" and "Decision endpoint skips a removed model" (`cmd/server/gateway_route_test.go`) pass
+  and `FromDatabaseMap` (D6), the `ChatWithModelContext` check and the P1 candidate filter with the gateway-source rule;
+  check: spec "Collection filters", "Decision endpoint skips a removed model" and "Direct-source model skipped"
+  (`cmd/server/gateway_route_test.go`) pass
 
 ## 4. M1 Database
 
@@ -58,8 +61,8 @@ it, section 8 runs for each. "Test first" means the named test is written and se
   test passes
 - [ ] 6.2 Test first: spec "Benchmark and tagging path" and "Non-chat model kept", then the `fetchAndTagModels`,
   `tagModels` (no deletion, removed targets skipped) and `handleTestProvider` branches (D7); check: the named tests pass
-- [ ] 6.3 Test first: spec "Profile validation" and "Judge and selection model", then the issues of D9 and the gauge;
-  check: the named tests pass
+- [ ] 6.3 Test first: spec "Profile validation", "Disabled model is in the catalog" and "Judge and selection model",
+  then the issues of D9 and the gauge; check: the named tests pass
 - [ ] 6.4 Console: `agentgateway` in `ProviderType` and the `ProviderModal.tsx` select (D2), test
   `ProviderModal.test.tsx`; check: `cd web/console && npm run lint && npx tsc --noEmit && npm test` passes
 

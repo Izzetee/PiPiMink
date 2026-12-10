@@ -31,7 +31,8 @@ a later, separately run autonomous build project from this specification.
   change replaces LLM-based routing by measured evidence; proxy mode keeps its LLM selector unchanged. No cost signal.
 - **Budget**: the answer comes within `ROUTER_DECISION_BUDGET` (default `700ms`, below the documented gateway
   `requestTimeout: 1s`); on budget exhaustion, no candidate or an internal error the endpoint answers `200` with the
-  profile's default model and counts the cause.
+  profile's default model and counts the cause. A test asserts the p95 decision time of the deterministic path below
+  `300ms` (the issue's target) and SETUP documents the measured values.
 - **Observability**: Prometheus counters for decisions served (the signal that reveals a silently failing callout),
   default answers by cause, rejections by cause, tie-breaker cache hits, and a decision-time histogram. Each answer adds
   a row to the routing decision log with source `gateway-callout`, client, profile, requested name, decision id and

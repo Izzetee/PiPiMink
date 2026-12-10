@@ -73,11 +73,11 @@ working directory) is missing or invalid. When `ROUTER_TOKEN` is unset, the prof
 
 ### Requirement: Profiles file
 
-The profiles file SHALL be a JSON object with `version` 1, `profiles` (a non-empty map from a name matching
-`^[a-z0-9][a-z0-9_-]{0,63}$` to `models`, `default_model` and optional `reasoning_effort`), optional `clients` (client
-to profile name) and optional `default_profile`. `models` SHALL be non-empty and unique, each 1 to 200 characters;
-`default_model` SHALL be one of them; `reasoning_effort` SHALL be empty, `minimal`, `low`, `medium` or `high`. Unknown
-fields SHALL be rejected.
+The profiles file SHALL be a JSON object with `version` 1, `profiles` (1 to 100 names matching
+`^[a-z0-9][a-z0-9_-]{0,63}$`, each with `models`, `default_model` and optional `reasoning_effort`), optional `clients`
+(at most 10000, client name to profile) and optional `default_profile`, validated as design D3 lists: `models` 1 to 200
+unique names matching the model name pattern and no profile name, `default_model` among them. Unknown fields SHALL be
+rejected.
 
 #### Scenario: Valid example
 
@@ -86,9 +86,10 @@ fields SHALL be rejected.
 
 #### Scenario: Invalid files
 
-- **WHEN** a table test loads files with: `version` 2, no profiles, an unknown field, a bad profile name, empty
-  `models`, a duplicate model, a `default_model` outside `models`, `reasoning_effort` `max`, an empty client name, a
-  client mapped to a missing profile, a `default_profile` naming a missing profile, invalid JSON
+- **WHEN** a table test loads files with: `version` 2, no profiles, 101 profiles, an unknown field, a bad profile name,
+  empty `models`, a duplicate model, a model name with a space, a model named like a profile, a `default_model` outside
+  `models`, `reasoning_effort` `max`, an empty client name, a client name with a newline, a client mapped to a missing
+  profile, a `default_profile` naming a missing profile, invalid JSON
 - **THEN** each fails with an error that names the offending JSON path, e.g. `profiles.std.default_model`
   (`internal/config/router_profiles_test.go`)
 
@@ -270,6 +271,18 @@ increment `pipimink_router_defaults_total{reason=<cause>}`.
 
 - **WHEN** the decision step panics
 - **THEN** the response is `200` with the `default_model` and reason `default=error`, and the server keeps serving
+
+### Requirement: Decision latency
+
+On the deterministic path (tie-breaker off) with 20 candidates, the 95th percentile of the time from receiving a request
+to the end of its answer, over 500 sequential decisions through the server's HTTP handler chain, SHALL stay below
+`300ms` for request bodies of 2 KiB and of 1 MiB.
+
+#### Scenario: p95 below the target
+
+- **WHEN** `cmd/server/router_latency_test.go` runs its fixed workload of design D8 (seeded registry of 20 candidates,
+  500 decisions per body size)
+- **THEN** the p95 of each body size is below `300ms`, and the test logs p50, p95 and max per size
 
 ### Requirement: Callout decision log
 

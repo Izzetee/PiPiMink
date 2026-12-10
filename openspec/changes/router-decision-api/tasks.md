@@ -12,12 +12,14 @@ and seen failing before the code (TDD).
   passes
 - [x] 1.2 Plan hygiene; check: `openspec validate --all --strict` passes, markdownlint passes on the change files, the
   secret grep and the public text check on the branch diff print `0`
+- [x] 1.3 Plan review round 1 and the owner's plan-gate answers folded in (design "Approval"); check:
+  `openspec validate --all --strict` passes
 
 ## 2. M1 Configuration
 
 - [ ] 2.1 Test first: `internal/config/router_profiles_test.go` (spec "Profiles file": valid example, invalid-file
-  table), then `internal/config/router_profiles.go` and `router-profiles.example.json` per design D3; check:
-  `go test -short ./internal/config/...` passes
+  table), then `internal/config/router_profiles.go` with `config.ModelNamePattern` and `router-profiles.example.json`
+  per design D3; check: `go test -short ./internal/config/...` passes
 - [ ] 2.2 Test first: `internal/config/router_config_test.go` (spec "Router configuration at start" scenarios "Short
   token", "Missing profiles file", "Bad budget", "Router disabled"; spec "Reserved router names" via `ValidateKeyName`),
   then the four `Config` fields and `Load()` rules of D3 and the four `reservedNames` entries; check: the named tests pass
@@ -45,16 +47,17 @@ and seen failing before the code (TDD).
   `handleRoute` with D4 parsing, profile resolution, the `routeDecide` seam and D8 budget handling; check: the named
   tests pass
 - [ ] 5.3 `DecideModelBasedOnCapabilitiesContext` in `internal/llm/model_selection.go` with the old method as a wrapper
-  (D7), the optional `contextDecider` assertion and the tie-breaker in `handleRoute`; check: spec "Optional LLM
-  tie-breaker" scenarios pass (`router_handlers_test.go`, `router_tiebreak_test.go`) and `go test -short ./internal/llm/...`
-  passes with no `internal/llm` test file modified
+  and the selector log lines of D7 that print a name only when it is in the given set, the optional `contextDecider`
+  assertion and the tie-breaker in `handleRoute`; check: spec "Optional LLM tie-breaker" scenarios and the log-privacy
+  scenario "Selector answer echoes the prompt" pass (`router_handlers_test.go`, `router_tiebreak_test.go`) and
+  `go test -short ./internal/llm/...` passes with no `internal/llm` test file modified
 - [ ] 5.4 Test first: `cmd/server/router_metrics_test.go`, then `cmd/server/router_metrics.go` with pre-initialised
   labels (D10) and the counter calls in middleware and handler; check: spec "Router metrics" scenario passes
 - [ ] 5.5 Test first: `cmd/server/router_privacy_test.go` (log-privacy delta, both scenarios); check: passes with the
   handler, default and rejection paths of 5.2 to 5.4
-- [ ] 5.6 `cmd/server/router_bench_test.go` `BenchmarkRouteDecision` (20 candidates, 1 MiB and 10 MiB bodies); check:
-  `go test -run '^$' -bench BenchmarkRouteDecision ./cmd/server/` runs, and the measured time per decision is written
-  into the SETUP section of task 6.1
+- [ ] 5.6 `cmd/server/router_latency_test.go` `TestRouteDecisionLatency` (spec "Decision latency", workload of D8);
+  check: `go test -short -run TestRouteDecisionLatency -v ./cmd/server/` passes, and the logged p50, p95 and max per
+  body size are written into the SETUP section of task 6.1 with the CPU class and Go version
 
 ## 6. M1 Docs and contract
 

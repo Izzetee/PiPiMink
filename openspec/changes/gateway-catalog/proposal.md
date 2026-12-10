@@ -24,6 +24,7 @@ own client key. Implementation is a later, separately run autonomous build proje
   missing upstream get `removed_upstream_at`; names that return lose it. A failed or empty refresh changes nothing.
 - **Removed models are not routable**: proxy routing, `POST /v1/route` candidates, benchmarks and tagging skip them;
   their enabled flag, tags and benchmark history stay; they become available again when the gateway lists them again.
+  With a gateway provider the callout answers only models of the gateway source.
 - **Status API** `GET /admin/gateway/catalog` (admin): connection state with a fixed error code, counts, the
   not-discoverable and excluded entries, and **issues**: profile models, profile defaults, the selection model and the
   judge model that are not in the catalog (profile validation against the catalog).
@@ -44,8 +45,8 @@ own client key. Implementation is a later, separately run autonomous build proje
 
 ### Modified Capabilities
 
-None (the P1 decision endpoint already restricts candidates to available registry models; this change defines when a
-model is available).
+- `router-decision-api` (from P1, archived before this change): the callout's candidates are available models and,
+  while an `agentgateway` provider is enabled, only models of its source.
 
 ## Impact
 

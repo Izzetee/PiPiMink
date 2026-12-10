@@ -5,9 +5,10 @@
 ### Requirement: Router configuration at start
 
 The service SHALL refuse to start, with an error that names the variable or file and the problem but never the token,
-if `ROUTER_TOKEN` is set and shorter than 32 characters, if `ROUTER_TOKEN` is set and `ROUTER_DECISION_BUDGET` is not a
-Go duration greater than 0 and below `10s`, if `ROUTER_PROFILES_FILE` is set and names a missing file, or if the
-profiles file exists and is invalid. A missing file at the default path SHALL be no error.
+if `ROUTER_TOKEN` is set and shorter than 32 characters, if `ROUTER_DECISION_BUDGET` is set and is not a Go duration
+greater than 0 and below `10s` (with or without `ROUTER_TOKEN`, as proxy mode uses the budget), if
+`ROUTER_PROFILES_FILE` is set and names a missing file, or if the profiles file exists and is invalid. A missing file at
+the default path SHALL be no error.
 
 #### Scenario: Short token
 
@@ -22,8 +23,8 @@ profiles file exists and is invalid. A missing file at the default path SHALL be
 
 #### Scenario: Bad budget
 
-- **WHEN** `ROUTER_DECISION_BUDGET` is `0s`, `-1s`, `10s` or `abc` with `ROUTER_TOKEN` set
-- **THEN** loading fails with an error that names `ROUTER_DECISION_BUDGET`
+- **WHEN** `ROUTER_DECISION_BUDGET` is `0s`, `-1s`, `10s` or `abc`, once with `ROUTER_TOKEN` set and once unset
+- **THEN** loading fails with an error that names `ROUTER_DECISION_BUDGET` (`internal/config/router_config_test.go`)
 
 #### Scenario: Missing default file
 
@@ -117,6 +118,13 @@ The service SHALL resolve the profile as `routing-profiles` "Profile resolution"
 - **THEN** the response is `403` with `{"error":"unknown_client"}` and
   `pipimink_router_rejected_total{reason="unknown_client"}` rises
 
+#### Scenario: Direct-source model skipped
+
+- **WHEN** an `agentgateway` provider named `gateway` is enabled and a profile allows `m-a` (source `gateway`) and `m-d`
+  (source `openai`, better scores)
+- **THEN** `POST /v1/route` answers `m-a`; without the gateway provider it answers `m-d`
+  (`cmd/server/gateway_route_test.go`)
+
 ### Requirement: Deterministic scoring
 
 Without the tie-breaker the answer SHALL be a pure function of the decision input, the resolved profile, the cost tiers
@@ -156,13 +164,26 @@ Classification SHALL follow P1's design D5, scoring the `routing-profiles` "Weig
 
 `GET /metrics` SHALL expose `pipimink_router_decisions_total{outcome}` (`scored`, `tiebreak`, `default`),
 `pipimink_router_defaults_total{reason}` (`budget`, `no_candidates`, `error`),
-`pipimink_router_rejected_total{reason}` (`unauthorized`, `bad_request`, `too_large`, `unknown_client`,
-`profile_not_allowed`), `pipimink_router_cache_hits_total` and the histogram
+`pipimink_router_rejected_total{reason}` (`unauthorized`, `bad_request`, `too_large`, `unknown_client`),
+`pipimink_router_not_allowed_total`, `pipimink_router_cache_hits_total` and the histogram
 `pipimink_router_decision_duration_seconds`. No label SHALL carry a client, user, model or prompt value.
 
 #### Scenario: Counters after decisions
 
-- **WHEN** one scored, one tie-broken and one budget-default decision are answered and one request is rejected as not
-  allowed
+- **WHEN** one scored, one tie-broken and one budget-default decision are answered, the scored one for a requested
+  profile the client may not use
 - **THEN** `/metrics` shows `outcome="scored"` 1, `outcome="tiebreak"` 1, `outcome="default"` 1, `reason="budget"` 1,
-  `reason="profile_not_allowed"` 1 and a histogram count of 3 (`cmd/server/router_metrics_test.go`)
+  `pipimink_router_not_allowed_total` 1 and a histogram count of 3 (`cmd/server/router_metrics_test.go`)
+
+### Requirement: Proxy mode unchanged
+
+Without routing profiles, `/chat`, `/v1/chat/completions`, `/v1/models` and the Ollama-compatible endpoints SHALL behave
+as before and the router SHALL add no step to them; with profiles they SHALL follow `routing-profiles` "Proxy mode uses
+profiles".
+
+#### Scenario: Existing tests untouched
+
+- **WHEN** the build is complete
+- **THEN** `git diff --name-only --diff-filter=MD origin/main...HEAD -- 'cmd/server/*_test.go' 'internal/llm/*_test.go'`
+  lists no file other than `cmd/server/gateway_catalog_test.go`, `cmd/server/router_handlers_test.go` and
+  `cmd/server/router_metrics_test.go`, and `go test -short ./...` passes

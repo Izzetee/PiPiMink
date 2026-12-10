@@ -77,7 +77,12 @@ goes into the settings registry. Selection default: after providers are loaded a
 is already applied to the environment by then), `cfg.ModelSelectionProvider` is set to the gateway provider's name.
 `BENCHMARK_JUDGE_PROVIDER` keeps its fallback to the selection provider, so the judge follows. Start-up logs one line
 from a helper `gatewayCatalogStatusLine(cfg)`: `Gateway catalog: provider=<name> refresh=<d> exclude=<n>` or
-`Gateway catalog: no agentgateway provider configured`.
+`Gateway catalog: no agentgateway provider configured`. When an enabled gateway provider exists and
+`REQUIRE_AUTH_FOR_CHAT` is false, start-up also logs `Gateway catalog: warning: REQUIRE_AUTH_FOR_CHAT=false lets
+anonymous chat requests reach gateway models with PiPiMink's gateway key` (helper `gatewayCatalogWarnings(cfg)`, checked
+by the config test). The proxy chat endpoints stay open in every routing mode (`release-2-0`), so SETUP recommends
+`REQUIRE_AUTH_FOR_CHAT=true` with a gateway provider. No status flag: `GET /admin/status` is public and would advertise
+the open path.
 
 ### D4 Fetch and classification (normative)
 
@@ -101,14 +106,15 @@ func (c *Client) FetchGatewayCatalog(ctx context.Context, p config.ProviderConfi
   `net.Error` with `Timeout()`; status outside 2xx → `http_status` with the code; body read through
   `io.LimitReader(body, 4<<20+1)`, more than 4 MiB → `too_large`; not a JSON object or `data` not an array →
   `bad_response`; more than 5000 elements in `data` → `too_large`. The error string is
-  `gateway catalog: <code>` plus ` <status>` for `http_status`; it never contains the body.
+  `gateway catalog: <code>`, for `http_status` followed by a space and the status code; it never contains the body.
 - Each element that is not an object or has no string `id` → `InvalidCount++`. For each `id`, in this order:
   contains `*` → not discoverable when the id with every `*` removed matches the name pattern, else invalid;
   does not match `^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$` → invalid; in `exclude` (exact match) → excluded;
   otherwise concrete. Duplicates count once per class.
-- The name pattern is exported as `config.ModelNamePattern` (a compiled regexp in `internal/config/gateway.go`) and
-  reused by D3 and P3. It keeps quotes, spaces, newlines, `#`, `{`, `}`, `[`, `]`, `,`, `*`, `&`, `!`, `|`, `>`, `'`,
-  `"`, `%` and `` ` `` out of every registered name, so names are safe in YAML, JSON, CEL strings and the console.
+- The name pattern is P1's `config.ModelNamePattern` (`internal/config/router_profiles.go`), reused by D3 and P3, so
+  registry, catalog and profile names follow one rule that keeps quotes, spaces, newlines, `#`, `{`, `}`, `[`, `]`,
+  `,`, `*`, `&`, `!`, `|`, `>`, `'`, `"`, `%` and `` ` `` out of every registered name (safe in YAML, JSON, CEL strings
+  and the console).
 
 `GetModelsByProvider` stays unchanged; callers branch on the type (D7).
 
@@ -164,7 +170,11 @@ records `lastError` `store_unavailable` and writes nothing. New tests use a mock
 - `ChatWithModelContext` uses `!modelInfo.Available()` for the existing disabled answer.
 - `handleOpenAIModels` (`GET /v1/models` of the proxy) lists only `Available()` models instead of `info.Enabled`.
 - P1's `/v1/route` candidate filter uses `Available()` (it may read `Enabled` directly today; the build changes that
-  one condition).
+  condition) and, when `GatewayProvider` returns an enabled provider, also requires `Source ==` its name, so a callout
+  never answers a model the gateway does not serve; without a gateway provider the source is not checked (P1
+  behaviour). A default answer (P1 D8) still names the profile's `default_model` even when it is unavailable or outside
+  the catalog: the gateway then cannot forward that name and serves its `failureMode.fallback` (spike T8); PiPiMink
+  counts the default answer and reports the issue `default_model_not_in_catalog` (D9).
 - `tagModels` skips a target whose registry entry is removed: log `tag: skipping <name> (<source>): removed upstream`,
   counted in `FailedModels`. `runBenchmarks` already takes `GetEnabledModels()`.
 - `handleListModels` adds `"removedUpstream": info.RemovedUpstreamAt != ""` and `"removedUpstreamAt":
@@ -281,7 +291,8 @@ In `cmd/server/gateway_catalog.go` with the existing `registerOrGet*` helpers (a
   (tag them in the console or with `POST /models/tag`); removed models stay with their history and return
   automatically; the status endpoint, its error codes and issues; the metrics and an example staleness alert in words;
   the model registry is keyed by name, so a direct provider must not expose a model with the same name as a gateway
-  model.
+  model; with a gateway provider set `REQUIRE_AUTH_FOR_CHAT=true`, because the proxy chat endpoints otherwise let
+  anonymous callers use gateway models with PiPiMink's own key.
 - `.env.example`: commented block with the two names and defaults. Configuration reference rows. Swagger annotations on
   the status handler, regenerated `docs/`. `CHANGELOG.md` under `[Unreleased]`.
 
@@ -289,14 +300,14 @@ In `cmd/server/gateway_catalog.go` with the existing `registerOrGet*` helpers (a
 
 | File | Covers |
 | --- | --- |
-| `internal/config/gateway_config_test.go` (new) | example file loads, invalid-provider table, interval and exclude values, selection default both ways, reserved names, status line |
+| `internal/config/gateway_config_test.go` (new) | example file loads, invalid-provider table, interval and exclude values, selection default both ways, reserved names, status line, anonymous chat warning |
 | `internal/llm/gateway_catalog_test.go` (new) | classification fixture, key header, error codes incl. 4 MiB and 5000 limits, error strings without body |
 | `internal/models/available_test.go` (new) | `Available()`, the three collection filters, `FromDatabaseMap` with and without the key |
 | `internal/database/gateway_catalog_sqlmock_test.go` (new) | the four statements in one transaction, rollback on error |
 | `internal/database/gateway_catalog_live_test.go` (new, PostgreSQL) | add, remove, restore counts; tags, flags and benchmark rows untouched |
 | `internal/database/database_sqlmock_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` (updated) | new column in `GetAllModels`, latest version 3, column on old rows |
 | `cmd/server/gateway_catalog_test.go` (new; mock type embedding `*MockDB`) | provider API validation, refresh flow, empty and failed refresh, status API, admin-only, serialised refreshes, discover, update and tag without deletion, provider test endpoint, issues, metrics, tagging, benchmark and judge path against a stub gateway |
-| `cmd/server/gateway_route_test.go` (new) | `POST /v1/route` skips a removed model |
+| `cmd/server/gateway_route_test.go` (new) | `POST /v1/route` skips a removed model and, with a gateway provider, a direct-source model |
 | `web/console/src/components/provider-management/ProviderModal.test.tsx` (new) | the type select offers `agentgateway` and submits it |
 
 Fixture `cmd/server/testdata/gateway/v1-models.json`:
@@ -343,6 +354,16 @@ The specs are written for the recommended option of each.
 - [`MODEL_SELECTION_PROVIDER` default changes when a gateway provider is added] → only for configurations that set the
   new type; logged at start; explicit values win.
 - [Console shows a removed model as enabled until P4] → `GET /models` carries the state; P4 shows it.
+- [Anonymous proxy chat with a gateway provider uses PiPiMink's broad gateway key, bypassing the gateway's per-client
+  keys] → start-up warning, SETUP recommends `REQUIRE_AUTH_FOR_CHAT=true`.
+
+## Approval
+
+- Plan gate: Q1 A (provider type `agentgateway`), Q2 A (removed models return automatically), Q3 A (new models
+  untagged), Q4 A (`5m`): orchestrator recommendation, owner confirmation pending (recorded 2026-12-10T12:06Z).
+- Plan review round 1 folded in: callout candidates limited to the gateway source and default answers outside the
+  catalog (D6), catalog membership independent of the enabled flag (spec "Catalog issues"), anonymous chat warning
+  (D3), model name pattern from P1 (D4).
 
 ## Migration Plan
 

@@ -11,6 +11,8 @@ first" means the named test is written and seen failing first.
   (`brand-assets`, `design-os` delta) and tasks written; check: `openspec validate brand-2 --strict` passes
 - [x] 1.2 Plan hygiene; check: `openspec validate --all --strict` passes, markdownlint passes on the change files, the
   secret grep and the public text check on the branch diff print `0`
+- [x] 1.3 Plan review round 1 folded in (design "Approval"), delta `console-accessibility` added; check:
+  `openspec validate --all --strict` passes
 
 ## Before the build: design step (owner-attended, no checkboxes)
 
@@ -25,9 +27,10 @@ first" means the named test is written and seen failing first.
 
 - [ ] 2.1 Check the gate; check: spec "Gate check" (`grep -c '^design: approved ' openspec/changes/brand-2/design.md`
   prints `1`, seven SVG sources exist), else stop with `BLOCKED: brand-2 design not approved`
-- [ ] 2.2 Test first: brand palette case in `web/console/src/design-os.test.ts` (spec "Brand palette drift"), then
-  `"brand"` in `colors.json` and the `--color-brand-*` steps in `app.css` (D3); check: `cd web/console && npm test`
-  passes
+- [ ] 2.2 Test first: brand palette case in `web/console/src/design-os.test.ts` (spec "Brand palette drift") and the
+  contrast scan fixtures of the `console-accessibility` delta ("Low brand step fails", "Resolved like its palette"),
+  then `"brand"` in `colors.json`, the `--color-brand-*` steps in `app.css` and the palette mapping in `parseColour`
+  (D3); check: `cd web/console && npm test` passes
 
 ## 3. Vector sources and checks
 
@@ -63,4 +66,6 @@ first" means the named test is written and seen failing first.
 - Owner, after the merge: upload `assets/brand/png/social-preview-1280x640.png` as the repository's social preview in
   the GitHub settings (a repository setting; agents never change settings).
 - Owner, in Penpot after approval: move the approved boards from `wip/brand-2` into `main` (agents never move boards).
+- Owner, before the 2.0 release: check in a browser that the shell shows the light symbol in the light theme and the
+  dark symbol in the dark theme (jsdom cannot apply the Tailwind classes).
 - Release tag and release notes stay with the owner.

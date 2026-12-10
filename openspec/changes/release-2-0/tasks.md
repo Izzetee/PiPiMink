@@ -12,6 +12,8 @@ each. "Test first" means the named test is written and seen failing first. The r
   `openspec validate release-2-0 --strict` passes
 - [x] 1.2 Plan hygiene; check: `openspec validate --all --strict` passes, markdownlint passes on the change files, the
   secret grep and the public text check on the branch diff print `0`
+- [x] 1.3 Plan review round 1 and the owner's plan-gate answers folded in (design "Approval"); check:
+  `openspec validate --all --strict` passes
 
 ## 2. M1 Configuration and setting
 
@@ -19,13 +21,13 @@ each. "Test first" means the named test is written and seen failing first. The r
   name"), then `Config.RoutingMode`, the registry entry and the setter (D2); check: `go test -short ./internal/config/...`
   passes
 
-## 3. M1 Resolution, notice, gate
+## 3. M1 Resolution, notice, endpoints
 
-- [ ] 3.1 Test first: `cmd/server/routing_mode_test.go` (spec "Default table", "Existing installation notice",
-  "Gateway warnings"), then `resolveRoutingMode`, the atomic state and the start-up lines (D2, D3) in `Run`; check: the
+- [ ] 3.1 Test first: `cmd/server/routing_mode_test.go` (spec "Default table", "Gateway instance stays in gateway
+  mode", "Existing installation notice", "Gateway warnings"), then `resolveRoutingMode`, the atomic state and the start-up lines (D2, D3) in `Run`; check: the
   named tests pass
-- [ ] 3.2 Test first: spec "Chat in gateway mode", "Other endpoints", then `requireProxyMode` on the five routes (D4);
-  check: the named tests pass and spec "Proxy mode unchanged" holds
+- [ ] 3.2 Test first: spec "Chat in gateway mode", "Other endpoints" (D4: no route reads the mode); check: the named
+  tests pass and spec "Proxy mode unchanged" holds
 - [ ] 3.3 Test first: spec "Switch to proxy" and the invalid patch, then the settings hook; check: `go test -race
   -run RoutingMode ./cmd/server/` passes
 

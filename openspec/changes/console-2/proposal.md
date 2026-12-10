@@ -20,16 +20,17 @@ may be built before the design is approved.
 - **New section Gateway** (`/console/gateway`): connection and catalog status (provider, last refresh, error code in
   words, counts, not-discoverable entries with a hint, excluded names, catalog issues, refresh); decision endpoint
   health (decisions, default rate by cause, cache hit rate, p50 and p95 decision time, decisions served since start,
-  rejections, a warning with a comparison hint when no decision arrived in the window); the gateway snippet generator.
+  rejections, a warning with a comparison hint when no decision arrived in the window); a setup checklist that finishes
+  an interrupted gateway setup; the gateway snippet generator. In gateway mode the console opens on this page.
 - **New section Routing** (`/console/routing`): profiles (list, create, edit, delete with references), default profile,
   client and user defaults, model cost tiers, decision preview, import and export.
 - **Models**: gateway-backed catalog with source, status in words (active, removed upstream with date, disabled,
   untagged), benchmark coverage and cost tier.
 - **Routing decisions** (Analytics): source (`gateway-callout` or `proxy`) with a filter, profile, client and default
   cause.
-- **Setup wizard**: a mode step (gateway recommended and preselected, proxy optional), the gateway path (connect the
-  gateway, PiPiMink's gateway key, discovery and catalog result, router token shown once, tagging, first profile
-  `auto`, snippet), the existing proxy path.
+- **Setup wizard**: a mode step (gateway recommended and preselected unless the status reports proxy mode, proxy
+  optional), the gateway path (connect the gateway, PiPiMink's gateway key, discovery and catalog result, router token
+  shown once, tagging, first profile `auto`, snippet, then the restart for the router token), the existing proxy path.
 - **Existing sections** (Providers, Config, Settings, Users, Login, shell) adapted to the new design without behaviour
   changes.
 - **Backend for the screens (M0)**: `GET /admin/gateway/health?window=` and an optional `source` filter on
@@ -49,9 +50,11 @@ may be built before the design is approved.
 
 ### Modified Capabilities
 
-- `design-os`: the console routes and sections gain `gateway` and `routing` / `routing-profiles`.
+- `design-os`: the console routes and sections gain `gateway` and `routing` / `routing-profiles`; the component and
+  frame counts follow the approved design.
 - `console-accessibility`: requirements for the new screens (automated rule check, status messages of gateway and
-  routing actions, keyboard-reachable snippet, state in words, field errors from API paths, preview result).
+  routing actions, keyboard-reachable snippet, state in words, field errors from API paths, preview result); the
+  navigation names, page roles, dialogs, tab bars and setup steps of existing requirements gain the new screens.
 
 ## Impact
 

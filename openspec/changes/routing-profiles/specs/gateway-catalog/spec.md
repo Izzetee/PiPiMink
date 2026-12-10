@@ -35,10 +35,11 @@ of a routing profile → excluded; otherwise concrete. Duplicates SHALL count on
 
 ### Requirement: Catalog issues
 
-Once a refresh has succeeded, the status SHALL list, sorted by kind, profile and model, each stored profile's model,
-default model and fallback model not in the catalog (`profile_model_not_in_catalog`, `default_model_not_in_catalog`,
-`fallback_model_not_in_catalog`), and the selection or judge model when its provider is the gateway and it is not in
-the catalog. The catalog is the gateway source's available models.
+Once a refresh has succeeded, the status SHALL list, sorted by kind, profile and model: each stored profile's model,
+default and fallback not in the catalog (`profile_model_not_in_catalog`, `default_model_not_in_catalog`,
+`fallback_model_not_in_catalog`), each `fallback_not_allowed` of `routing-profiles`, and the selection or judge model
+whose provider is the gateway when not in the catalog. A name is in the catalog when listed from the gateway source and
+not removed upstream, enabled or not.
 
 #### Scenario: Profile validation
 
@@ -47,6 +48,17 @@ the catalog. The catalog is the gateway source's available models.
 - **THEN** issues are `default_model_not_in_catalog` for `backend/gone`, `fallback_model_not_in_catalog` for
   `backend/safe` and `profile_model_not_in_catalog` for `backend/old`, and `pipimink_gateway_catalog_issues` is 3
   (`cmd/server/gateway_catalog_test.go`)
+
+#### Scenario: Disabled model is in the catalog
+
+- **WHEN** a stored profile lists `backend/model-b`, which the gateway lists and which is disabled and untagged
+- **THEN** no issue names `backend/model-b`
+
+#### Scenario: Fallback outside a caller's allowlist
+
+- **WHEN** the stored profiles and client `c1` of the snippet scenario "Fallback outside a caller's allowlist" exist and
+  `m-p` is in the catalog
+- **THEN** the issues contain `fallback_not_allowed` with profile `auto`, model `m-p` and subject `client:c1`
 
 #### Scenario: Judge and selection model
 
