@@ -202,7 +202,7 @@ The specs are written for the owner's answers (see "Approval"): Q1 B, Q2 A, Q3 A
 
 ## Approval
 
-- Plan gate (owner decisions relayed by the orchestrator, recorded 2026-12-10T12:06Z): Q1 B: every existing PiPiMink
+- Plan gate (orchestrator recommendation 2026-12-10T12:06Z, confirmed by the owner 2026-12-10T12:24Z): Q1 B: every existing PiPiMink
   endpoint, the proxy chat endpoints included, stays active in both modes; `ROUTING_MODE` only sets the default path,
   the setup wizard and the console's emphasis, because PiPiMink's own routing must remain. Q2 A: detect existing
   installations. Q3 A: agentgateway v1.8.x supported, v1.8.1 tested.

@@ -282,8 +282,7 @@ and additive).
 Filled by the update after the design step: `design: approved <frame ids> (owner <UTC>)`.
 
 - Plan gate: Q1 A (`axe-core`), Q2 A (router token generated in the browser, shown once), Q3 A (two new menu items),
-  Q4 A (Gateway page always shown): orchestrator recommendation, owner confirmation pending (recorded
-  2026-12-10T12:06Z). `release-2-0` Q1 B (owner): every endpoint stays in both modes; the mode sets the landing page
+  Q4 A (Gateway page always shown): orchestrator recommendation, confirmed by the owner 2026-12-10T12:24Z. `release-2-0` Q1 B (owner): every endpoint stays in both modes; the mode sets the landing page
   and the wizard's preselection (D5, D6).
 - Plan review round 1 folded in: WCAG 2.2 criteria and focus, hover, disabled and 320 px dark frames in the brief (D2),
   count placeholders of the `design-os` delta (D2), not-allowed counter (D3), confirmations and health table (D5), wizard

@@ -212,7 +212,7 @@ with it).
 Filled by the update after the design step: `design: approved <frame ids> (owner <UTC>)`.
 
 - Plan gate: Q1 A (SVG source, the build renders PNG and ICO), Q2 A (delete the old PNGs), Q3 A (a Tailwind palette):
-  orchestrator recommendation, owner confirmation pending (recorded 2026-12-10T12:06Z).
+  orchestrator recommendation, confirmed by the owner 2026-12-10T12:24Z.
 - Plan review round 1 folded in: token palette classes in the contrast scan (D3, `console-accessibility` delta), shell
   logo test on classes with the visible variant checked by hand (D8).
 

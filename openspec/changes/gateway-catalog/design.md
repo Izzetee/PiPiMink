@@ -360,7 +360,7 @@ The specs are written for the recommended option of each.
 ## Approval
 
 - Plan gate: Q1 A (provider type `agentgateway`), Q2 A (removed models return automatically), Q3 A (new models
-  untagged), Q4 A (`5m`): orchestrator recommendation, owner confirmation pending (recorded 2026-12-10T12:06Z).
+  untagged), Q4 A (`5m`): orchestrator recommendation, confirmed by the owner 2026-12-10T12:24Z.
 - Plan review round 1 folded in: callout candidates limited to the gateway source and default answers outside the
   catalog (D6), catalog membership independent of the enabled flag (spec "Catalog issues"), anonymous chat warning
   (D3), model name pattern from P1 (D4).

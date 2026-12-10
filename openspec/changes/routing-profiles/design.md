@@ -184,7 +184,7 @@ fixed texts (e.g. `must be one of models`) and never echo a value.
 ### D4 Admin API (decided)
 
 New `cmd/server/routing_handlers.go`; all routes under `/admin/routing/` (admin by the existing `/admin/` rule); JSON;
-request bodies limited to 64 KiB (import 1 MiB, `413 {"error":"too_large"}`). `PUT` and `POST` requests need
+request bodies limited to 64 KiB (import 16 MiB, `413 {"error":"too_large"}`; 16 MiB holds a version 1 or 2 document at every limit of the table above with margin, so every file the document rules accept can also be imported over HTTP). `PUT` and `POST` requests need
 `Content-Type: application/json` (parameters allowed), else `415 {"error":"unsupported_media_type"}` before the body
 is read, so a cross-site form post cannot reach them without a CORS preflight, which PiPiMink does not grant.
 
@@ -477,7 +477,7 @@ The specs are written for the recommended option of each.
 
 - Plan gate: Q1 A (cost tier 1 to 5), Q2 A (per-user subjects only from gateway-verified key metadata `user`), Q3 A
   (a requested profile wins), Q4 A (the file seeds an empty store only), Q5 A (proxy uses profiles when named or a
-  default is set): orchestrator recommendation, owner confirmation pending (recorded 2026-12-10T12:06Z).
+  default is set): orchestrator recommendation, confirmed by the owner 2026-12-10T12:24Z.
 - Plan review round 1 folded in: `internal/routingdoc` against an import cycle (D1a), writes under a database lock
   (D2), empty store (D3), P1 files stay valid (D3), JSON content type (D4), budget validated without the token (D5), a
   denied requested profile answered from the caller's default profile (D6), tags only narrow and callout candidates
