@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.8.2] — Go Security Update
+
+### Security
+
+- Built with Go 1.27.5 and `golang.org/x/net` v0.64.0: fixes GO-2026-7049, GO-2026-7051 and GO-2026-7052 in the
+  HTTP/2 and `net/http` code of the server.
+
+### Changed
+
+- OpenTelemetry Go modules updated to v1.48.0.
+
 ## [0.8.1] — Personal API Tokens & Log Privacy
 
 ### Fixed
