@@ -51,23 +51,36 @@ ENV GOTOOLCHAIN=local \
     DO_NOT_TRACK=1 \
     OPENSPEC_TELEMETRY=0
 
-# A wrong pin fails the build here.
-RUN go version | grep -q ' go1\.27\.5 ' \
-    && git --version | awk '{ split($3, v, "."); exit !(v[1] > 2 || (v[1] == 2 && v[2] >= 27)) }' \
-    && node --version | grep -q '^v26\.' \
-    && npm --version \
-    && golangci-lint --version | grep -q ' version 2\.15\.0 ' \
-    && gitleaks version | grep -q '8\.30\.1' \
-    && swag --version | grep -q 'v1\.16\.6' \
-    && openspec --version | grep -qx '1\.15\.0' \
-    && markdownlint-cli2 --help | grep -q 'markdownlint-cli2 v0\.24\.2 ' \
-    && initdb --version | grep -q '(PostgreSQL) 17\.' \
-    && pg_ctl --version && createdb --version && psql --version \
-    && python3 -c 'import yaml' \
-    && jq --version \
-    && gcc --version | head -n 1 \
-    && bash --version | head -n 1 \
-    && ls /usr/lib/*/libnss_wrapper.so
+# A wrong pin fails the build here. Every tool is checked and its output is printed, so one build log shows all
+# failures; a tool that is missing prints nothing that matches and fails. Patterns anchor on the number.
+# Formats (read from the upstream sources and release binaries of the pinned versions):
+#   golangci-lint v2.15.0: "golangci-lint has version 2.15.0 built with go1.27.0 from <sha> on <date>"
+#   gitleaks v8.30.1:      "8.30.1"
+#   swag v1.16.6:          "swag version v1.16.4" (upstream did not bump swag.Version; the module line below pins v1.16.6)
+#   openspec 1.15.0:       "1.15.0"; markdownlint-cli2 0.24.2: "markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)"
+RUN fails=0; \
+    chk() { n=$1; p=$2; shift 2; o=$("$@" 2>&1 | head -n 40); echo "== $n: $(printf '%s\n' "$o" | head -n 2 | tr '\n' ' ')"; \
+        printf '%s\n' "$o" | grep -Eq "$p" || { echo "FAIL $n: no match for $p"; fails=1; }; }; \
+    chk go '(^|[^0-9.])go1\.27\.5([^0-9.]|$)' go version; \
+    chk git '^git version (2\.(2[7-9]|[3-9][0-9])|[3-9])\.' git --version; \
+    chk node '^v26\.[0-9]+\.[0-9]+$' node --version; \
+    chk npm '^[0-9]+\.[0-9]+\.[0-9]+$' npm --version; \
+    chk golangci-lint '(^|[^0-9.])v?2\.15\.0([^0-9.]|$)' golangci-lint --version; \
+    chk gitleaks '(^|[^0-9.])v?8\.30\.1([^0-9.]|$)' gitleaks version; \
+    chk swag '^swag version v1\.16\.4$' swag --version; \
+    chk swag-module 'mod[[:space:]]+github\.com/swaggo/swag[[:space:]]+v1\.16\.6[[:space:]]' go version -m /usr/local/bin/swag; \
+    chk openspec '^1\.15\.0$' openspec --version; \
+    chk markdownlint-cli2 '^markdownlint-cli2 v0\.24\.2 ' markdownlint-cli2 --help; \
+    chk initdb '\(PostgreSQL\) 17\.' initdb --version; \
+    chk pg_ctl '\(PostgreSQL\) 17\.' pg_ctl --version; \
+    chk createdb '\(PostgreSQL\) 17\.' createdb --version; \
+    chk psql '\(PostgreSQL\) 17\.' psql --version; \
+    chk python-yaml '^[0-9]+\.' python3 -c 'import yaml; print(yaml.__version__)'; \
+    chk jq '^jq-[0-9]' jq --version; \
+    chk gcc '^gcc ' gcc --version; \
+    chk bash '^GNU bash, version [0-9]' bash --version; \
+    chk libnss-wrapper 'libnss_wrapper\.so$' sh -c 'ls /usr/lib/*/libnss_wrapper.so'; \
+    [ "$fails" = 0 ]
 
 USER 1000:1000
 WORKDIR /home/node
