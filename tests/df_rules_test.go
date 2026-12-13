@@ -340,7 +340,7 @@ func TestSafetyCheck_FailsClosed(t *testing.T) {
 	require.NotContains(t, string(out), "ok ")
 
 	// A wrong group, and the text group without a file, run no check and exit 2.
-	for _, args := range [][]string{{"--only", "dif"}, {"--only", "diff,texts"}, {"--only", "text"}, {"--only", "staged", "--text", "x"}} {
+	for _, args := range [][]string{{"--only", "dif"}, {"--only", "diff,texts"}, {"--only", ","}, {"--only", " diff "}, {"--only", "diff,,staged"}, {"--only", "diff,"}, {"--only", " "}, {"--only", "text"}, {"--only", "staged", "--text", "x"}} {
 		out, err := r.run(append([]string{"--base", "main"}, args...)...)
 		var ee *exec.ExitError
 		require.ErrorAs(t, err, &ee, out)
@@ -361,6 +361,32 @@ func TestSafetyCheck_AttributesAndConfigCannotHideLines(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, out, "fail private-diff 1")
 	require.NotContains(t, out, addr)
+}
+
+func TestSafetyCheck_BinaryFileDoesNotBlindLaterLines(t *testing.T) {
+	r := newSafetyRepo(t)
+	noreply := "1+dev@users." + "noreply.github.com"
+	addr := "192." + "168.0.1"
+	mail := "someone@" + "other.example.dev"
+	// The binary file sorts first in the diff; NUL and invalid UTF-8 must not hide the later text lines.
+	require.NoError(t, os.WriteFile(filepath.Join(r.dir, "a.bin"), []byte("\x89PNG\x00\x00\xff\xfe\x00data\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(r.dir, "b.txt"), []byte("host "+addr+"\nmail "+mail+"\n"), 0o644))
+	r.git(nil, "add", "a.bin", "b.txt")
+	r.git([]string{"GIT_AUTHOR_NAME=Dev", "GIT_AUTHOR_EMAIL=" + noreply, "GIT_COMMITTER_NAME=Dev", "GIT_COMMITTER_EMAIL=" + noreply}, "commit", "-q", "-m", "binary first")
+	out, err := r.run("--base", "main", "--only", "diff")
+	require.Error(t, err)
+	require.Contains(t, out, "fail private-diff 1")
+	require.Contains(t, out, "fail email-diff 1")
+	require.NotContains(t, out, addr)
+	require.NotContains(t, out, mail)
+}
+
+func TestSafetyCheck_OnlyListIsExact(t *testing.T) {
+	r := newSafetyRepo(t)
+	out, err := r.run("--base", "main", "--only", "diff,commits")
+	require.NoError(t, err, out)
+	out, err = r.run("--base", "main", "--only", "staged,diff")
+	require.NoError(t, err, out)
 }
 
 func TestCIRunsSafetyCheckWithoutPatterns(t *testing.T) {

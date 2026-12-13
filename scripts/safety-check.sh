@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Count-only public text and secret checks (AGENTS.md: "Public repository", "Checks before reporting").
 # Usage: scripts/safety-check.sh [--base <ref>] [--only <group>[,<group>]] [--text <file>]...
+# --only takes exact group names separated by single commas (no blanks, no empty element); anything else exits 2.
 # Groups: diff (branch diff since the base), staged (staged diff), commits (messages, author and committer emails and
 # names since the base), text (every --text file). Default: diff, staged, commits, and text when a file is given.
 # Prints "ok <name>" or "fail <name> <count>"; never a matching line. Exit 1 when a count is not 0.
 # The patterns below equal AGENTS.md byte for byte (tests/df_rules_test.go compares them).
 # Guardrail file: a change to it needs an owner merge.
+
+# Byte semantics and grep -a everywhere: a binary file in a diff (NUL, invalid UTF-8) must not blind the greps.
+export LC_ALL=C
 
 BASE=origin/main
 ONLY=""
@@ -24,10 +28,16 @@ done
 # A wrong group name, or the text group without a file, would run no check and pass: refuse both.
 if [ "$ONLY_SET" = 1 ]; then
   [ -n "$ONLY" ] || { echo "safety-check: --only needs a group list" >&2; exit 2; }
-  for g in ${ONLY//,/ }; do
+  # Exact names only, so validation and selection (want) read the same list; "", ",", " diff ", "diff,,text" fail here.
+  OLDIFS=$IFS; IFS=,
+  # shellcheck disable=SC2086 # splitting on commas is the point
+  set -- $ONLY
+  IFS=$OLDIFS
+  case "$ONLY" in ,* | *, | *,,*) echo "safety-check: empty group in --only" >&2; exit 2 ;; esac
+  for g in "$@"; do
     case "$g" in
       diff | staged | commits | text) ;;
-      *) echo "safety-check: unknown group '$g' (diff, staged, commits, text)" >&2; exit 2 ;;
+      *) echo "safety-check: unknown group in --only (diff, staged, commits, text; no blanks)" >&2; exit 2 ;;
     esac
   done
   case ",$ONLY," in
@@ -79,7 +89,7 @@ fill() { "$@" >"$TMP" 2>/dev/null; }
 # count <added 0|1> <grep args...>: count over $TMP (added lines only when the first argument is 1)
 count() {
   a=$1; shift
-  if [ "$a" = 1 ]; then grep -E '^\+' "$TMP" | "$@"; else "$@" <"$TMP"; fi
+  if [ "$a" = 1 ]; then grep -aE '^\+' "$TMP" | "$@"; else "$@" <"$TMP"; fi
 }
 
 # checks <suffix> <added 0|1> <file label or empty> <source cmd...>
@@ -92,11 +102,11 @@ checks() {
     [ -z "$LOCAL" ] || report "local-names-$sfx" error "$lab"
     return
   fi
-  report "secret-$sfx" "$(grep -cE "$SECRET_RE" "$TMP")" "$lab"
-  report "private-$sfx" "$(count "$added" grep -vF '.public-check.local.' | grep -ciE "$PRIVATE_RE")" "$lab"
-  report "email-$sfx" "$(count "$added" grep -oE "$EMAIL_RE" | grep -cvE "$EMAIL_OK_RE")" "$lab"
+  report "secret-$sfx" "$(grep -acE "$SECRET_RE" "$TMP")" "$lab"
+  report "private-$sfx" "$(count "$added" grep -avF '.public-check.local.' | grep -aciE "$PRIVATE_RE")" "$lab"
+  report "email-$sfx" "$(count "$added" grep -aoE "$EMAIL_RE" | grep -acvE "$EMAIL_OK_RE")" "$lab"
   if [ -n "$LOCAL" ]; then
-    report "local-names-$sfx" "$(count "$added" cat | grep -ciFf "$LOCAL")" "$lab"
+    report "local-names-$sfx" "$(count "$added" cat | grep -aciFf "$LOCAL")" "$lab"
   fi
 }
 
@@ -110,10 +120,10 @@ listing() {
   name=$1; re=$2; fmt=$3
   if ! fill g log --format="$fmt" "$BASE..HEAD"; then report "$name" error; return; fi
   if [ "$name" = author-name ]; then
-    n=$(grep -ciE "$re" "$TMP")
-    if [ -n "$LOCAL" ]; then n=$((n + $(grep -ciFf "$LOCAL" "$TMP"))); fi
+    n=$(grep -aciE "$re" "$TMP")
+    if [ -n "$LOCAL" ]; then n=$((n + $(grep -aciFf "$LOCAL" "$TMP"))); fi
   else
-    n=$(grep -cvE "$re" "$TMP")
+    n=$(grep -acvE "$re" "$TMP")
   fi
   report "$name" "$n"
 }
