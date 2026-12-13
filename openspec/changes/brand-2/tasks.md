@@ -30,7 +30,7 @@ the `AGENTS.md` section "Dark Factory runs".
 - Design gate: the UI build depends on the Pi session of `design-iteration` and on the owner's approval commit being
   merged into `main`. The gate reads `origin/main` and never the working tree, which an agent could write: after `git
   fetch origin main`, `git show origin/main:openspec/changes/brand-2/design.md | grep -c '^design: approved '` prints
-  `1`, and `git log origin/main --format='%ae%n%B' -S'design: approved' -- openspec/changes/brand-2/design.md` lists at
+  `1`, and `git log origin/main --format='%ae%n%B' -G'^design: approved ' -- openspec/changes/brand-2/design.md` lists at
   least one commit and `grep -c '@dark-factory\.localhost'` on that output prints `0` (a line that came in through a DF
   pull request carries persona trailers and fails the gate); otherwise the coordinator asks the owner and stops. Agents
   never write the line.

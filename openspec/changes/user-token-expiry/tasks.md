@@ -31,17 +31,19 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 2. Settings rule and configuration
 
-- [ ] 2.1 Test first: `internal/config/user_token_ttl_test.go` (spec "Lifetime settings are consistent" scenario
-  "Default zero with a cap", a table of valid and invalid pairs, the defaults `2160h` and `8760h`), then
-  `ValidateUserTokenTTL`, the two `Config` fields, the `Load()` rule and the two registry entries (type duration,
-  category `server`, `GetSettingValue` and `SetSettingValue` cases) per design D1; check: `go test -short
-  ./internal/config/...` passes
+- [ ] 2.1 Test first: `internal/config/user_token_ttl_test.go` (spec "Lifetime settings are consistent" scenarios
+  "Default zero with a cap" and "Unparseable value at start", a table of valid and invalid pairs, the defaults `2160h`
+  and `8760h`), then `ValidateUserTokenTTL`, the two `Config` fields, the `Load()` rule and the two registry entries
+  (type duration, category `server`, `GetSettingValue` and `SetSettingValue` cases) per design D1; check: `go test
+  -short ./internal/config/...` passes
 
 ## 3. Settings PATCH
 
 - [ ] 3.1 Test first: `cmd/server/settings_handlers_test.go` (spec "Lifetime settings are consistent" scenarios "PATCH
-  that breaks the rule" and "PATCH of both values": `400` with unchanged values and unchanged file, `200` for the valid
-  pair), then the validation in `handlePatchSettings` before the file is written (D1); check: the named tests pass
+  that breaks the rule", "PATCH with a value that is not a duration" and "PATCH of both values": `400` with unchanged
+  values and an unchanged file, `200` for the valid pair), then the validation in `handlePatchSettings` that parses
+  every value, rejects a duplicate key and applies the pair rule before `.env` is written (D1); check: the named tests
+  pass
 
 ## 4. Database insert
 
@@ -55,9 +57,9 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 ## 5. Handler
 
 - [ ] 5.1 Test first: `cmd/server/token_handlers_test.go` (spec "Default token lifetime" both scenarios, "Requested
-  lifetime is bounded" all scenarios, "Token creation needs a session" both scenarios including "Bearer-authenticated
-  token creation stays 403" with and without `expires_in`), then `handleCreateToken` with D2, D3 and D5 and the
-  `expiresAt` response field; check: the named tests pass
+  lifetime is bounded" all scenarios including "Empty requested lifetime", "Token creation needs a session" both
+  scenarios including "Bearer-authenticated token creation stays 403" with and without `expires_in`), then
+  `handleCreateToken` with D2, D3 and D5 and the `expiresAt` response field; check: the named tests pass
 
 ## 6. Swagger
 

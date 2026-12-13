@@ -24,12 +24,17 @@ cannot create successors.
   `8760h`), type duration, category `server` in the settings registry. A function `config.ValidateUserTokenTTL(def, max
   time.Duration) error` states the rule (both non-negative; max `0` means no cap and only then may the default be `0`;
   with a non-zero maximum the default is positive and at most the maximum). `Load()` calls it and fails with an error
-  naming both variables; the PATCH handler calls it with the values the request would produce (the request's value for a
-  key it carries, the running value for the other) before it writes the file. Rejecting a contradictory pair at start is
-  safer than clamping silently, and one function keeps both entry points identical.
+  naming both variables, and fails too when either variable is set to something that is not a duration (the existing
+  loaders fall back to the default silently; these two must not). The PATCH handler validates before it writes the file:
+  every value of the two keys must parse as a non-negative duration, a key sent twice in one request is `400`, and the
+  pair the request would produce (the request's value for a key it carries, the running value for the other) must pass
+  the function. Only then does it write `.env` and set the in-memory values, so a `400` writes nothing, and the later
+  in-memory set cannot fail on these keys. Rejecting a contradictory pair at start is safer than clamping silently, and
+  one function keeps both entry points identical.
 - **D2 `expires_in` is a Go duration string** (decided; as `SETUP.md` documents). Not parseable, not positive, or longer
-  than a non-zero maximum: `400` with a message naming `expires_in`, before any database call. A missing or empty field
-  uses the default; a default of `0` gives `NULL`.
+  than a non-zero maximum: `400` with a message naming `expires_in`, before any database call. An absent or empty (`""`)
+  field uses the default; a default of `0` gives `NULL`. One behaviour: empty means "not requested", a non-empty value
+  that does not parse is `400`.
 - **D3 The expiry is computed in the handler** (decided). `CreateUserAPIToken(userID, name string, expiresAt
   *time.Time)` in `cmd/server/interfaces.go` and `internal/database/database.go` writes `expires_at` (`NULL` for a nil
   pointer); the handler passes `now + ttl` from one `time.Now()` call, so the response `expiresAt` and the stored value

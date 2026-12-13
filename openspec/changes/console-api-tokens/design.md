@@ -31,9 +31,12 @@ every state is announced and keyboard-operable.
   value is gone from the document and from both storages.
 - **D5 Revoke** (decided). The existing confirmation (`ConfirmDialog`, alert dialog) names the token; the result is
   announced by a status element; focus returns to the row's button or, when the row is gone, to the heading.
-- **D6 Session identity** (decided). Token requests use the session cookie and omit the stored admin key. Without a
-  signed-in user (the status endpoint reports no session user, or `GET /auth/me` answers `401`) the page shows a notice
-  that tokens need a signed-in user account and renders no table or button.
+- **D6 Session identity** (decided). Token requests use the session cookie and omit the stored admin key. Signed-in
+  detection: the page calls `GET /auth/me` without the `X-API-Key` header and counts a user as signed in only when the
+  answer is `200` with `authenticated` true and a real user id (the endpoint answers `200` with `authenticated` false
+  when there is no session; with the admin key it reports a made-up admin user, which is why the key is left out of this
+  call). Otherwise (admin key only, or OAuth not configured) the page shows a notice that tokens need a signed-in user
+  account and renders no table and no "Create token" button.
 - **D7 Design gate** (decided). The look is not drawn yet and has no approval line. It is designed in an owner-attended
   Penpot session (Pi skill `design-iteration`) within the `console-2` series; the owner's approval commit records the
   approval line with the frame ids. No agent writes that line. After the approval, an update of this change adds the

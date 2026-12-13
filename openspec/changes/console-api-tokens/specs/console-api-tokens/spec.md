@@ -15,8 +15,10 @@ merged into `main`; the build SHALL read the gate from `origin/main`, never from
 
 - **WHEN** the build starts
 - **THEN** after `git fetch origin main`, `git show origin/main:openspec/changes/console-api-tokens/design.md | grep -c
-  '^design: approved '` prints `1`, and the commit that added that line has no persona address as author or in its
-  trailers; otherwise the build stops with `BLOCKED`
+  '^design: approved '` prints `1`, and `git log origin/main --format='%ae%n%B' -G'^design: approved ' --
+  openspec/changes/console-api-tokens/design.md` lists at least one commit while `grep -c '@dark-factory\.localhost'` on
+  that output prints `0` (author and `Co-authored-by` trailers carry no persona address); otherwise the build stops with
+  `BLOCKED`
 
 ### Requirement: Token list
 
@@ -79,17 +81,20 @@ Revoking SHALL need a confirmation that names the token, and its result SHALL be
 
 ### Requirement: Session identity only
 
-Token requests SHALL carry the session cookie and SHALL NOT carry the stored admin key. Without a signed-in user the
-page SHALL explain that tokens need a signed-in user account and SHALL show no table or button.
+Token requests SHALL carry the session cookie and SHALL NOT carry the stored admin key. The page SHALL treat a user as
+signed in only when `GET /auth/me`, called without `X-API-Key`, answers `authenticated` true with a real user id.
+Without a signed-in user the page SHALL explain that tokens need a signed-in user account and SHALL show no table or
+button.
 
 #### Scenario: No admin key sent
 
-- **WHEN** an admin key is stored in the console and the page loads the list
-- **THEN** the request carries no `X-API-Key` header
+- **WHEN** an admin key is stored in the console and the page checks the session and loads the list
+- **THEN** neither the `GET /auth/me` request nor the list request carries an `X-API-Key` header
 
 #### Scenario: No session
 
-- **WHEN** no user is signed in (admin key only, or OAuth not configured)
+- **WHEN** `GET /auth/me` (without `X-API-Key`) answers `200` with `authenticated` false, as with an admin key only or
+  without OAuth configured
 - **THEN** the page shows the notice and renders no table and no "Create token" button
 
 ### Requirement: Accessible page

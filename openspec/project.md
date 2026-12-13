@@ -59,24 +59,25 @@ Done (phase 2, archived under `openspec/changes/archive/`): `cleanup`, `containe
 
 Open changes in `openspec/changes/`, in order. The Dark Factory (DF, `AGENTS.md` section "Dark Factory runs") builds
 them; "Depends on" means merged, kind `done`, unless stated. A change starts only after the ones it depends on are
-merged. The owner merges every PR, or the orchestrator on his GO line; a PR on a guardrail path is his alone.
+merged. The owner merges every PR that the Dark Factory builds, himself. A PR of the Pi team (rows 0 and 7) is merged by the
+owner or, on his GO line, by his local Pi orchestrator (not the DF coordinator); a PR on a guardrail path is his alone.
 
 | Order | Change | Size | Depends on | Executor | Merge |
 | --- | --- | --- | --- | --- | --- |
 | 0 | `df-readiness` (a), (b), (c): DF rules, sandbox image, check commands, OpenSpec revisions | M | none | Pi team, owner | (a) owner (guardrail); (b), (c) GO or owner |
-| 1 | `user-token-expiry` (DF pilot): default and bounded lifetime for personal API tokens | S | 0 | DF | GO or owner |
-| 2 | `router-decision-api` M1, M2: `POST /v1/route` for a gateway callout | L | 0 | DF | GO or owner |
-| 3 | `gateway-catalog` M1, M2: model catalog from the gateway | L | 2 | DF | GO or owner |
-| 4 | `routing-profiles` M1 to M3: profiles, subjects, cost tiers, snippet generator | L | 3 | DF | GO or owner |
-| 5 | `console-2` M0: gateway health and source filter | M | 2 (M2) | DF | GO or owner |
-| 6 | `release-2-0` M1: routing mode setting | M | 4 | DF | GO or owner |
+| 1 | `user-token-expiry` (DF pilot): default and bounded lifetime for personal API tokens | S | 0 | DF | owner |
+| 2 | `router-decision-api` M1, M2: `POST /v1/route` for a gateway callout | L | 0 | DF | owner |
+| 3 | `gateway-catalog` M1, M2: model catalog from the gateway | L | 2 | DF | owner |
+| 4 | `routing-profiles` M1 to M3: profiles, subjects, cost tiers, snippet generator | L | 3 | DF | owner |
+| 5 | `console-2` M0: gateway health and source filter | M | 2 (M2) | DF | owner |
+| 6 | `release-2-0` M1: routing mode setting | M | 4 | DF | owner |
 | 7 | design sessions `brand-2`, then `console-2` together with `console-api-tokens` | M | 0 | Pi team with owner (Penpot) | owner merges the approval commits |
-| 8 | `brand-2` build: brand assets | M | 7 (`brand-2` approval) | DF | GO or owner |
-| 9 | `console-2` M1 to M5: console redesign | L | 4, 6 (for M4), 7, 8 | DF | GO or owner |
-| 10 | `console-api-tokens`: API tokens page | M | 1, 7, 9 (M1) | DF | GO or owner |
+| 8 | `brand-2` build: brand assets | M | 7 (`brand-2` approval) | DF | owner |
+| 9 | `console-2` M1 to M5: console redesign | L | 4, 6 (for M4), 7, 8 | DF | owner |
+| 10 | `console-api-tokens`: API tokens page | M | 1, 7, 9 (M1) | DF | owner |
 | 11 | `release-2-0` M2, then the owner's tag | M | 2 to 10 | DF, owner | owner |
-| 12 | `gateway-auto-routing` M1, M2: benchmark export | M | 2 (M1) | DF | GO or owner |
-| 13 | `router-core-rust` M0, M1 spike, ... (plan only; architecture open) | L | 11, 12 (M1) | DF, owner gates | per milestone |
+| 12 | `gateway-auto-routing` M1, M2: benchmark export | M | 2 (M1) | DF | owner |
+| 13 | `router-core-rust` M0, M1 spike, ... (plan only; architecture open) | L | 11, 12 (M1) | DF, owner gates | owner |
 
 Orders 1 and 2 may run in parallel (no shared files besides `internal/config/config.go`, which order 1 touches in one
 place). Plan-only changes stay open until their milestones are planned as changes of their own.

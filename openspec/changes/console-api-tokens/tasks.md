@@ -24,7 +24,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 - Design gate: the build depends on the Pi session of `design-iteration` (within the `console-2` series) and on the
   owner's approval commit being merged into `main`. The gate reads `origin/main`, never the working tree: after `git
   fetch origin main`, `git show origin/main:openspec/changes/console-api-tokens/design.md | grep -c '^design: approved
-  '` prints `1`, and `git log origin/main --format='%ae%n%B' -S'design: approved' --
+  '` prints `1`, and `git log origin/main --format='%ae%n%B' -G'^design: approved ' --
   openspec/changes/console-api-tokens/design.md` lists at least one commit and `grep -c '@dark-factory\.localhost'` on
   that output prints `0`; otherwise the coordinator asks the owner and stops. Agents never write the line.
 
@@ -51,8 +51,8 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
   persona address count of the approval commit prints `0`), else stop with `BLOCKED: console-api-tokens design not
   approved`
 - [ ] 2.2 Test first: `web/console/src/api/tokens.test.ts` (list, create with and without `expires_in`, revoke; spec
-  "Session identity only" scenario "No admin key sent"), then `api/tokens.ts` and `types/tokens.ts`; check: `cd
-  web/console && npm test` passes
+  "Session identity only" scenario "No admin key sent", including the `GET /auth/me` call), then `api/tokens.ts` and
+  `types/tokens.ts`; check: `cd web/console && npm test` passes
 
 ## 3. Page
 

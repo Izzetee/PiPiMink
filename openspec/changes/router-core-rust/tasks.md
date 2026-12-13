@@ -46,23 +46,29 @@ the `AGENTS.md` section "Dark Factory runs".
 
 - [ ] 2.0 First task of M1, before the spike: extend the sandbox image `ghcr.io/izzetee/pipimink-df-sandbox` with a
   pinned Rust toolchain and an extended version check, and add the Cargo hosts to the egress contract in
-  `docs/df/project.md`, per the extension rule of `df-readiness` design D7 (`df/sandbox/` and `docs/df/` are
-  DF-protected: the Pi team or the owner makes it in an owner-reviewed PR; the owner pins the new digest and adds the
-  egress rules in the DF project before the DF tasks of M1 start); check: the `DF Sandbox Image` workflow of that PR
-  builds and passes its smoke steps, and `cargo --version` in the new image prints the pinned version
+  `docs/df/project.md`: exactly the crates index host `index.crates.io` and the static download host `static.crates.io`
+  (HTTPS only; no `crates.io` web host, no `github.com`, so a git dependency fails instead of opening another host), per
+  the extension rule of `df-readiness` design D7 (`df/sandbox/` and `docs/df/` are DF-protected: the Pi team or the
+  owner makes it in an owner-reviewed PR; the owner pins the new digest and adds the egress rules in the DF project
+  before the DF tasks of M1 start); check: the `DF Sandbox Image` workflow of that PR builds and passes its smoke steps,
+  `cargo --version` in the new image prints the pinned version, and the egress rules of the DF project list those two
+  hosts and no other for Rust
 - [ ] 2.1 Spike the three options of design D3 on the decision-cache key and the selection request builder; check: a
-  measurement table (latency, image size, build time for amd64 and arm64, crash behaviour) and the trust-boundary
-  design of D7 for each option in the M1 change's design; the sandbox is `linux/amd64`, so the arm64 numbers come from
+  measurement table (latency, image size, build time for amd64 and arm64, crash behaviour) and the trust-boundary design
+  of D7 for each option in the M1 change's design; the sandbox is `linux/amd64`, so the arm64 numbers come from
   cross-compilation, not from a native run
 - [ ] 2.2 Decision record with the owner's choice; check: the owner's answer recorded at that change's plan gate
 
 ## 3. M2 Rust skeleton and CI
 
-- [ ] 3.1a Rust workspace and toolchain pin in the repository (DF part); check: `cargo fmt --check`, `cargo clippy -- -D
-  warnings` and `cargo test` pass in the sandbox image of task 2.0, and `scripts/df-check.sh` reports `0 fail`
+- [ ] 3.1a Rust workspace and toolchain pin in the repository (DF part), with a committed `Cargo.lock`; crate build
+  scripts run in the sandbox, so every cargo command uses `--locked` (the spike of 2.1 included) and no dependency comes
+  from git or a path outside the repository; check: `cargo fmt --check`, `cargo clippy --locked -- -D warnings` and
+  `cargo test --locked` pass in the sandbox image of task 2.0, `git ls-files Cargo.lock | wc -l` prints `1`, `cargo
+  metadata --locked --format-version 1` succeeds, and `scripts/df-check.sh` reports `0 fail`
 - [ ] 3.1b Lint and test jobs and the multi-arch build for the Rust workspace in `.github/` (owner-merged guardrail
-  part: a PR of the owner, with actions pinned to full commit SHAs and least permissions per job, never pushed by DF);
-  check: `ci-ok` green with the new jobs on the owner's PR
+  part: a PR of the owner, with actions pinned to full commit SHAs, least permissions per job and `--locked` on every
+  cargo command, never pushed by DF); check: `ci-ok` green with the new jobs on the owner's PR
 
 ## 4. M3 Selection and cache parity
 
@@ -98,7 +104,8 @@ the `AGENTS.md` section "Dark Factory runs".
 ## Handoff
 
 - Owner, when M1 starts: review and merge the sandbox image extension of task 2.0 (Rust toolchain, Cargo hosts in the
-  egress contract) and pin the new digest in the DF project.
+  egress contract) and pin the new digest in the DF project, with the two Cargo hosts `index.crates.io` and
+  `static.crates.io` as the only Rust egress rules.
 - Owner, in M2: the CI jobs of task 3.1b are his own guardrail PR (`.github/`); the Rust workspace of task 3.1a is built
   by DF.
 - Owner decides the architecture at M1 and each rollout gate in M7, with the metrics of task 8.1 attached.

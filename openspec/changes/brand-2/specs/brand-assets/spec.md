@@ -17,16 +17,19 @@ run through `design-iteration` with the owner and SHALL not be done by the build
 #### Scenario: Gate check
 
 - **WHEN** the build starts
-- **THEN** after `git fetch origin main`, `git show origin/main:openspec/changes/brand-2/design.md | grep -c '^design: approved '`
-  prints `1` and `git ls-tree --name-only origin/main openspec/changes/brand-2/assets/ | grep -c '\.svg$'` prints `7`
-  (the gate reads `origin/main`, not the working tree); otherwise the build stops with `BLOCKED`
+- **THEN** after `git fetch origin main`, `git show origin/main:openspec/changes/brand-2/design.md | grep -c '^design:
+  approved '` prints `1` and `git ls-tree --name-only origin/main openspec/changes/brand-2/assets/ | grep -c '\.svg$'`
+  prints `7` and `git log origin/main --format='%ae%n%B' -G'^design: approved ' -- openspec/changes/brand-2/design.md`
+  lists at least one commit while `grep -c '@dark-factory\.localhost'` on that output prints `0` (a line that came in
+  through a DF pull request carries persona trailers and fails the gate); the gate reads `origin/main`, not the working
+  tree; otherwise the build stops with `BLOCKED`
 
 ### Requirement: Brand asset set
 
-The repository SHALL hold the SVG sources in `assets/brand/`, the PNG sizes in `assets/brand/png/`, `assets/brand/favicon.ico`
-and the console copies in `web/console/public/` exactly as design D4 lists them, with the listed pixel sizes, the ICO
-holding 16, 32 and 48 px entries, every SVG at most 20 KiB (social preview 100 KiB) and the social preview PNG below
-1 MB.
+The repository SHALL hold the SVG sources in `assets/brand/`, the PNG sizes in `assets/brand/png/`,
+`assets/brand/favicon.ico` and the console copies in `web/console/public/` exactly as design D4 lists them, with the
+listed pixel sizes, the ICO holding 16, 32 and 48 px entries, every SVG at most 20 KiB (social preview 100 KiB) and the
+social preview PNG below 1 MB.
 
 #### Scenario: Files and sizes
 
@@ -112,9 +115,8 @@ the dark theme, with an empty `alt` where the visible text "PiPiMink" sits next 
 ### Requirement: README and docs use the brand assets
 
 The README header SHALL be a `picture` with a `source` for `(prefers-color-scheme: dark)` pointing to
-`assets/brand/logo-dark.svg` and an `img` of `assets/brand/logo-light.svg` with `alt="PiPiMink"`. No file outside `openspec/` SHALL reference a removed
-image, and `TRADEMARKS.md` SHALL name `assets/brand/` and the
-console copies.
+`assets/brand/logo-dark.svg` and an `img` of `assets/brand/logo-light.svg` with `alt="PiPiMink"`. No file outside
+`openspec/` SHALL reference a removed image, and `TRADEMARKS.md` SHALL name `assets/brand/` and the console copies.
 
 #### Scenario: README header
 

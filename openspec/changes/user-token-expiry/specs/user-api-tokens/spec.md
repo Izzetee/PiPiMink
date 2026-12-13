@@ -25,9 +25,10 @@ expiry). `USER_TOKEN_DEFAULT_TTL` defaults to `2160h`.
 
 ### Requirement: Requested lifetime is bounded
 
-`POST /auth/tokens` SHALL accept the optional `expires_in` as a Go duration string and SHALL answer `400` and create no
-token when it is not parseable, not positive or longer than `USER_TOKEN_MAX_TTL` (when that is not `0`).
-`USER_TOKEN_MAX_TTL` defaults to `8760h`.
+`POST /auth/tokens` SHALL accept the optional `expires_in` as a Go duration string. An absent or empty `expires_in`
+SHALL mean the default lifetime. A non-empty value SHALL be answered with `400`, and no token SHALL be created, when it
+is not parseable, not positive or longer than `USER_TOKEN_MAX_TTL` (when that is not `0`). `USER_TOKEN_MAX_TTL` defaults
+to `8760h`.
 
 #### Scenario: Valid requested lifetime
 
@@ -39,6 +40,12 @@ token when it is not parseable, not positive or longer than `USER_TOKEN_MAX_TTL`
 - **WHEN** `expires_in` is `abc`, `0s`, `-1h` or `8761h` with the maximum `8760h`
 - **THEN** each answer is `400` with a message naming `expires_in`, and `CreateUserAPIToken` is not called
 
+#### Scenario: Empty requested lifetime
+
+- **WHEN** a signed-in user creates a token with the body `{"name":"ci","expires_in":""}`, and again with
+  `{"name":"ci"}`
+- **THEN** both answers are `201` with the default lifetime in `expiresAt` (`cmd/server/token_handlers_test.go`)
+
 #### Scenario: No cap
 
 - **WHEN** `USER_TOKEN_MAX_TTL` is `0` and `expires_in` is `87600h`
@@ -46,11 +53,10 @@ token when it is not parseable, not positive or longer than `USER_TOKEN_MAX_TTL`
 
 ### Requirement: Lifetime settings are consistent
 
-Both settings SHALL be non-negative. `USER_TOKEN_MAX_TTL=0` SHALL mean no cap, and only then SHALL
-`USER_TOKEN_DEFAULT_TTL` be allowed to be `0` (no expiry). With a non-zero maximum the default SHALL be positive and at
-most the maximum. One validation function SHALL serve `Load()` and `PATCH /admin/settings`. `Load()` SHALL fail on a
-violation; a PATCH that would produce one SHALL answer `400` and change neither the running configuration nor the
-persisted file.
+Both settings SHALL be non-negative durations. `USER_TOKEN_MAX_TTL=0` means no cap, and only then may
+`USER_TOKEN_DEFAULT_TTL` be `0`; with a non-zero maximum the default is positive and at most the maximum. One function
+SHALL serve `Load()`, which fails on a violation, and `PATCH /admin/settings`, which validates before it writes and, on
+a failure, answers `400` and changes nothing.
 
 #### Scenario: Default zero with a cap
 
@@ -63,6 +69,18 @@ persisted file.
   default to `9000h`
 - **THEN** each answer is `400`, `GET /admin/settings` shows the old values and the configuration file is unchanged
   (settings handler test)
+
+#### Scenario: PATCH with a value that is not a duration
+
+- **WHEN** an admin patches `USER_TOKEN_MAX_TTL` to `soon`, or to `-1h`, or sends `USER_TOKEN_DEFAULT_TTL` twice in one
+  request
+- **THEN** each answer is `400` and neither the running values nor the configuration file changed (no write happened
+  before the validation)
+
+#### Scenario: Unparseable value at start
+
+- **WHEN** `USER_TOKEN_MAX_TTL=soon` is set at start
+- **THEN** `Load()` returns an error naming the variable (`internal/config` test)
 
 #### Scenario: PATCH of both values
 

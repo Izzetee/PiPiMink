@@ -33,12 +33,12 @@ the `AGENTS.md` section "Dark Factory runs".
 - Design gate: M1 to M5 depend on the owner-attended Penpot session (Pi `design-iteration`, which also covers
   `console-api-tokens`) and on the owner's approval commit being merged into `main`. The gate reads `origin/main`, never
   the working tree: after `git fetch origin main`, `git show origin/main:openspec/changes/console-2/design.md | grep -c
-  '^design: approved '` prints `1`, and `git log origin/main --format='%ae%n%B' -S'design: approved' --
+  '^design: approved '` prints `1`, and `git log origin/main --format='%ae%n%B' -G'^design: approved ' --
   openspec/changes/console-2/design.md` lists at least one commit and `grep -c '@dark-factory\.localhost'` on that
   output prints `0`; otherwise the coordinator asks the owner and stops. Agents never write the line.
 - UI acceptance: each UI task names a Playwright check, `cd web/console && npx playwright test e2e/<name>.spec.ts`, that
-  runs the built console with the API stubbed and asserts the visible outcome and the role names of its scenarios;
-  `scripts/df-check.sh` does not run it, so the iteration runs it and its summary names the result.
+  runs the built console with the API stubbed (runner of task 3.2a) and asserts the visible outcome and the role names
+  of its scenarios; `scripts/df-check.sh` does not run it, so the iteration runs it and its summary names the result.
 
 ## 1. Plan (this change)
 
@@ -88,6 +88,16 @@ the `AGENTS.md` section "Dark Factory runs".
   `BLOCKED: console-2 design not approved`
 - [ ] 3.2 `axe-core` dev dependency and `web/console/src/a11y.test.tsx` with the helper and its fixtures (spec "Rule
   check catches a defect"); check: the fixture tests pass
+- [ ] 3.2a Playwright runner (the image of task 3.0 provides the browser; this task sets up the repository side):
+  `@playwright/test` as a dev dependency at exactly the version the image pins (`npm install -D
+  @playwright/test@<version>`, `package-lock.json` committed, `npm ci` as everywhere),
+  `web/console/playwright.config.ts` with `testDir` `e2e`, a `webServer` that serves the built console (`vite preview`,
+  base `/console/`, on localhost) and the Chromium of the sandbox image (the browser path the image sets; no browser
+  download, so no new network host), an `e2e` script, the helper `e2e/stub-api.ts` that stubs the API with `page.route`,
+  `e2e/**` added to the Vitest `test.exclude` in `vite.config.ts` (the default excludes stay), and the stubbed smoke
+  check `e2e/smoke.spec.ts` (the console shell loads with every API call stubbed); check: `cd web/console && npm test`
+  collects no file under `e2e/`, `npm run build && npx playwright test e2e/smoke.spec.ts` passes in the sandbox image,
+  `npm run lint` passes and `scripts/df-check.sh` reports `0 fail`
 - [ ] 3.3 Test first: `AppShell.test.tsx` navigation cases, `App.test.tsx` landing page, `design-os.test.ts` route map
   (spec "New items", "Landing page by mode", "Names while collapsed", "Current console"), then routes, `MainNav` items
   and `product/sections/gateway/spec.md`, `product/shell/spec.md` (D5, D7); check: `npm test` passes

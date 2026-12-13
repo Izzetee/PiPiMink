@@ -71,14 +71,16 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 6. M2 Documentation
 
-- [ ] 6.1a Test first: `cmd/server/docs_consistency_test.go` (spec "Sections and version"), seen failing against the
-  current `SETUP.md`, then the section "Supported agentgateway versions" of D6; check: the test fails for the missing
-  sections only until 6.1b, and the version assertion passes
-- [ ] 6.1b `SETUP.md` restructuring and new sections ("Choose a mode", "Gateway mode (recommended)", "Proxy mode",
-  "Upgrading to 2.0"; D7); check: spec "Sections and version" passes and `npx markdownlint-cli2 "**/*.md"
-  "#node_modules"` passes
-- [ ] 6.1c `README.md` changes of D7 ("The Core Idea", "How It Works", "Exposed APIs", "Quick Start"); check:
-  `grep -c 'Choose a mode' README.md` prints at least `1`, the test of 6.1a still passes and markdownlint passes
+- [ ] 6.1a Test first: `cmd/server/docs_consistency_test.go` with the version assertion only (spec "Sections and
+  version", version part: the section "Supported agentgateway versions" of `SETUP.md` contains `agentgateway v1.8.1`,
+  equal to `routing.AgentgatewayReferenceVersion`), seen failing against the current `SETUP.md`, then that section (D6);
+  check: the test passes and `go test -short ./cmd/server/...` passes
+- [ ] 6.1b Add the section-heading assertions of spec "Sections and version" ("Choose a mode", "Gateway mode
+  (recommended)", "Supported agentgateway versions", "Upgrading to 2.0", "Proxy mode") to the test, seen failing, then
+  the `SETUP.md` restructuring and the new sections (D7); check: the full scenario passes and `npx markdownlint-cli2
+  "**/*.md" "#node_modules"` passes
+- [ ] 6.1c `README.md` changes of D7 ("The Core Idea", "How It Works", "Exposed APIs", "Quick Start"); check: `grep -c
+  'Choose a mode' README.md` prints at least `1`, the test of 6.1a and 6.1b still passes and markdownlint passes
 
 ## 7. M2 Version and changelog
 
