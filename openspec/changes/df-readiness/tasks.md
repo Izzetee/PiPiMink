@@ -63,21 +63,21 @@ assembled at run time (design D9); no committed file holds such a value.
   after the first install" (second run with `--network none`) hold in the sandbox image
   (`docker run --rm --user 1000:1000 -e HOME=/tmp -v "$PWD":/w -w /w <image> scripts/df-check.sh`, Docker on the
   implementer's workstation), and the script also runs on macOS with `/bin/bash`
-- [ ] 2.3 Add the preflight with mandatory and optional tools (design D9); check: scenarios "Missing mandatory tool" and
+- [x] 2.3 Add the preflight with mandatory and optional tools (design D9); check: scenarios "Missing mandatory tool" and
   "Missing optional tool" hold
 - [ ] 2.4 Add `--db` and `--db-selftest` with libnss-wrapper for UIDs without a passwd entry (design D9); check:
   scenarios "Live tests run", "Setup failure never uses an inherited database" and "Root refused" hold, and the
   workflow smoke "Database as UID 1000 and as an arbitrary UID" passes
-- [ ] 2.5 Write `tests/df_check_test.go` (design D9, stub tools on a minimal `PATH`, no network, no recursion); check:
+- [x] 2.5 Write `tests/df_check_test.go` (design D9, stub tools on a minimal `PATH`, no network, no recursion); check:
   `go test -short ./tests/...` passes and covers the four cases of D9
-- [ ] 2.6 Write `docs/df/personas.md` (design D5, plan gate Q3 and Q5): per persona the handle, display name (role
+- [x] 2.6 Write `docs/df/personas.md` (design D5, plan gate Q3 and Q5): per persona the handle, display name (role
   name), commit address scheme, description of at most 500 characters, harness `opencode`, capability tier (no model
   name), delegation, completion gate and a system prompt outline that points to the DF section of `AGENTS.md`; the
   reviewer's second model family when the instance offers one; the protocol of D5; what stays with the Pi team or the
   owner; check: each persona has one heading of the form ``### `<handle>` `` (``grep -c '^### `' docs/df/personas.md``
   prints `6`), `grep -c 'claude-code' docs/df/personas.md` prints `0`, every description passes an `awk` length check
   of 500 characters, markdownlint passes
-- [ ] 2.7 Write `docs/df/project.md` (design D6 and D7, plan gate Q2 and Q4): project fields; the forge credential and
+- [x] 2.7 Write `docs/df/project.md` (design D6 and D7, plan gate Q2 and Q4): project fields; the forge credential and
   the branch-protection and tag settings as open owner decisions with their options and considerations, no
   prescription; the cosign verify command; push checks with the protected glob list; hidden paths; branch settings; the
   egress contract with the rule for any further host and the later Cargo hosts; the extension rule for Rust and
