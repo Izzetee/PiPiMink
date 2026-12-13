@@ -8,18 +8,18 @@ assembled at run time (design D9); no committed file holds such a value.
 
 ## 1. PR (a): rules and enforcement (guardrail)
 
-- [ ] 1.1 Add the section `## Dark Factory runs` before `## Agent team and workflow` with the content of design D2, the
+- [x] 1.1 Add the section `## Dark Factory runs` before `## Agent team and workflow` with the content of design D2, the
   pointer sentence in the introduction, the `scripts/df-check.sh` line in "Checks before reporting" and the sandbox
   image sentence after "A merge here never releases or deploys", without re-wrapping unrelated lines; check: the
   `agent-rules` scenarios "One section", "No Pi dependency", "Flow terms present", "Three gates named", "Commit and
   worktree rules named", "Text rules named", "Merge and approval rules present", "Secret, guardrail and Renovate rules
   named" and "Sandbox rules named" hold, and `npx markdownlint-cli2 AGENTS.md` passes
-- [ ] 1.2 Extend the guardrail paths (design D3): one "Guardrail paths" list in `AGENTS.md` that the workflow step 7 text
+- [x] 1.2 Extend the guardrail paths (design D3): one "Guardrail paths" list in `AGENTS.md` that the workflow step 7 text
   and the hard stops bullet refer to, the new count command, the count line of `.pi/skills/run-iteration/SKILL.md` and
   the rules block of all nine `.pi/agents/*.md`; check: piping the sample paths of the scenarios "New root and nested
   paths counted", "Existing paths still counted" and "Ordinary and DF-only paths not counted" through the new command
   prints `27`, `6` and `0`, and the scenario "Same paths, identical blocks" holds
-- [ ] 1.3 Change the commit identity rule and the public text check (design D4, plan gate Q5: A): the identity item of
+- [x] 1.3 Change the commit identity rule and the public text check (design D4, plan gate Q5: A): the identity item of
   "Public repository" says noreply-only for the Pi team and humans and names the persona scheme for DF personas
   (`<handle>@dark-factory.localhost`, a plain role name); persona addresses in the email allowlist; separate author (`%ae`) and committer (`%ce`) commands, the committer one also
   allowing exactly `^noreply@github\.com$`; a new names line for `%an`/`%cn`; check: the `agent-rules` scenario "Both
