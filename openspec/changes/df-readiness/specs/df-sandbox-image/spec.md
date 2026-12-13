@@ -86,8 +86,34 @@ task volume as the home directory and may choose the UID.
 ### Requirement: Sandbox image build on pull requests
 
 `.github/workflows/df-sandbox.yml` SHALL run only for changes below `df/sandbox/`. On a pull request it SHALL build the
-image without pushing and with read-only contents permission, run the smoke checks and fail on fixable `HIGH` or
-`CRITICAL` findings that `.github/df-sandbox.trivyignore` does not list with a reason and an expiry.
+image without pushing and with read-only contents permission, run the smoke checks and scan the image in a failing gate
+run and a report-only run (owner decision 2026-12-14, split gate).
+
+#### Scenario: Gate scope
+
+- **WHEN** the gate run scans the image
+- **THEN** it fails on fixable `HIGH` or `CRITICAL` findings that `.github/df-sandbox.trivyignore` does not list with a
+  reason and an expiry, in the Debian packages, the Go toolchain `/usr/local/go` and `/opt/df-tools`, and skips exactly
+  `/usr/local/bin/gitleaks`, `/usr/local/bin/golangci-lint`, `/usr/local/bin/swag` (third-party Go tools whose fixes come
+  with a new release of the tool; Renovate tracks the `FROM tag@digest` of gitleaks and golangci-lint, but not the
+  `go install` pin of swag, which is bumped by hand) and `/usr/local/lib/node_modules/npm` (the npm bundled in the node
+  base image, a deliberate exception: Node's own distribution component; install scripts of lockfile packages already
+  run code, for example `npm ci` of `web/console` in `scripts/df-check.sh`, so a node-tar path traversal adds nothing
+  there; the open case is unpacking an untrusted tarball with `--ignore-scripts` or `npm pack`, which Dark Factory
+  tasks do not do; registry entries carry integrity hashes; the fix needs an npm major; rechecked on each node base
+  bump)
+
+#### Scenario: Report-only run
+
+- **WHEN** the report-only run scans the whole image
+- **THEN** it lists every fixable `HIGH` or `CRITICAL` finding of the skipped paths in the log, ends in one warning with
+  their count, and neither fails the step nor prevents the gate run (a docker or trivy error only becomes a warning)
+
+#### Scenario: Split scan gate
+
+- **WHEN** `grep -cE -- '--skip-files /usr/local/bin/gitleaks,/usr/local/bin/golangci-lint,/usr/local/bin/swag|--skip-dirs /usr/local/lib/node_modules/npm' .github/workflows/df-sandbox.yml`
+  and `grep -c -- '--exit-code 0' .github/workflows/df-sandbox.yml` run
+- **THEN** they print `4` (two in each of the PR and the publish job) and `2`
 
 #### Scenario: Path-filtered triggers
 
