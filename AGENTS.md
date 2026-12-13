@@ -279,7 +279,8 @@ Apache License 2.0. See `LICENSE` for the full text, `NOTICE` for attribution, a
 
 This section is for a run in a Dark Factory (DF) sandbox: a task branch `factory/task/<KEY>` and a persona of
 `docs/df/personas.md`, on any harness that reads this file. For such a run it replaces the section
-[Agent team and workflow](#agent-team-and-workflow) (orchestrator, GO lines, ledger), the Penpot part of
+[Agent team and workflow](#agent-team-and-workflow) (orchestrator, GO lines, ledger; its subsection
+[Guardrail paths](#guardrail-paths) stays in force), the Penpot part of
 [Design OS, OpenSpec and Penpot](#design-os-openspec-and-penpot) and the section [Wiki](#wiki), which describe the
 owner's local Pi team. Every other section applies; the never-list of [Autonomy and hard stops](#autonomy-and-hard-stops),
 [Secrets](#secrets) and [Public repository](#public-repository) bind every run. The origin check of the Pi agents does not
@@ -395,14 +396,14 @@ owner approved for exactly that, through an owner merge (never on a GO line, nev
 - at the root: `.pi/`, `.github/`, `.agents/`, `.zed/`, `.dark-factory/`, `openspec/config.yaml`, `docs/agents.md`,
   `.gitignore`, `.gitleaks.toml`, `.trivyignore`, `scripts/safety-check.sh`, `package.json`, `renovate.json`,
   `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, `CODEOWNERS` and `docs/CODEOWNERS`;
-- at any depth: `AGENTS.md` and `CLAUDE.md` (and their `.local.md` variants), `.claude/`, `.opencode/`, `opencode.json`,
-  `opencode.jsonc` and `.mcp.json`.
+- at any depth: `AGENTS.md` and `CLAUDE.md` (and their `.local.md` variants), `.gitattributes`, `.claude/`,
+  `.opencode/`, `opencode.json`, `opencode.jsonc` and `.mcp.json`.
 
 `df/`, `docs/df/` and `scripts/df-check.sh` are protected for Dark Factory runs only; the Pi team changes them in ordinary
 pull requests that name them. The count of guardrail paths in a change prints `0` for an ordinary change:
 
 ```sh
-git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -cE '^(\.pi/|\.github/|\.agents/|\.zed/|\.dark-factory/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$|\.gitleaks\.toml$|\.trivyignore$|scripts/safety-check\.sh$|package\.json$|renovate\.json5?$|\.renovaterc(\.json5?)?$|(docs/)?CODEOWNERS$)|(^|/)((AGENTS|CLAUDE)(\.local)?\.md$|\.claude/|\.opencode/|opencode\.jsonc?$|\.mcp\.json$)'
+git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -cE '^(\.pi/|\.github/|\.agents/|\.zed/|\.dark-factory/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$|\.gitleaks\.toml$|\.trivyignore$|scripts/safety-check\.sh$|package\.json$|renovate\.json5?$|\.renovaterc(\.json5?)?$|(docs/)?CODEOWNERS$)|(^|/)((AGENTS|CLAUDE)(\.local)?\.md$|\.gitattributes$|\.claude/|\.opencode/|opencode\.jsonc?$|\.mcp\.json$)'
 ```
 
 ## Autonomy and hard stops

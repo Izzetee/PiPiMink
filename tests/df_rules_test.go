@@ -100,8 +100,28 @@ func TestGuardrailCountPattern(t *testing.T) {
 	require.Equal(t, "27", guardrailCount(t, pattern, counted...))
 	require.Equal(t, "6", guardrailCount(t, pattern, "AGENTS.md", ".pi/agents/x.md", ".github/workflows/ci.yml",
 		"openspec/config.yaml", "docs/agents.md", ".gitignore"))
+	require.Equal(t, "2", guardrailCount(t, pattern, ".gitattributes", "web/console/.gitattributes", "docs/gitattributes.md"))
+	require.Equal(t, "2", guardrailCount(t, pattern, "CODEOWNERS", "docs/CODEOWNERS", "internal/CODEOWNERS"))
 	require.Equal(t, "0", guardrailCount(t, pattern, "docs/df/project.md", "df/sandbox/Dockerfile",
 		"df/sandbox/package.json", "scripts/df-check.sh", "web/console/package.json", "tests/df_rules_test.go"))
+}
+
+func TestPiRulesBlocksListGuardrailPaths(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", ".pi", "agents", "*.md"))
+	require.NoError(t, err)
+	require.NotEmpty(t, files)
+	blocks := map[string]bool{}
+	for _, f := range files {
+		md := readFile(t, f)
+		i, j := strings.Index(md, "rules:start"), strings.Index(md, "rules:end")
+		require.True(t, i >= 0 && j > i, f)
+		block := md[i:j]
+		blocks[block] = true
+		for _, p := range []string{"CLAUDE.md", ".opencode/", ".agents/", ".zed/", ".gitattributes", "scripts/safety-check.sh", "docs/CODEOWNERS"} {
+			require.Contains(t, block, p, f)
+		}
+	}
+	require.Len(t, blocks, 1, "the rules blocks must stay byte-identical")
 }
 
 func TestCommitIdentityPatterns(t *testing.T) {

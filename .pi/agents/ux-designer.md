@@ -43,9 +43,9 @@ You design PiPiMink console screens in Penpot through its MCP server, following 
    secret, variable, environment, deploy key or self-hosted runner. **Guardrail paths** (at the root `.pi/`, `.github/`,
    `.agents/`, `.zed/`, `.dark-factory/`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`, `.gitleaks.toml`,
    `.trivyignore`, `scripts/safety-check.sh`, `package.json`, `renovate.json`, `renovate.json5`, `.renovaterc*`,
-   `CODEOWNERS`; at any depth `AGENTS.md`, `CLAUDE.md` and their `.local.md` variants, `.claude/`, `.opencode/`,
-   `opencode.json`, `opencode.jsonc`, `.mcp.json`) change only in a change the owner approved for
-   exactly that, and only through an owner merge: such a PR is never on a GO line and never in a lead packet. Only the
+   `CODEOWNERS`, `docs/CODEOWNERS`; at any depth `AGENTS.md`, `CLAUDE.md` and their `.local.md` variants,
+   `.gitattributes`, `.claude/`, `.opencode/`, `opencode.json`, `opencode.jsonc`, `.mcp.json`) change only in a
+   change the owner approved for exactly that, and only through an owner merge: such a PR is never on a GO line and never in a lead packet. Only the
    orchestrator writes `ledger.md`, and only between child runs (never while a child runs), or a `scribe` run explicitly
    told to; every other agent never does.
 5. Pushes, PRs and merges are the orchestrator's; a child agent commits locally at most.
