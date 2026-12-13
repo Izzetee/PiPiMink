@@ -1,0 +1,251 @@
+name: DF Sandbox Image
+
+# Builds, smoke-tests and scans the development image of Dark Factory runs (df/sandbox/) on pull
+# requests and publishes and signs it from main. Only changes below df/sandbox/ start it; it has no
+# manual or timed trigger, so the image changes only through a reviewed pull request. It is not part
+# of ci-ok (a path-filtered required check would stay pending). The PiPiMink release image and
+# release.yml are untouched. No secret other than the GITHUB_TOKEN of the job, no build cache, every
+# action pinned to a full commit SHA.
+on:
+  pull_request:
+    paths:
+      - "df/sandbox/**"
+  push:
+    branches:
+      - main
+    paths:
+      - "df/sandbox/**"
+
+permissions: {}
+
+# A running publish is never cancelled between push and signature.
+concurrency:
+  group: df-sandbox-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Keep the build record (an artifact) off a public repository.
+  DOCKER_BUILD_RECORD_UPLOAD: "false"
+  DOCKER_BUILD_SUMMARY: "false"
+
+jobs:
+  build:
+    name: Build, smoke and scan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # BuildKit is pinned by digest (moby/buildkit v0.35.1).
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      - name: Build image (linux/amd64; not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: df/sandbox
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: pipimink-df-sandbox:ci
+
+      - name: Smoke - default user is not root
+        run: |
+          uid="$(docker run --rm pipimink-df-sandbox:ci id -u)"
+          echo "default uid: $uid"
+          test "$uid" != "0"
+
+      - name: Smoke - tools as an arbitrary UID
+        run: |
+          docker run --rm --user 4242:4242 -e HOME=/tmp pipimink-df-sandbox:ci sh -c '
+            set -e
+            go version
+            git --version
+            node --version
+            npm --version
+            golangci-lint --version
+            gitleaks version
+            swag --version
+            initdb --version
+            python3 --version
+            jq --version
+            command -v openspec markdownlint-cli2 gcc bash'
+
+      - name: Smoke - database as UID 1000 and as an arbitrary UID
+        run: |
+          for uid in 1000 4242; do
+            docker run --rm --user "$uid:$uid" -e HOME=/tmp -v "$PWD":/w:ro -w /w \
+              pipimink-df-sandbox:ci scripts/df-check.sh --db-selftest
+          done
+
+      # Official image pinned by digest (trivy 0.77.0); fixable HIGH/CRITICAL findings fail the job
+      # unless .github/df-sandbox.trivyignore lists them with a reason and an expiry.
+      - name: Scan image
+        run: |
+          docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
+          # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
+          # change the scan; the scanner is named on the command line.
+          docker run --rm -v "$RUNNER_TEMP":/img:ro \
+            -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
+            ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+
+  publish:
+    name: Build, scan, publish and sign
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the image to GHCR
+      id-token: write # keyless cosign signature
+
+    steps:
+      - name: Require the main branch ref
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::the sandbox image is published only from refs/heads/main"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # A fixed timestamp keeps the image config of the scanned and the pushed build identical.
+      - name: Source date of the build
+        id: epoch
+        run: echo "value=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
+
+      # BuildKit is pinned by digest (moby/buildkit v0.35.1).
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/pipimink-df-sandbox
+          tags: |
+            type=raw,value=main
+            type=sha,format=short
+
+      # Labels go into the image config; both builds get the same ones, so the config digests can be equal.
+      - name: Build image (linux/amd64; loaded for smoke and scan)
+        id: scanbuild
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: df/sandbox
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: pipimink-df-sandbox:ci
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.value }}
+
+      - name: Smoke - default user is not root
+        run: |
+          uid="$(docker run --rm pipimink-df-sandbox:ci id -u)"
+          echo "default uid: $uid"
+          test "$uid" != "0"
+
+      - name: Smoke - tools as an arbitrary UID
+        run: |
+          docker run --rm --user 4242:4242 -e HOME=/tmp pipimink-df-sandbox:ci sh -c '
+            set -e
+            go version
+            git --version
+            node --version
+            npm --version
+            golangci-lint --version
+            gitleaks version
+            swag --version
+            initdb --version
+            python3 --version
+            jq --version
+            command -v openspec markdownlint-cli2 gcc bash'
+
+      - name: Smoke - database as UID 1000 and as an arbitrary UID
+        run: |
+          for uid in 1000 4242; do
+            docker run --rm --user "$uid:$uid" -e HOME=/tmp -v "$PWD":/w:ro -w /w \
+              pipimink-df-sandbox:ci scripts/df-check.sh --db-selftest
+          done
+
+      # Official image pinned by digest (trivy 0.77.0); fixable HIGH/CRITICAL findings fail the job
+      # unless .github/df-sandbox.trivyignore lists them with a reason and an expiry.
+      - name: Scan image
+        run: |
+          docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
+          # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
+          # change the scan; the scanner is named on the command line.
+          docker run --rm -v "$RUNNER_TEMP":/img:ro \
+            -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
+            ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+
+      # The same builder holds every layer of the build above: this build pushes the scanned layers.
+      - name: Build and push image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: df/sandbox
+          platforms: linux/amd64
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.value }}
+
+      # Fails closed before signing: the config digest of the linux/amd64 manifest in the registry must equal the
+      # config digest BuildKit reported for the build that was smoke-tested and scanned.
+      - name: Check that the pushed image is the scanned one
+        env:
+          OWNER: ${{ github.repository_owner }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          SCAN_METADATA: ${{ steps.scanbuild.outputs.metadata }}
+        run: |
+          image="ghcr.io/${OWNER,,}/pipimink-df-sandbox"
+          scanned="$(jq -r '."containerimage.config.digest" // empty' <<< "$SCAN_METADATA")"
+          amd64="$(docker buildx imagetools inspect --raw "${image}@${DIGEST}" |
+            jq -r '.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest')"
+          pushed="$(docker buildx imagetools inspect --raw "${image}@${amd64}" | jq -r '.config.digest // empty')"
+          echo "scanned config: ${scanned:-missing}"
+          echo "pushed config:  ${pushed:-missing}"
+          test -n "$scanned" && test -n "$pushed" && test "$scanned" = "$pushed"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign image index
+        env:
+          OWNER: ${{ github.repository_owner }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "ghcr.io/${OWNER,,}/pipimink-df-sandbox@${DIGEST}"
+
+      - name: Report the signed digest
+        env:
+          OWNER: ${{ github.repository_owner }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "ghcr.io/${OWNER,,}/pipimink-df-sandbox@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"

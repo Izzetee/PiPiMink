@@ -333,6 +333,50 @@ jobs:
             ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             config /cfg --severity HIGH,CRITICAL --exit-code 1
 
+  public-text:
+    name: Public Text Check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      # The PR head commit (not the synthetic merge commit) with full history, so the range ends at the PR head.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Nothing to check outside pull requests
+        if: github.event_name != 'pull_request'
+        run: echo "The public text check runs on pull requests only; nothing to check."
+
+      # The base branch's script judges the PR, so a PR cannot weaken the check that runs on it; the head version is
+      # used only while the base has none. Output is check names and counts only.
+      - name: Public text check of the diff
+        if: github.event_name == 'pull_request'
+        run: |
+          script="$RUNNER_TEMP/safety-check.sh"
+          if git cat-file -e "origin/$GITHUB_BASE_REF:scripts/safety-check.sh" 2>/dev/null; then
+            git show "origin/$GITHUB_BASE_REF:scripts/safety-check.sh" > "$script"
+          else
+            cp scripts/safety-check.sh "$script"
+          fi
+          bash "$script" --base "origin/$GITHUB_BASE_REF" --only diff
+
+      # Commit metadata of fork contributors is left alone (CONTRIBUTING.md requires no noreply address).
+      - name: Public text check of the commits
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          script="$RUNNER_TEMP/safety-check.sh"
+          if git cat-file -e "origin/$GITHUB_BASE_REF:scripts/safety-check.sh" 2>/dev/null; then
+            git show "origin/$GITHUB_BASE_REF:scripts/safety-check.sh" > "$script"
+          else
+            cp scripts/safety-check.sh "$script"
+          fi
+          bash "$script" --base "origin/$GITHUB_BASE_REF" --only commits
+
   ci-ok:
     name: ci-ok
     if: always()
@@ -346,6 +390,7 @@ jobs:
       - codeql
       - workflow-lint
       - image
+      - public-text
     runs-on: ubuntu-latest
     permissions: {}
     env:
