@@ -27,16 +27,16 @@ assembled at run time (design D9); no committed file holds such a value.
   `printf '%s@%s\n' coordinator dark-factory.localhost 1+a users.noreply.github.com a b.example.dev noreply github.com`
   piped into the new author command prints `2` and into the committer command prints `1` (shell only; the format keeps
   whole addresses out of every committed file); the scenario "Only intended lines removed" prints `0` on the branch diff
-- [ ] 1.4 Write `scripts/safety-check.sh` (design D9) with the patterns of `AGENTS.md` copied byte for byte; check: in a
+- [x] 1.4 Write `scripts/safety-check.sh` (design D9) with the patterns of `AGENTS.md` copied byte for byte; check: in a
   scratch clone with lines built by `printf`, the `local-checks` scenarios "PR text checked", "Staged diff before a
   commit", "Missing base", "Personal address of a commit author counted" and "Commit made by GitHub" hold, a secret-shaped line gives
   `fail secret-diff 1` without the line, "No forbidden
   reference" prints `0` for the file, it runs under macOS `/bin/bash`, and on this branch it prints only `ok` lines
-- [ ] 1.5 Write `tests/df_rules_test.go` (design D9 points 1 to 6, `runScript` pattern of `tests/scripts_test.go`),
+- [x] 1.5 Write `tests/df_rules_test.go` (design D9 points 1 to 6, `runScript` pattern of `tests/scripts_test.go`),
   including the `agent-rules` scenario "GitHub-made commit accepted as committer only"; check:
   `go test -short ./tests/...` passes, and changing one character of a pattern in `scripts/safety-check.sh` or
   removing one sample path from the guardrail command makes it fail (checked by hand, reverted)
-- [ ] 1.6 Add the job `Public Text Check` to `.github/workflows/ci.yml` and to the `needs` of `ci-ok`, and list it in
+- [x] 1.6 Add the job `Public Text Check` to `.github/workflows/ci.yml` and to the `needs` of `ci-ok`, and list it in
   `.github/BRANCH_PROTECTION.md` (design D10, checkout of the PR head commit); check: the `ci-pipeline` scenarios "No
   patterns in the workflow" and "One accepted write scope in CI" hold, the job is green on a same-repository PR whose
   commits carry GitHub's committer address ("Renovate PR passes"), the job's script run locally in a scratch clone (base with a counting-nothing head

@@ -10,7 +10,7 @@ Require this one check to pass before merging:
 
 `ci-ok` is the aggregate job of `.github/workflows/ci.yml`. It succeeds only when every other job of the workflow
 succeeded: `Quality And Tests`, `Frontend`, `Markdown Lint`, `Go Lint`, `Go Vulnerability Check`, `Secret Scan`,
-`CodeQL Analysis`, `Workflow Lint` and `Image Build And Scan`. Do not list the single jobs: a new job is covered by
+`CodeQL Analysis`, `Workflow Lint`, `Image Build And Scan` and `Public Text Check`. Do not list the single jobs: a new job is covered by
 `ci-ok` without a settings change.
 
 ## Pull request protections
