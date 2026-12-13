@@ -289,6 +289,60 @@ func TestSafetyCheck_StagedAndTextAndMissingBase(t *testing.T) {
 	require.Contains(t, out, "--base")
 }
 
+func TestSafetyCheck_FailsClosed(t *testing.T) {
+	r := newSafetyRepo(t)
+	noreply := "1+dev@users." + "noreply.github.com"
+	r.commit("a.txt", "plain text", "Dev", noreply, "Dev", noreply)
+
+	// A failing git source is an error, never an "ok".
+	realGit, err := exec.LookPath("git")
+	require.NoError(t, err)
+	stub := t.TempDir()
+	wrapper := "#!/bin/bash\nfor a in \"$@\"; do [ \"$a\" = diff ] && exit 1; done\nexec " + realGit + " \"$@\"\n"
+	require.NoError(t, os.WriteFile(filepath.Join(stub, "git"), []byte(wrapper), 0o755))
+	script, err := filepath.Abs(filepath.Join("..", "scripts", "safety-check.sh"))
+	require.NoError(t, err)
+	cmd := exec.Command("bash", script, "--base", "main", "--only", "diff")
+	cmd.Dir = r.dir
+	cmd.Env = []string{"PATH=" + stub + ":" + os.Getenv("PATH"), "HOME=" + r.dir, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1"}
+	out, err := cmd.CombinedOutput()
+	require.Error(t, err)
+	require.Contains(t, string(out), "fail secret-diff error")
+	require.NotContains(t, string(out), "ok ")
+
+	// Outside a repository the staged check fails too.
+	cmd = exec.Command("bash", script, "--only", "staged")
+	cmd.Dir = t.TempDir()
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + cmd.Dir, "GIT_CEILING_DIRECTORIES=" + filepath.Dir(cmd.Dir), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1"}
+	out, err = cmd.CombinedOutput()
+	require.Error(t, err)
+	require.Contains(t, string(out), "fail secret-staged error")
+	require.NotContains(t, string(out), "ok ")
+
+	// A wrong group, and the text group without a file, run no check and exit 2.
+	for _, args := range [][]string{{"--only", "dif"}, {"--only", "diff,texts"}, {"--only", "text"}, {"--only", "staged", "--text", "x"}} {
+		out, err := r.run(append([]string{"--base", "main"}, args...)...)
+		var ee *exec.ExitError
+		require.ErrorAs(t, err, &ee, out)
+		require.Equal(t, 2, ee.ExitCode(), out)
+		require.NotContains(t, out, "ok ")
+	}
+}
+
+func TestSafetyCheck_AttributesAndConfigCannotHideLines(t *testing.T) {
+	r := newSafetyRepo(t)
+	noreply := "1+dev@users." + "noreply.github.com"
+	addr := "192." + "168.0.1"
+	require.NoError(t, os.WriteFile(filepath.Join(r.dir, ".gitattributes"), []byte("* -diff\n"), 0o644))
+	r.git(nil, "add", ".gitattributes")
+	r.git(nil, "config", "color.ui", "always")
+	r.commit("a.txt", "host "+addr, "Dev", noreply, "Dev", noreply)
+	out, err := r.run("--base", "main", "--only", "diff")
+	require.Error(t, err)
+	require.Contains(t, out, "fail private-diff 1")
+	require.NotContains(t, out, addr)
+}
+
 func TestCIRunsSafetyCheckWithoutPatterns(t *testing.T) {
 	ci := rootFile(t, ".github/workflows/ci.yml")
 	require.GreaterOrEqual(t, strings.Count(ci, "safety-check.sh"), 1)
