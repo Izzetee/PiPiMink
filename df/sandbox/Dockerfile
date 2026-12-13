@@ -20,7 +20,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Apt packages are not pinned (Debian security updates); the published digest is what Dark Factory runs. The base
 # digest is the current head of its tag, so apt-get upgrade (not a newer digest) brings in the Debian security fixes the
-# scan gate asks for.
+# scan gate asks for. This is a deliberate break of reproducibility: the digest stays pinned, the Debian packages float
+# until the next base bump.
 # postgresql: server and client without a default cluster (the throwaway database of scripts/df-check.sh --db is made
 # by the running user; the package's snakeoil key and certificate are removed in the same layer); libnss-wrapper: a passwd entry for an arbitrary UID; gcc and libc6-dev: go test -race.
 RUN mkdir -p /etc/postgresql-common \

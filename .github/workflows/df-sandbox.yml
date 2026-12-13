@@ -88,11 +88,14 @@ jobs:
 
       # Official image pinned by digest (trivy 0.77.0). Split gate (owner decision 2026-12-14): fixable HIGH/CRITICAL
       # findings fail the job for the OS packages, the Go toolchain and the npm tools in /opt/df-tools, unless
-      # .github/df-sandbox.trivyignore lists them with a reason and an expiry. Report only (first run, never fails):
-      # the three third-party Go binaries (gitleaks, golangci-lint, swag), whose fixes come with their next release
-      # (Renovate keeps the pins current), and the npm bundled in the node base image (/usr/local/lib/node_modules/npm):
-      # Node's own distribution component, its node-tar findings are fixed only in tar 8, which no npm 11 release
-      # uses, and Dark Factory runs only `npm ci` from lockfiles; recheck on each node base bump.
+      # .github/df-sandbox.trivyignore lists them with a reason and an expiry. Report only (first run: never fails the
+      # step, never blocks the gate, ends in a warning with the count): the Go binaries of gitleaks and golangci-lint (the
+      # Dockerfile FROM tag@digest, which Renovate tracks) and swag (`go install ...@v1.16.6` in the Dockerfile, which
+      # Renovate does not track: bumped by hand), whose fixes come with a new release of the tool; and the npm bundled in
+      # the node base image (/usr/local/lib/node_modules/npm), Node's own distribution component: its node-tar HIGHs
+      # concern extracting untrusted tarballs, while lockfile entries come from the registry with integrity hashes and
+      # installs run with --ignore-scripts where the repo controls it; the fix needs an npm major (tar 8); recheck on
+      # each node base bump (Renovate class C).
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
@@ -105,9 +108,22 @@ jobs:
               image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
               --severity HIGH,CRITICAL --ignore-unfixed "$@"
           }
-          echo "::group::Report only: whole image, never fails"
-          trivy --exit-code 0
-          echo "::endgroup::"
+          # Report only: whole image, JSON to a file, never fails the step. Findings of the report-only paths are
+          # listed (severity, id, package, versions, target) and counted in one warning.
+          report="$RUNNER_TEMP/df-sandbox-trivy.json"
+          if trivy --exit-code 0 --format json --quiet >"$report" && jq -e . "$report" >/dev/null; then
+            # shellcheck disable=SC2016 # $t is a jq variable
+            only='select((.PkgPath // $t) | test("^/?(usr/local/bin/(gitleaks|golangci-lint|swag)$|usr/local/lib/node_modules/npm/)"))'
+            # shellcheck disable=SC2016 # $t is a jq variable
+            findings='.Results[]? | .Target as $t | .Vulnerabilities[]? | '"$only"
+            echo "::group::Report only: fixable HIGH/CRITICAL findings of the Go tool binaries and the bundled npm"
+            jq -r "$findings | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, .PkgPath // \"\"] | @tsv" "$report" || true
+            echo "::endgroup::"
+            count="$(jq "[$findings] | length" "$report")" || count="unknown"
+            echo "::warning::report-only scan: ${count} fixable HIGH/CRITICAL findings in the Go tool binaries and the bundled npm (not gated; see the log group)"
+          else
+            echo "::warning::report-only scan failed or gave no JSON; the gate run follows"
+          fi
           echo "Gate: whole image without the three Go tool binaries and the bundled npm of the node base image"
           trivy --exit-code 1 \
             --skip-files /usr/local/bin/gitleaks,/usr/local/bin/golangci-lint,/usr/local/bin/swag \
@@ -206,11 +222,14 @@ jobs:
 
       # Official image pinned by digest (trivy 0.77.0). Split gate (owner decision 2026-12-14): fixable HIGH/CRITICAL
       # findings fail the job for the OS packages, the Go toolchain and the npm tools in /opt/df-tools, unless
-      # .github/df-sandbox.trivyignore lists them with a reason and an expiry. Report only (first run, never fails):
-      # the three third-party Go binaries (gitleaks, golangci-lint, swag), whose fixes come with their next release
-      # (Renovate keeps the pins current), and the npm bundled in the node base image (/usr/local/lib/node_modules/npm):
-      # Node's own distribution component, its node-tar findings are fixed only in tar 8, which no npm 11 release
-      # uses, and Dark Factory runs only `npm ci` from lockfiles; recheck on each node base bump.
+      # .github/df-sandbox.trivyignore lists them with a reason and an expiry. Report only (first run: never fails the
+      # step, never blocks the gate, ends in a warning with the count): the Go binaries of gitleaks and golangci-lint (the
+      # Dockerfile FROM tag@digest, which Renovate tracks) and swag (`go install ...@v1.16.6` in the Dockerfile, which
+      # Renovate does not track: bumped by hand), whose fixes come with a new release of the tool; and the npm bundled in
+      # the node base image (/usr/local/lib/node_modules/npm), Node's own distribution component: its node-tar HIGHs
+      # concern extracting untrusted tarballs, while lockfile entries come from the registry with integrity hashes and
+      # installs run with --ignore-scripts where the repo controls it; the fix needs an npm major (tar 8); recheck on
+      # each node base bump (Renovate class C).
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
@@ -223,9 +242,22 @@ jobs:
               image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
               --severity HIGH,CRITICAL --ignore-unfixed "$@"
           }
-          echo "::group::Report only: whole image, never fails"
-          trivy --exit-code 0
-          echo "::endgroup::"
+          # Report only: whole image, JSON to a file, never fails the step. Findings of the report-only paths are
+          # listed (severity, id, package, versions, target) and counted in one warning.
+          report="$RUNNER_TEMP/df-sandbox-trivy.json"
+          if trivy --exit-code 0 --format json --quiet >"$report" && jq -e . "$report" >/dev/null; then
+            # shellcheck disable=SC2016 # $t is a jq variable
+            only='select((.PkgPath // $t) | test("^/?(usr/local/bin/(gitleaks|golangci-lint|swag)$|usr/local/lib/node_modules/npm/)"))'
+            # shellcheck disable=SC2016 # $t is a jq variable
+            findings='.Results[]? | .Target as $t | .Vulnerabilities[]? | '"$only"
+            echo "::group::Report only: fixable HIGH/CRITICAL findings of the Go tool binaries and the bundled npm"
+            jq -r "$findings | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, .PkgPath // \"\"] | @tsv" "$report" || true
+            echo "::endgroup::"
+            count="$(jq "[$findings] | length" "$report")" || count="unknown"
+            echo "::warning::report-only scan: ${count} fixable HIGH/CRITICAL findings in the Go tool binaries and the bundled npm (not gated; see the log group)"
+          else
+            echo "::warning::report-only scan failed or gave no JSON; the gate run follows"
+          fi
           echo "Gate: whole image without the three Go tool binaries and the bundled npm of the node base image"
           trivy --exit-code 1 \
             --skip-files /usr/local/bin/gitleaks,/usr/local/bin/golangci-lint,/usr/local/bin/swag \

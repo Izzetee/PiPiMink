@@ -306,7 +306,11 @@ endpoint), container registries (DF pulls the image). Harness telemetry hosts ge
   versions of golangci-lint, gitleaks, swag, OpenSpec, markdownlint-cli2, `initdb --version`), so a wrong pin fails the
   build. `USER 1000:1000`; tools are world-readable, caches live below `HOME`.
 - Apt packages are not pinned (Debian security updates); the published digest is what DF runs. Renovate's Dockerfile
-  manager keeps the `FROM` digests current (class B, `docker digests` group).
+  manager keeps the `FROM` digests current (class B, `docker digests` group). The apt step also runs `apt-get upgrade`
+  (owner-visible decision, the first scan found a fixable Debian HIGH and the base digest is already the head of its
+  tag): a **deliberate break of reproducibility**: the base digest stays pinned, but the Debian packages float to what
+  the mirrors serve at build time until the next Renovate base bump; the digest of the published image is what DF
+  pins.
 - No Rust, no Playwright now. PostgreSQL adds about 50 MB and makes the live database checks of five open changes
   runnable without a Mac.
 - **Extension rule** (plan gate, stated in `docs/df/project.md` and in the affected changes): the first change that needs
@@ -331,13 +335,17 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   `initdb`, start, `select 1`, stop and cleanup); trivy with the digest of `ci.yml`, `--severity HIGH,CRITICAL
   --ignore-unfixed --ignorefile .github/df-sandbox.trivyignore` (each entry with a reason and an expiry) in a **split
   gate** (owner decision 2026-12-14, after the first scan found 75 fixable HIGH findings): a report-only run over the whole
-  image (`--exit-code 0`, table in the log) and a gate run (`--exit-code 1`) that skips exactly the third-party Go tool
-  binaries `/usr/local/bin/{gitleaks,golangci-lint,swag}` (their fixes come with their next release; Renovate keeps the
-  pins current) and `/usr/local/lib/node_modules/npm` (the npm bundled in the node base image: Node's own distribution
-  component, its node-tar findings are fixed only in tar 8, which no npm 11 release uses, DF runs only `npm ci` from
-  lockfiles; rechecked on each node base bump, a Renovate class C PR). The Go toolchain, the Debian packages (the apt
-  step runs `apt-get upgrade`, because the base digest is already the head of its tag) and the npm tools of
-  `/opt/df-tools` (lockfile versions and `overrides`) stay in the gate. The publish job runs the same two scans.
+  image (JSON, the findings of the skipped paths listed in the log and counted in one `::warning::`; it never fails the
+  step, never blocks the gate, and a docker or trivy error only becomes a warning) and a gate run (`--exit-code 1`, last,
+  its status returned unchanged) that skips exactly the third-party Go tool binaries
+  `/usr/local/bin/{gitleaks,golangci-lint,swag}` (their fixes come with a new release of the tool; Renovate tracks the
+  `FROM tag@digest` of gitleaks and golangci-lint, but not the `go install ...@v1.16.6` of swag, which is bumped by hand
+  until a later regex manager) and `/usr/local/lib/node_modules/npm`. The bundled npm is a **deliberate exception**
+  (owner decision B): it is Node's own distribution component; its node-tar HIGHs concern extracting untrusted tarballs,
+  while lockfile entries come from the registry with integrity hashes and installs run with `--ignore-scripts` where
+  the repo controls it; the fix needs an npm major (tar 8); recheck on each node base bump (a Renovate class C PR).
+  The Go toolchain, the Debian packages and the npm tools of `/opt/df-tools` (lockfile versions and `overrides`) stay in
+  the gate. The publish job runs the same two scans.
 - Job `publish` (`if: github.event_name == 'push'`; `contents: read`, `packages: write`, `id-token: write`): first step
   fails unless `GITHUB_REF` is `refs/heads/main` (as `release.yml` guards its tag); checkout; Buildx; build with
   `load: true`, the same smoke and scan steps; then build again with `push: true`, `sbom: true`, `provenance: mode=max`
@@ -562,8 +570,8 @@ The owner answered "Start" with these values; they are binding for this change.
 - [Sandbox image scan fails on Go binaries built with an older Go, or on the npm bundled in the node base] → report-only
   for exactly those paths (split gate, D8); other fixable findings stay in the gate and are fixed by a package update, a
   tool bump or `.github/df-sandbox.trivyignore` entries with reason and expiry (owner merge).
-- [Unpinned apt packages] → reproducible enough: the published, signed digest is what DF runs; base digests and the npm
-  lockfile tracked by Renovate.
+- [Unpinned apt packages, `apt-get upgrade`] → the image is not rebuildable bit for bit from the repository; the
+  published, signed digest is what DF runs; base digests and the npm lockfile are tracked by Renovate.
 - [`npm ci --ignore-scripts` breaks a tool that needs an install script] → the build's version check fails visibly; the
   implementer documents an exception in the Dockerfile if one is unavoidable.
 - [A tool phones home or a cold cache needs another host] → telemetry opt-outs; the first DF run checks a cold cache

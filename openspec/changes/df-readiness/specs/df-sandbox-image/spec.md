@@ -95,14 +95,17 @@ run and a report-only run (owner decision 2026-12-14, split gate).
 - **THEN** it fails on fixable `HIGH` or `CRITICAL` findings that `.github/df-sandbox.trivyignore` does not list with a
   reason and an expiry, in the Debian packages, the Go toolchain `/usr/local/go` and `/opt/df-tools`, and skips exactly
   `/usr/local/bin/gitleaks`, `/usr/local/bin/golangci-lint`, `/usr/local/bin/swag` (third-party Go tools whose fixes come
-  with their next release, which Renovate proposes) and `/usr/local/lib/node_modules/npm` (the npm bundled in the node
-  base image: Node's own distribution component, node-tar findings fixed only in tar 8 which no npm 11 release uses, and
-  Dark Factory runs only `npm ci` from lockfiles; rechecked on each node base bump)
+  with a new release of the tool; Renovate tracks the `FROM tag@digest` of gitleaks and golangci-lint, but not the
+  `go install` pin of swag, which is bumped by hand) and `/usr/local/lib/node_modules/npm` (the npm bundled in the node
+  base image, a deliberate exception: Node's own distribution component; its node-tar findings concern extracting
+  untrusted tarballs, lockfile entries come from the registry with integrity hashes and installs run with
+  `--ignore-scripts` where the repo controls it, the fix needs an npm major; rechecked on each node base bump)
 
 #### Scenario: Report-only run
 
 - **WHEN** the report-only run scans the whole image
-- **THEN** it prints every fixable `HIGH` or `CRITICAL` finding, skipped paths included, to the log and never fails
+- **THEN** it lists every fixable `HIGH` or `CRITICAL` finding of the skipped paths in the log, ends in one warning with
+  their count, and neither fails the step nor prevents the gate run (a docker or trivy error only becomes a warning)
 
 #### Scenario: Split scan gate
 

@@ -33,9 +33,14 @@ for an arbitrary non-root UID with `HOME` on a writable directory. It holds no R
 The workflow scans the image with trivy in two runs (split gate, owner decision): a report-only run over the whole image
 and a gate run that fails on fixable `HIGH` or `CRITICAL` findings in the Debian packages, the Go toolchain and the npm
 tools of `/opt/df-tools`. The gate skips the third-party Go tool binaries (`gitleaks`, `golangci-lint`, `swag`; fixed by
-their next release, which Renovate proposes) and the npm bundled in the node base image (Node's own distribution
-component, its node-tar findings are fixed only in tar 8, which no npm 11 release uses, and DF runs only `npm ci` from
-lockfiles). Read the report-only table in the job log, and recheck the bundled npm on each node base bump.
+a new release of the tool: Renovate tracks the `FROM tag@digest` of the first two, but not the `go install` pin of
+`swag`, which is bumped by hand) and the npm bundled in the node base image, a deliberate exception (Node's own
+distribution component; its node-tar findings concern extracting untrusted tarballs, lockfile entries come from the
+registry with integrity hashes and installs run with `--ignore-scripts` where the repo controls it, the fix needs an npm
+major). The report-only run lists these findings in the job log and ends in one warning with their count; recheck the
+bundled npm on each node base bump (a Renovate class C pull request). The Debian packages are upgraded at build time
+(`apt-get upgrade`): the base image digest stays pinned, but the Debian packages float until the next Renovate base
+bump, a deliberate break of reproducibility; the digest you pin is the one that was scanned and signed.
 
 Verify the signature before pinning a digest (the identity pins the workflow file at `refs/heads/main`, because agent
 branches live in the same repository):
