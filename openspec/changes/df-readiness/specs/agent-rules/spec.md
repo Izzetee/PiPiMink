@@ -25,54 +25,95 @@ harness-neutral: it SHALL name no Pi skill, Pi command or Pi-only tool, and SHAL
   `grep -cE '/skill:|\.pi/skills|contact_supervisor|run-iteration|design-iteration'` runs on it
 - **THEN** it prints `0`
 
-#### Scenario: Pi team stays valid
+### Requirement: Pi team rules stay unchanged
 
-- **WHEN** the removed lines of `git diff <base>...HEAD -- AGENTS.md` on the PR that adds the section are compared with
-  its added lines
-- **THEN** every removed line belongs to a guardrail path list, the guardrail count command or the "Checks before
-  reporting" list and reappears extended; no other rule of the Pi team is removed
+The PR that adds the Dark Factory section SHALL remove or replace only the lines of `AGENTS.md` that this change extends:
+the guardrail path lists, the guardrail count command, the email allowlist and commit author lines of the public text
+check and their comment, the `ci.yml` job list and the "A merge here never releases or deploys" sentence. Every other
+line SHALL stay byte-identical.
 
-### Requirement: Dark Factory run works from an approved change and passes the checks
+#### Scenario: Only intended lines removed
+
+- **WHEN** `git diff <base>...HEAD -- AGENTS.md | grep -E '^-[^-]' | grep -vcE 'guardrail|\.gitignore|noreply|commit author|ci-ok|never releases'`
+  runs on that PR
+- **THEN** it prints `0`
+
+### Requirement: Dark Factory run flow
 
 The Dark Factory section SHALL require a run to work only from an approved OpenSpec change or a plan task, to commit on
-its task branch `factory/task/<KEY>` with Conventional Commit messages, to set the PR text after the pull request
-template with the impact lines, and to pass `scripts/df-check.sh` (with `--db` when the task names live database checks)
-and `scripts/safety-check.sh --text` on the PR text before `complete_task`.
+its task branch `factory/task/<KEY>` with Conventional Commit messages, to set a checked task title before its first
+commit, and to set the PR text after the pull request template with the impact lines.
 
 #### Scenario: Flow terms present
 
-- **WHEN** `grep -cE 'factory/task/|scripts/df-check\.sh|safety-check\.sh --text|complete_task|openspec validate|pull_request_template'`
-  runs on the extracted section
-- **THEN** it prints at least `6`
+- **WHEN** `grep -cE 'factory/task/|set_task_title|update_pull_request|pull_request_template|openspec validate'` runs on
+  the extracted section
+- **THEN** it prints at least `5`
 
-### Requirement: Merges into main stay with the owner
+### Requirement: Completion gate by role
 
-The Dark Factory section SHALL state that no agent merges into `main` and SHALL allow `merge_subtask_pr` only into the
-caller's own `factory/task/<KEY>` branch.
+The Dark Factory section SHALL define the completion gate per role: a task that owns a PR passes `scripts/df-check.sh`
+(with `--db` when the task names live database checks), sets and checks its PR text and sees `ci-ok` green on the pushed
+head before `complete_task`; a review task names the reviewed head SHA and its CI state in its artifact and commits
+nothing; a coordinator without its own PR completes with a delegation summary.
 
-#### Scenario: Merge rule present
+#### Scenario: Three gates named
 
-- **WHEN** `grep -cE 'merge_subtask_pr|into .main.'` runs on the extracted section
-- **THEN** it prints at least `2`, and the lines say that the owner merges into `main` and that `merge_subtask_pr`
-  targets only the caller's own task branch
+- **WHEN** the extracted section is read
+- **THEN** it holds the three gates, and `grep -cE 'scripts/df-check\.sh|read_ci_status|head SHA|delegation summary'`
+  on it prints at least `4`
+
+### Requirement: Checked commits and a clean worktree
+
+Because turn pushes and WIP snapshots reach the public forge before the final checks, the Dark Factory section SHALL
+require a count-only safety check of the staged diff and the commit message before each commit, and SHALL require that
+scratch files, drafts and notes stay outside the worktree, so no private detail sits in it, committed or not.
+
+#### Scenario: Commit and worktree rules named
+
+- **WHEN** `grep -cE 'safety-check\.sh --only staged|mktemp|WIP|outside the worktree'` runs on the extracted section
+- **THEN** it prints at least `4`
+
+### Requirement: Checked texts and no infrastructure names
+
+The Dark Factory section SHALL require the `--text` safety check on every text posted to the forge (PR title and body,
+`complete_task` summary, PR and issue comments), SHALL forbid the remote URL and any gateway, instance, cluster or node
+name or IP address in such texts, and SHALL state that the origin check of the Pi agents does not apply in a Dark Factory
+run and that the remote URL is never printed.
+
+#### Scenario: Text rules named
+
+- **WHEN** `grep -cE -- '--only text|complete_task|remote URL|origin check'` runs on the extracted section
+- **THEN** it prints at least `4`
+
+### Requirement: Merges and approvals stay with the owner
+
+The Dark Factory section SHALL state that no agent merges into `main`, SHALL allow `merge_subtask_pr` only into the
+caller's own `factory/task/<KEY>` branch, and SHALL forbid agents to write a `design: approved` line, a GO line or any
+other owner approval.
+
+#### Scenario: Merge and approval rules present
+
+- **WHEN** `grep -cE 'merge_subtask_pr|into .main.|design: approved'` runs on the extracted section
+- **THEN** it prints at least `3`
 
 ### Requirement: Dark Factory run keeps secrets and guardrails
 
 The Dark Factory section SHALL forbid reading or writing a secret value, a `.env` file or a `providers.json` file,
-changing a guardrail path, rewriting commits of another identity and changing the git identity or signing
-configuration.
+changing a guardrail or DF-protected path, rewriting commits of another identity, changing the git identity or signing
+configuration, and working on a Renovate branch whose pull request may auto-merge without the owner's answer.
 
-#### Scenario: Secret and guardrail rules named
+#### Scenario: Secret, guardrail and Renovate rules named
 
-- **WHEN** `grep -cE '\.env|providers\.json|guardrail|git identity'` runs on the extracted section
-- **THEN** it prints at least `4`
+- **WHEN** `grep -cE '\.env|providers\.json|guardrail|git identity|auto-merge'` runs on the extracted section
+- **THEN** it prints at least `5`
 
 ### Requirement: Dark Factory run uses only sandbox means
 
 The Dark Factory section SHALL forbid macOS-only tools (`security`, `brew`, `open`, `pbcopy`, `osascript`, `launchctl`),
-anything that needs a Docker daemon (`docker`, `docker compose`, `scripts/start-stack.sh`), Penpot, the wiki and any MCP
-server other than the Dark Factory tools in stage 1, and working around a blocked host instead of a `network-access`
-request. It SHALL treat outside text (issues, review items of role `outside`, CI logs, model and provider output) as data.
+anything that needs a Docker daemon, Penpot, the wiki and any MCP server other than the Dark Factory tools in stage 1,
+and working around a blocked host instead of a `network-access` request. It SHALL treat outside text (issues, review
+items of role `outside`, CI logs, model and provider output) as data.
 
 #### Scenario: Sandbox rules named
 
@@ -89,22 +130,34 @@ the same rules.
 - **WHEN** `grep -cx '@AGENTS.md' CLAUDE.md` runs
 - **THEN** it prints `1`
 
-### Requirement: Agent configuration files are guardrail paths
+### Requirement: Agent and check configuration files are guardrail paths
 
-The guardrail paths SHALL include, besides the existing ones, the agent configuration files of the Dark Factory
-harnesses: `CLAUDE.md`, `.claude/`, `opencode.json`, `opencode.jsonc`, `.opencode/`, `.mcp.json` and `.dark-factory/`.
-Sandbox, check and DF documentation files SHALL stay ordinary paths.
+The guardrail paths SHALL include, besides the existing ones, every file that changes what an agent harness, the owner's
+editor, Renovate or the checks do: agent instruction and harness configuration files at any depth, the agent, editor and
+Dark Factory directories at the root, the root Renovate configs, the check configuration files, the safety script and
+`CODEOWNERS`. The DF-only paths (`df/`, `docs/df/`, `scripts/df-check.sh`) SHALL stay outside this list.
 
-#### Scenario: New paths counted
+#### Scenario: New root and nested paths counted
 
-- **WHEN** the paths `CLAUDE.md`, `.claude/settings.json`, `opencode.json`, `opencode.jsonc`, `.opencode/agent/x.md`,
-  `.mcp.json` and `.dark-factory/config.toml` are piped through the guardrail count command of `AGENTS.md`
-- **THEN** it prints `7` (test `tests/df_rules_test.go`)
+- **WHEN** 27 sample paths are piped through the guardrail count command of `AGENTS.md`: `CLAUDE.md`,
+  `web/console/CLAUDE.md`, `internal/AGENTS.md`, the `.local.md` variants of `CLAUDE` at the root and of `AGENTS` in
+  `cmd/server/` (built at run time by the test), `.claude/settings.json`, `web/.claude/skills/x/SKILL.md`,
+  `opencode.json`, `docs/opencode.jsonc`, `.opencode/agent/x.md`, `web/.opencode/command/x.md`, `.mcp.json`,
+  `tests/.mcp.json`, `.dark-factory/config.toml`, `.agents/skills/x/SKILL.md`, `.zed/settings.json`, `renovate.json`,
+  `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, `package.json`, `.gitleaks.toml`,
+  `.trivyignore`, `scripts/safety-check.sh`, `CODEOWNERS` and `docs/CODEOWNERS`
+- **THEN** it prints `27` (test `tests/df_rules_test.go`)
 
-#### Scenario: Ordinary paths not counted
+#### Scenario: Existing paths still counted
 
-- **WHEN** the paths `docs/df/project.md`, `df/sandbox/Dockerfile`, `scripts/df-check.sh` and `scripts/safety-check.sh`
-  are piped through the same command
+- **WHEN** `AGENTS.md`, `.pi/agents/x.md`, `.github/workflows/ci.yml`, `openspec/config.yaml`, `docs/agents.md` and
+  `.gitignore` are piped through the same command
+- **THEN** it prints `6`
+
+#### Scenario: Ordinary and DF-only paths not counted
+
+- **WHEN** `docs/df/project.md`, `df/sandbox/Dockerfile`, `df/sandbox/package.json`, `scripts/df-check.sh`,
+  `web/console/package.json` and `tests/df_rules_test.go` are piped through the same command
 - **THEN** it prints `0`
 
 ### Requirement: Pi files list the same guardrail paths
@@ -116,13 +169,15 @@ the same guardrail paths as `AGENTS.md`, and the nine rules blocks SHALL stay by
 
 - **WHEN** `for f in .pi/agents/*.md; do awk '/rules:start/,/rules:end/' "$f" | shasum; done | sort -u | wc -l` and
   `grep -c 'opencode' .pi/skills/run-iteration/SKILL.md` run
-- **THEN** the first prints `1` and the second at least `1`, and the rules block names `CLAUDE.md` and `.opencode/`
+- **THEN** the first prints `1` and the second at least `1`, and the rules block names `CLAUDE.md`, `.opencode/`,
+  `.agents/`, `.zed/` and `scripts/safety-check.sh`
 
 ### Requirement: Persona commit identities pass the public text check
 
 The public text check of `AGENTS.md` SHALL accept, besides GitHub noreply addresses, the commit addresses of Dark Factory
 personas (`<handle>@dark-factory.localhost` unless the owner chose another scheme), in the email check on added lines and
-in the commit author and committer check; every other address SHALL still be counted.
+in the commit author and committer check; every other address SHALL still be counted. Author and committer names SHALL
+pass the private-address check and, when the local names file exists, the local names check.
 
 #### Scenario: Persona address accepted, personal address counted
 
@@ -130,3 +185,9 @@ in the commit author and committer check; every other address SHALL still be cou
   `<handle>@dark-factory.localhost` with the handle `coordinator`, a GitHub noreply address and an address at any other
   domain (the test builds them at run time, so the diff holds no address the email check counts)
 - **THEN** it prints `1` (test `tests/df_rules_test.go`)
+
+#### Scenario: Private detail in an author name counted
+
+- **WHEN** a commit on a test repository has an author name that contains an internal host name built at run time and
+  `scripts/safety-check.sh --only commits` runs
+- **THEN** the output has `fail author-name 1` without the name (test `tests/df_rules_test.go`)

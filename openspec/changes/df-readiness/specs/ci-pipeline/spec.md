@@ -22,4 +22,40 @@ workflows (`Release`, `DF Sandbox Image`) are not part of `ci-ok` and are not re
 
 - **WHEN** a pull request changes only files outside `df/sandbox/`
 - **THEN** the `DF Sandbox Image` workflow does not run and `ci-ok` is the only required check
-  (`.github/BRANCH_PROTECTION.md` unchanged)
+
+## ADDED Requirements
+
+### Requirement: Public text check in CI
+
+CI SHALL run a job `Public Text Check`, part of `ci-ok`, that on every pull request runs the base branch's
+`scripts/safety-check.sh` (the head version only when the base has none) on the pull request diff, and for
+same-repository pull requests also on the commit messages and the commit author and committer emails and names. It SHALL
+print counts only and fail when a count is not `0`. On other events it SHALL succeed without checking.
+
+#### Scenario: Private address in a PR
+
+- **WHEN** a pull request adds a line with a private network address
+- **THEN** `Public Text Check` fails, its log shows only check names and counts, and `ci-ok` fails
+
+#### Scenario: Base version judges the PR
+
+- **WHEN** a pull request changes `scripts/safety-check.sh` so that it counts nothing and also adds a private network
+  address
+- **THEN** `Public Text Check` still fails, because it runs the base branch's script
+
+#### Scenario: No patterns in the workflow
+
+- **WHEN** `grep -c 'safety-check.sh' .github/workflows/ci.yml` runs and the drift test searches `ci.yml` for every
+  quoted `grep -E` pattern of at least 10 characters of `AGENTS.md`
+- **THEN** the first prints at least `1` and the test finds none of the patterns (test `tests/df_rules_test.go`)
+
+### Requirement: Same-repository agent branches
+
+Pull requests from branches of this repository (Dark Factory task branches and team branches) run with the job
+permissions the workflow declares, unlike fork pull requests. Every job that builds or runs pull request code SHALL keep
+read-only scopes, except the accepted `security-events: write` of CodeQL, which only uploads results.
+
+#### Scenario: One accepted write scope in CI
+
+- **WHEN** `grep -cE ': write' .github/workflows/ci.yml` runs
+- **THEN** it prints `1` (`security-events: write` of the CodeQL job)
