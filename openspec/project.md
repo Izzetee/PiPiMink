@@ -22,7 +22,9 @@ OpenAI- and Ollama-compatible endpoints plus a React admin console. The user-fac
 PiPiMink is self-hosted by its operators (Docker Compose files in the repository root, or the released image). Provider
 keys and other values come from the environment, a git-ignored `.env` and `providers.json`, or the API key vault of a
 running instance; this repository holds names and placeholders only (`.env.example`, `providers.example.json`). A merge
-never releases or deploys anything; a release is the owner's `v*.*.*` tag.
+never releases or deploys anything; a release is the owner's `v*.*.*` tag. A merge that changes `df/sandbox/` publishes
+the signed development image `pipimink-df-sandbox`, which is no PiPiMink release and reaches the Dark Factory only when
+the owner pins its digest.
 
 ## OpenSpec and Design OS
 
@@ -49,31 +51,37 @@ never releases or deploys anything; a release is the owner's `v*.*.*` tag.
 - Pins: Go from `go.mod`, the npm lockfile, base images `tag@digest` when a change touches a `FROM` line, GitHub Actions
   a change adds or bumps by full commit SHA.
 
-## Roadmap (phase 2)
+## Roadmap (Dark Factory)
 
-Open changes in `openspec/changes/`, in order. A change starts only after the ones it depends on are merged.
+Done (phase 2, archived under `openspec/changes/archive/`): `cleanup`, `container-hardening`, `ci-hardening`, `renovate`,
+`config-readonly`, `versioned-migrations`, `graceful-shutdown`, `design-os-bootstrap`, `ui-a11y-tokens`,
+`ui-a11y-shell`, `penpot-import` and the smaller follow-ups.
 
-| Order | Change | Size | Depends on | Merge |
-| --- | --- | --- | --- | --- |
-| 1 | `cleanup`: module path, tidy `go.mod`, fail-closed admin script, stale files | S | none | GO or owner |
-| 2 | `container-hardening`: pinned non-root image without baked config, write-back under any UID, `/healthz`, `/readyz` | S | 1 | GO or owner |
-| 3 | `ci-hardening`: one `ci-ok` gate, console ESLint, image scan, pinned actions, signed releases | M | 2 | owner (guardrail) |
-| 4 | `renovate`: Renovate replaces Dependabot with classes A/B/C | S | 3 (`ci-ok` gates automerge, tool pins to track) | owner (guardrail) |
-| 5 | `config-readonly`: read-only config mode, providers file path, validated key names | S | 1, 2 (shared write helper) | GO or owner |
-| 6 | `versioned-migrations`: goose migrations, transactional baseline, `pipimink migrate` | M | 1, 2, 5 (`server.go`, `SETUP.md` section) | GO or owner |
-| 7 | `graceful-shutdown`: drain on `SIGTERM`, `SHUTDOWN_TIMEOUT`, header-read timeout | S | 6 (`main.go`, start-up path) | GO or owner |
-| 8 | `design-os-bootstrap`: Design OS product files for the console plus a drift test | M | none (after 3 for lint) | owner (guardrail) |
-| 9 | `ui-a11y-tokens`: console colour contrast, field borders and switch tracks, named switches, visible focus, working theme toggle | L | 8 | GO or owner |
-| 10 | `ui-a11y-shell`: shell keyboard and landmarks, status messages, focus not obscured, reduced motion | M | 9 | GO or owner |
-| 11 | `penpot-import`: Penpot library (colours, typographies, components) and the current console screens from the Design OS files, with a token drift count | M | 9, 10, `penpot-library-rule` | GO or owner |
-| 12 | `router-core-rust` (plan only): Rust routing core behind `LLMInterface`, architecture open | L | 1-7 | per milestone |
-| 13 | `gateway-auto-routing` (plan only): versioned benchmark export for an external AI gateway | L | 1-7 | per milestone |
+Open changes in `openspec/changes/`, in order. The Dark Factory (DF, `AGENTS.md` section "Dark Factory runs") builds
+them; "Depends on" means merged, kind `done`, unless stated. A change starts only after the ones it depends on are
+merged. The owner merges every PR, or the orchestrator on his GO line; a PR on a guardrail path is his alone.
 
-Change 4 can run in parallel with 5 to 7 (no shared files); 5, 6 and 7 share `cmd/server/` start-up code and run in
-order. Plan-only changes stay open until their milestones are planned as changes of their own.
+| Order | Change | Size | Depends on | Executor | Merge |
+| --- | --- | --- | --- | --- | --- |
+| 0 | `df-readiness` (a), (b), (c): DF rules, sandbox image, check commands, OpenSpec revisions | M | none | Pi team, owner | (a) owner (guardrail); (b), (c) GO or owner |
+| 1 | `user-token-expiry` (DF pilot): default and bounded lifetime for personal API tokens | S | 0 | DF | GO or owner |
+| 2 | `router-decision-api` M1, M2: `POST /v1/route` for a gateway callout | L | 0 | DF | GO or owner |
+| 3 | `gateway-catalog` M1, M2: model catalog from the gateway | L | 2 | DF | GO or owner |
+| 4 | `routing-profiles` M1 to M3: profiles, subjects, cost tiers, snippet generator | L | 3 | DF | GO or owner |
+| 5 | `console-2` M0: gateway health and source filter | M | 2 (M2) | DF | GO or owner |
+| 6 | `release-2-0` M1: routing mode setting | M | 4 | DF | GO or owner |
+| 7 | design sessions `brand-2`, then `console-2` together with `console-api-tokens` | M | 0 | Pi team with owner (Penpot) | owner merges the approval commits |
+| 8 | `brand-2` build: brand assets | M | 7 (`brand-2` approval) | DF | GO or owner |
+| 9 | `console-2` M1 to M5: console redesign | L | 4, 6 (for M4), 7, 8 | DF | GO or owner |
+| 10 | `console-api-tokens`: API tokens page | M | 1, 7, 9 (M1) | DF | GO or owner |
+| 11 | `release-2-0` M2, then the owner's tag | M | 2 to 10 | DF, owner | owner |
+| 12 | `gateway-auto-routing` M1, M2: benchmark export | M | 2 (M1) | DF | GO or owner |
+| 13 | `router-core-rust` M0, M1 spike, ... (plan only; architecture open) | L | 11, 12 (M1) | DF, owner gates | per milestone |
+
+Orders 1 and 2 may run in parallel (no shared files besides `internal/config/config.go`, which order 1 touches in one
+place). Plan-only changes stay open until their milestones are planned as changes of their own.
 
 Backlog (not planned yet): `lib/pq` to `pgx`; `gorilla/mux` to the standard `net/http` router; settings and API keys in
 the database (`config-in-db`); console read-only banner (needs a `design-iteration`); browser layout check (reflow at 320 px, 200 % text); `eslint-plugin-jsx-a11y`;
 self-hosted console fonts; a lock for scheduled benchmarks across replicas; PostgreSQL service for integration tests in
-CI; a short cache for the `/readyz` database ping; `ETag` for the benchmark export; a default
-expiry for personal API tokens (`user-token-expiry`, needs a console design).
+CI; a short cache for the `/readyz` database ping; `ETag` for the benchmark export.
