@@ -42,7 +42,7 @@ assembled at run time (design D9); no committed file holds such a value.
   commits carry GitHub's committer address ("Renovate PR passes"), the job's script run locally in a scratch clone (base with a counting-nothing head
   script and a private-address line built with `printf`) fails as in "Base version judges the PR", and the job is green
   on PR (a)
-- [ ] 1.7 Add `.github/workflows/df-sandbox.yml` (design D8) with the action SHAs, the BuildKit digest and the trivy
+- [x] 1.7 Add `.github/workflows/df-sandbox.yml` (design D8) with the action SHAs, the BuildKit digest and the trivy
   digest already pinned in `ci.yml` and `release.yml`, and `.github/df-sandbox.trivyignore` (header comment only); check:
   the `df-sandbox-image` scenarios "Path-filtered triggers", "Write permissions only on main" and "No cache, no build
   record, no cancelled publish", and the `ci-pipeline` scenarios "All actions pinned", "No dangerous trigger" and "Only
