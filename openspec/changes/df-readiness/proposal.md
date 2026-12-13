@@ -42,8 +42,9 @@ and DF-fit OpenSpec plans. Docs, tooling and OpenSpec only, no feature code.
   (`npm ci --ignore-scripts`); no Rust and no Playwright in stage 1; non-root.
 - **Workflow** `.github/workflows/df-sandbox.yml`: builds, smokes (database as UID 1000 and an arbitrary UID) and scans
   the image on PRs that change `df/sandbox/`; on `main` (ref-guarded, no cache, no build record) pushes the scanned build
-  to GHCR with SBOM and provenance, signs it keyless and writes the digest to the job summary. Scan exceptions in
-  `.github/df-sandbox.trivyignore`.
+  to GHCR with SBOM and provenance, signs it keyless and writes the digest to the job summary. The trivy scan is a
+  split gate: report-only for the third-party Go tool binaries and the npm bundled in the node base image, a failing gate
+  for everything else. Scan exceptions in `.github/df-sandbox.trivyignore`.
 - **`docs/df/personas.md`**: the `.pi/agents` team mapped to six DF personas (coordinator, planner, implementer,
   reviewer, security, a11y-reviewer), all on the harness `opencode`, each with description, capability tier (no model is
   pinned in the repository), delegation and system prompt outline; what stays with the Pi team (ux-designer, scribe) or

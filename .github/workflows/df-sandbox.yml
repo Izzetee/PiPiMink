@@ -86,18 +86,32 @@ jobs:
               pipimink-df-sandbox:ci scripts/df-check.sh --db-selftest
           done
 
-      # Official image pinned by digest (trivy 0.77.0); fixable HIGH/CRITICAL findings fail the job
-      # unless .github/df-sandbox.trivyignore lists them with a reason and an expiry.
+      # Official image pinned by digest (trivy 0.77.0). Split gate (owner decision 2026-12-14): fixable HIGH/CRITICAL
+      # findings fail the job for the OS packages, the Go toolchain and the npm tools in /opt/df-tools, unless
+      # .github/df-sandbox.trivyignore lists them with a reason and an expiry. Report only (first run, never fails):
+      # the three third-party Go binaries (gitleaks, golangci-lint, swag), whose fixes come with their next release
+      # (Renovate keeps the pins current), and the npm bundled in the node base image (/usr/local/lib/node_modules/npm):
+      # Node's own distribution component, its node-tar findings are fixed only in tar 8, which no npm 11 release
+      # uses, and Dark Factory runs only `npm ci` from lockfiles; recheck on each node base bump.
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
           # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
           # change the scan; the scanner is named on the command line.
-          docker run --rm -v "$RUNNER_TEMP":/img:ro \
-            -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
-            ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-            image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
-            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          trivy() {
+            docker run --rm -v "$RUNNER_TEMP":/img:ro \
+              -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
+              ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+              image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
+              --severity HIGH,CRITICAL --ignore-unfixed "$@"
+          }
+          echo "::group::Report only: whole image, never fails"
+          trivy --exit-code 0
+          echo "::endgroup::"
+          echo "Gate: whole image without the three Go tool binaries and the bundled npm of the node base image"
+          trivy --exit-code 1 \
+            --skip-files /usr/local/bin/gitleaks,/usr/local/bin/golangci-lint,/usr/local/bin/swag \
+            --skip-dirs /usr/local/lib/node_modules/npm
 
   publish:
     name: Build, scan, publish and sign
@@ -190,18 +204,32 @@ jobs:
               pipimink-df-sandbox:ci scripts/df-check.sh --db-selftest
           done
 
-      # Official image pinned by digest (trivy 0.77.0); fixable HIGH/CRITICAL findings fail the job
-      # unless .github/df-sandbox.trivyignore lists them with a reason and an expiry.
+      # Official image pinned by digest (trivy 0.77.0). Split gate (owner decision 2026-12-14): fixable HIGH/CRITICAL
+      # findings fail the job for the OS packages, the Go toolchain and the npm tools in /opt/df-tools, unless
+      # .github/df-sandbox.trivyignore lists them with a reason and an expiry. Report only (first run, never fails):
+      # the three third-party Go binaries (gitleaks, golangci-lint, swag), whose fixes come with their next release
+      # (Renovate keeps the pins current), and the npm bundled in the node base image (/usr/local/lib/node_modules/npm):
+      # Node's own distribution component, its node-tar findings are fixed only in tar 8, which no npm 11 release
+      # uses, and Dark Factory runs only `npm ci` from lockfiles; recheck on each node base bump.
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
           # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
           # change the scan; the scanner is named on the command line.
-          docker run --rm -v "$RUNNER_TEMP":/img:ro \
-            -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
-            ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-            image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
-            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          trivy() {
+            docker run --rm -v "$RUNNER_TEMP":/img:ro \
+              -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
+              ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+              image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
+              --severity HIGH,CRITICAL --ignore-unfixed "$@"
+          }
+          echo "::group::Report only: whole image, never fails"
+          trivy --exit-code 0
+          echo "::endgroup::"
+          echo "Gate: whole image without the three Go tool binaries and the bundled npm of the node base image"
+          trivy --exit-code 1 \
+            --skip-files /usr/local/bin/gitleaks,/usr/local/bin/golangci-lint,/usr/local/bin/swag \
+            --skip-dirs /usr/local/lib/node_modules/npm
 
       # The same builder holds every layer of the build above: this build pushes the scanned layers.
       - name: Build and push image

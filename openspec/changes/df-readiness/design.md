@@ -329,7 +329,15 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   Buildx; build with `load: true` for `linux/amd64`; smoke steps: `id -u` is not `0`; tool versions as UID 4242 with
   `HOME=/tmp`; `scripts/df-check.sh --db-selftest` from the read-only checkout as UID 1000 and as UID 4242 (a real
   `initdb`, start, `select 1`, stop and cleanup); trivy with the digest of `ci.yml`, `--severity HIGH,CRITICAL
-  --ignore-unfixed --exit-code 1 --ignorefile .github/df-sandbox.trivyignore` (each entry with a reason and an expiry).
+  --ignore-unfixed --ignorefile .github/df-sandbox.trivyignore` (each entry with a reason and an expiry) in a **split
+  gate** (owner decision 2026-12-14, after the first scan found 75 fixable HIGH findings): a report-only run over the whole
+  image (`--exit-code 0`, table in the log) and a gate run (`--exit-code 1`) that skips exactly the third-party Go tool
+  binaries `/usr/local/bin/{gitleaks,golangci-lint,swag}` (their fixes come with their next release; Renovate keeps the
+  pins current) and `/usr/local/lib/node_modules/npm` (the npm bundled in the node base image: Node's own distribution
+  component, its node-tar findings are fixed only in tar 8, which no npm 11 release uses, DF runs only `npm ci` from
+  lockfiles; rechecked on each node base bump, a Renovate class C PR). The Go toolchain, the Debian packages (the apt
+  step runs `apt-get upgrade`, because the base digest is already the head of its tag) and the npm tools of
+  `/opt/df-tools` (lockfile versions and `overrides`) stay in the gate. The publish job runs the same two scans.
 - Job `publish` (`if: github.event_name == 'push'`; `contents: read`, `packages: write`, `id-token: write`): first step
   fails unless `GITHUB_REF` is `refs/heads/main` (as `release.yml` guards its tag); checkout; Buildx; build with
   `load: true`, the same smoke and scan steps; then build again with `push: true`, `sbom: true`, `provenance: mode=max`
@@ -551,8 +559,9 @@ The owner answered "Start" with these values; they are binding for this change.
 - [Forge credential with too much power] → open owner decision; `docs/df/project.md` shows what each option can do (D6).
 - [Renovate auto-merge carries agent commits into `main`] → D5 rule 7; the branch-protection options are an open owner
   decision (D6, Handoff).
-- [Sandbox image scan fails on Go binaries built with an older Go] → `.github/df-sandbox.trivyignore` entries with
-  reason and expiry (owner merge), or a tool bump.
+- [Sandbox image scan fails on Go binaries built with an older Go, or on the npm bundled in the node base] → report-only
+  for exactly those paths (split gate, D8); other fixable findings stay in the gate and are fixed by a package update, a
+  tool bump or `.github/df-sandbox.trivyignore` entries with reason and expiry (owner merge).
 - [Unpinned apt packages] → reproducible enough: the published, signed digest is what DF runs; base digests and the npm
   lockfile tracked by Renovate.
 - [`npm ci --ignore-scripts` breaks a tool that needs an install script] → the build's version check fails visibly; the

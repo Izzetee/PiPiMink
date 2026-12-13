@@ -30,6 +30,13 @@ The image is built from `df/sandbox/Dockerfile` by the workflow `DF Sandbox Imag
 It runs as UID 1000 by default; every tool, the throwaway database of `scripts/df-check.sh --db` included, also works
 for an arbitrary non-root UID with `HOME` on a writable directory. It holds no Rust toolchain and no browser.
 
+The workflow scans the image with trivy in two runs (split gate, owner decision): a report-only run over the whole image
+and a gate run that fails on fixable `HIGH` or `CRITICAL` findings in the Debian packages, the Go toolchain and the npm
+tools of `/opt/df-tools`. The gate skips the third-party Go tool binaries (`gitleaks`, `golangci-lint`, `swag`; fixed by
+their next release, which Renovate proposes) and the npm bundled in the node base image (Node's own distribution
+component, its node-tar findings are fixed only in tar 8, which no npm 11 release uses, and DF runs only `npm ci` from
+lockfiles). Read the report-only table in the job log, and recheck the bundled npm on each node base bump.
+
 Verify the signature before pinning a digest (the identity pins the workflow file at `refs/heads/main`, because agent
 branches live in the same repository):
 
