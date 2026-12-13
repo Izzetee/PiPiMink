@@ -47,7 +47,7 @@ assembled at run time (design D9); no committed file holds such a value.
   the `df-sandbox-image` scenarios "Path-filtered triggers", "Write permissions only on main" and "No cache, no build
   record, no cancelled publish", and the `ci-pipeline` scenarios "All actions pinned", "No dangerous trigger" and "Only
   GITHUB_TOKEN" print their expected values; the `Workflow Lint` job of the PR is green
-- [ ] 1.8 PR (a) checks: `npx markdownlint-cli2 "**/*.md" "#node_modules"`, `openspec validate --all --strict`,
+- [x] 1.8 PR (a) checks: `npx markdownlint-cli2 "**/*.md" "#node_modules"`, `openspec validate --all --strict`,
   `scripts/safety-check.sh` and `--only text` on the PR text print only `ok` lines; `ci-ok` is green; the guardrail count
   prints a number above `0`, so the PR text says "owner merge only"; check: each reports as stated
 
@@ -74,7 +74,7 @@ assembled at run time (design D9); no committed file holds such a value.
   name), commit address scheme, description of at most 500 characters, harness `opencode`, capability tier (no model
   name), delegation, completion gate and a system prompt outline that points to the DF section of `AGENTS.md`; the
   reviewer's second model family when the instance offers one; the protocol of D5; what stays with the Pi team or the
-  owner; check: each persona has one heading of the form ``### `<handle>` `` (`grep -c '^### `' docs/df/personas.md`
+  owner; check: each persona has one heading of the form ``### `<handle>` `` (``grep -c '^### `' docs/df/personas.md``
   prints `6`), `grep -c 'claude-code' docs/df/personas.md` prints `0`, every description passes an `awk` length check
   of 500 characters, markdownlint passes
 - [ ] 2.7 Write `docs/df/project.md` (design D6 and D7, plan gate Q2 and Q4): project fields; the forge credential and
