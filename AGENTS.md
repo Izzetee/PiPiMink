@@ -396,14 +396,15 @@ owner approved for exactly that, through an owner merge (never on a GO line, nev
 - at the root: `.pi/`, `.github/`, `.agents/`, `.zed/`, `.dark-factory/`, `openspec/config.yaml`, `docs/agents.md`,
   `.gitignore`, `.gitleaks.toml`, `.trivyignore`, `scripts/safety-check.sh`, `package.json`, `renovate.json`,
   `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, `CODEOWNERS` and `docs/CODEOWNERS`;
-- at any depth: `AGENTS.md` and `CLAUDE.md` (and their `.local.md` variants), `.gitattributes`, `.claude/`,
-  `.opencode/`, `opencode.json`, `opencode.jsonc` and `.mcp.json`.
+- at any depth: `AGENTS.md` and `CLAUDE.md` (and their `.local.md` variants), `.gitattributes`, `.gitleaksignore`,
+  `.claude/`, `.opencode/`, `opencode.json`, `opencode.jsonc` and `.mcp.json`.
 
 `df/`, `docs/df/` and `scripts/df-check.sh` are protected for Dark Factory runs only; the Pi team changes them in ordinary
-pull requests that name them. The count of guardrail paths in a change prints `0` for an ordinary change:
+pull requests that name them. The count of guardrail paths in a change (case-insensitive, for case-insensitive disks)
+prints `0` for an ordinary change:
 
 ```sh
-git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -cE '^(\.pi/|\.github/|\.agents/|\.zed/|\.dark-factory/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$|\.gitleaks\.toml$|\.trivyignore$|scripts/safety-check\.sh$|package\.json$|renovate\.json5?$|\.renovaterc(\.json5?)?$|(docs/)?CODEOWNERS$)|(^|/)((AGENTS|CLAUDE)(\.local)?\.md$|\.gitattributes$|\.claude/|\.opencode/|opencode\.jsonc?$|\.mcp\.json$)'
+git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -ciE '^(\.pi/|\.github/|\.agents/|\.zed/|\.dark-factory/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$|\.gitleaks\.toml$|\.trivyignore$|scripts/safety-check\.sh$|package\.json$|renovate\.json5?$|\.renovaterc(\.json5?)?$|(docs/)?CODEOWNERS$)|(^|/)((AGENTS|CLAUDE)(\.local)?\.md$|\.gitattributes$|\.gitleaksignore$|\.claude/|\.opencode/|opencode\.jsonc?$|\.mcp\.json$)'
 ```
 
 ## Autonomy and hard stops

@@ -133,13 +133,13 @@ it meets while working; `.agents/` holds skills that several harnesses load; the
 settings can start context servers); `*.local.*` files (the `.local.md` variants of the instruction files) are
 git-ignored, but a forced add would still commit them; Renovate reads a root `renovate.json`, `renovate.json5`, `.renovaterc*` or the
 `renovate` key of a root `package.json` before `.github/renovate.json`, and that config controls auto-merge into `main`;
-`.gitleaks.toml`, `.trivyignore` and `scripts/safety-check.sh` decide what the checks let through, and a `.gitattributes`
-at any depth steers how the diff shows (or hides) added lines; DF always protects
+`.gitleaks.toml`, `.trivyignore` and `scripts/safety-check.sh` decide what the checks let through, a `.gitattributes`
+at any depth steers how the diff shows (or hides) added lines, and a `.gitleaksignore` at any depth lets findings through; DF always protects
 `.dark-factory/`. A PR that adds or changes such a file changes what later agent runs, the owner's tools or the merge
 gate do. They become guardrail paths, at any depth where the tool reads nested files:
 
 ```sh
-git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -cE '^(\.pi/|\.github/|\.agents/|\.zed/|\.dark-factory/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$|\.gitleaks\.toml$|\.trivyignore$|scripts/safety-check\.sh$|package\.json$|renovate\.json5?$|\.renovaterc(\.json5?)?$|(docs/)?CODEOWNERS$)|(^|/)((AGENTS|CLAUDE)(\.local)?\.md$|\.gitattributes$|\.claude/|\.opencode/|opencode\.jsonc?$|\.mcp\.json$)'
+git diff -z --no-renames --name-only <base>...<head> | tr '\0' '\n' | grep -ciE '^(\.pi/|\.github/|\.agents/|\.zed/|\.dark-factory/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$|\.gitleaks\.toml$|\.trivyignore$|scripts/safety-check\.sh$|package\.json$|renovate\.json5?$|\.renovaterc(\.json5?)?$|(docs/)?CODEOWNERS$)|(^|/)((AGENTS|CLAUDE)(\.local)?\.md$|\.gitattributes$|\.gitleaksignore$|\.claude/|\.opencode/|opencode\.jsonc?$|\.mcp\.json$)'
 ```
 
 `AGENTS.md` gets one list of guardrail paths (a short subsection "Guardrail paths" that the workflow step 7 text and the
@@ -239,7 +239,7 @@ Delegation protocol (normative for the coordinator's system prompt in `docs/df/p
 | Forge credential | open, owner decision (DF plan addendum); options and considerations below, no prescription |
 | Sandbox image | `ghcr.io/izzetee/pipimink-df-sandbox@sha256:<digest>` from the workflow summary, verified with `cosign verify --certificate-identity-regexp '(?i)^https://github\.com/izzetee/pipimink/\.github/workflows/df-sandbox\.yml@refs/heads/main$' --certificate-oidc-issuer https://token.actions.githubusercontent.com`; no adapter command |
 | Forge events | default (members with write access) when webhooks are set up; optional |
-| Protected paths | mode `reject`; one glob per line: `.pi/**`, `.github/**`, `.agents/**`, `.zed/**`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`, `.gitleaks.toml`, `.trivyignore`, `scripts/safety-check.sh`, `package.json`, `renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, `CODEOWNERS`, `docs/CODEOWNERS`, `**/AGENTS.md`, `**/CLAUDE.md`, `**/.gitattributes`, `**/*.local.*` (the `.local.md` variants of both; the same pattern `.gitignore` already ignores), `**/.claude/**`, `**/.opencode/**`, `**/opencode.json`, `**/opencode.jsonc`, `**/.mcp.json`, and DF-only `df/**`, `docs/df/**`, `scripts/df-check.sh`; DF protects `.dark-factory/**` itself |
+| Protected paths | mode `reject`; one glob per line: `.pi/**`, `.github/**`, `.agents/**`, `.zed/**`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`, `.gitleaks.toml`, `.trivyignore`, `scripts/safety-check.sh`, `package.json`, `renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, `CODEOWNERS`, `docs/CODEOWNERS`, `**/AGENTS.md`, `**/CLAUDE.md`, `**/.gitattributes`, `**/.gitleaksignore`, `**/*.local.*` (the `.local.md` variants of both; the same pattern `.gitignore` already ignores), `**/.claude/**`, `**/.opencode/**`, `**/opencode.json`, `**/opencode.jsonc`, `**/.mcp.json`, and DF-only `df/**`, `docs/df/**`, `scripts/df-check.sh`; DF protects `.dark-factory/**` itself |
 | Secret scan | mode `reject`: a finding never reaches the forge; a false positive becomes a code fix (test data is built at run time) |
 | Blob size | 5 MiB, mode `reject` (largest tracked file is about 1 MiB) |
 | Linear history | off (squash merges) |

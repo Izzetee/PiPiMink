@@ -80,13 +80,14 @@ func TestSafetyPatternsEqualAgents(t *testing.T) {
 	require.GreaterOrEqual(t, n, 6, "too few patterns found; did the section layout change?")
 }
 
+// guardrailCount runs the count command's grep with -i (the command of AGENTS.md is case-insensitive).
 func guardrailCount(t *testing.T, pattern string, paths ...string) string {
-	return grepStdin(t, strings.Join(paths, "\n")+"\n", "-cE", pattern)
+	return grepStdin(t, strings.Join(paths, "\n")+"\n", "-ciE", pattern)
 }
 
 func TestGuardrailCountPattern(t *testing.T) {
 	agents := rootFile(t, "AGENTS.md")
-	pattern := quotedPattern(t, agents, "tr '\\0' '\\n' | grep -cE", "grep -cE ")
+	pattern := quotedPattern(t, agents, "tr '\\0' '\\n' | grep -ciE", "grep -ciE ")
 	local := ".local" // the .local.md variants are built at run time
 	counted := []string{
 		"CLAUDE.md", "web/console/CLAUDE.md", "internal/AGENTS.md", "CLAUDE" + local + ".md",
@@ -101,6 +102,9 @@ func TestGuardrailCountPattern(t *testing.T) {
 	require.Equal(t, "6", guardrailCount(t, pattern, "AGENTS.md", ".pi/agents/x.md", ".github/workflows/ci.yml",
 		"openspec/config.yaml", "docs/agents.md", ".gitignore"))
 	require.Equal(t, "2", guardrailCount(t, pattern, ".gitattributes", "web/console/.gitattributes", "docs/gitattributes.md"))
+	require.Equal(t, "2", guardrailCount(t, pattern, ".gitleaksignore", "web/.gitleaksignore", "docs/gitleaks.md"))
+	// A case-insensitive disk lets a path come back in another case.
+	require.Equal(t, "4", guardrailCount(t, pattern, ".PI/agents/x.md", "Agents.md", ".Claude/settings.json", "Scripts/safety-check.sh"))
 	require.Equal(t, "2", guardrailCount(t, pattern, "CODEOWNERS", "docs/CODEOWNERS", "internal/CODEOWNERS"))
 	require.Equal(t, "0", guardrailCount(t, pattern, "docs/df/project.md", "df/sandbox/Dockerfile",
 		"df/sandbox/package.json", "scripts/df-check.sh", "web/console/package.json", "tests/df_rules_test.go"))
@@ -117,7 +121,7 @@ func TestPiRulesBlocksListGuardrailPaths(t *testing.T) {
 		require.True(t, i >= 0 && j > i, f)
 		block := md[i:j]
 		blocks[block] = true
-		for _, p := range []string{"CLAUDE.md", ".opencode/", ".agents/", ".zed/", ".gitattributes", "scripts/safety-check.sh", "docs/CODEOWNERS"} {
+		for _, p := range []string{"CLAUDE.md", ".opencode/", ".agents/", ".zed/", ".gitattributes", ".gitleaksignore", "scripts/safety-check.sh", "docs/CODEOWNERS"} {
 			require.Contains(t, block, p, f)
 		}
 	}
