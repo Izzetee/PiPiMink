@@ -1,9 +1,32 @@
 # Tasks: routing-profiles (plan only)
 
-Section 1 is this planning change. Sections 2 to 9 are the build tasks for the later autonomous build project; they stay
-unticked here and are ticked by the build. Preconditions: `router-decision-api` (P1) and `gateway-catalog` (P2) are
-merged. Milestone M1 is sections 2 to 4, M2 sections 5 and 6, M3 sections 7 and 8; each milestone is one PR on top of
-the previous one; section 9 runs for each. "Test first" means the named test is written and seen failing first.
+Section 1 is this planning change. Sections 2 to 9 are the build tasks for the Dark Factory project (section "Dark
+Factory execution"); they stay unticked here and are ticked by the build. Preconditions: `router-decision-api` (P1) and
+`gateway-catalog` (P2) are merged. Milestone M1 is sections 2 to 4, M2 sections 5 and 6, M3 sections 7 and 8; each
+milestone is one PR on top of the previous one; section 9 runs for each. "Test first" means the named test is written
+and seen failing first.
+
+## Dark Factory execution
+
+The build tasks run in the Dark Factory (DF) project `PPM` with the personas of `docs/df/personas.md` and the rules of
+the `AGENTS.md` section "Dark Factory runs".
+
+- Units: milestone M1 (sections 2 to 4), M2 (sections 5 and 6) and M3 (sections 7 and 8) are each one coordinator task
+  and one pull request into `main` on top of the previous milestone; the owner merges each. A numbered build task (a
+  split task such as `2.1a` counts as its own task) is one `implementer` iteration (`base_task` = the coordinator task,
+  `depends_on` the previous iteration with kind `done`), followed by a `reviewer` task; `security` runs once per
+  milestone and for every iteration that touches authentication, tokens, logging of request data, configuration
+  write-back, scripts or Dockerfiles; `a11y-reviewer` for every iteration that changes `web/console/src`.
+- Preconditions: `gateway-catalog` M2 merged (P2; the first coordinator task `depends_on` it with kind `done`); every
+  later milestone depends on the previous one with kind `done`.
+- Final checks (section 9): `scripts/df-check.sh` (`scripts/df-check.sh --db` where a task names live database tests)
+  and `scripts/safety-check.sh --only text --text <PR text file>` replace the by-hand list; each must report `0 fail` or
+  only `ok` lines. Completion per role as in the `AGENTS.md` section: a PR owner reports `0 fail`, sets and checks the
+  PR text and sees `ci-ok` green on the pushed head with `read_ci_status`; a review task names the reviewed head SHA.
+- Diff checks that compare with `origin/main` start with `git fetch origin main` (through the Git proxy); the
+  coordinator repeats them on its own branch before it completes.
+- Owner items: edits of guardrail paths cannot be pushed by DF. The `/admin/routing/*` rows of the API table in
+  `AGENTS.md` go to the consolidated update of `release-2-0`; see the Handoff.
 
 ## 1. Plan (this change)
 
@@ -29,18 +52,26 @@ the previous one; section 9 runs for each. "Test first" means the named test is 
 ## 3. M1 Store
 
 - [ ] 3.1 Migration `00004_routing_profiles.sql` (D2), `migrate_sqlmock_test.go` latest version 4,
-  `migrate_live_test.go` tables exist; check: `go test ./internal/database/...` passes with PostgreSQL
+  `migrate_live_test.go` tables exist; check: `scripts/df-check.sh --db` (with PostgreSQL) passes
+  for `go test ./internal/database/...`
 - [ ] 3.2 Test first: `internal/database/routing_store_sqlmock_test.go` (advisory lock, read and replace in one
   transaction, rollback on a failing change), then `routing_store.go` (`LoadRouting`, `UpdateRouting`, D2); then
   `routing_store_live_test.go` (spec "Switch default", "Round trip", "Concurrent writes"); check: the named tests pass
-  with PostgreSQL
+  under `scripts/df-check.sh --db` (with PostgreSQL)
 
 ## 4. M1 API, seed, snapshot, audit
 
-- [ ] 4.1 Test first: `cmd/server/routing_handlers_test.go` for profiles, default, subjects, costs, import, export
-  (spec "Profile API" incl. "Wrong content type", "Default profile", "Subjects", "Model cost tiers", "Import and
-  export", "Audit of routing changes" scenarios), then `cmd/server/routing_handlers.go` and the routes (D4, D11);
-  check: the named tests pass
+- [ ] 4.1a Test first: `cmd/server/routing_handlers_test.go` for profiles and the default profile (spec "Profile API"
+  "Create, replace, delete", "Delete in use", "Not admin", "Wrong content type"; "Default profile" "Switch default"),
+  then the profile and default handlers in `cmd/server/routing_handlers.go` and their routes (D4, D11); check: the named
+  tests pass
+- [ ] 4.1b Test first: `cmd/server/routing_handlers_test.go` for subjects and model cost tiers (spec "Subjects"
+  "Subject lifecycle", "Invalid subjects"; "Model cost tiers" "Replace tiers", "Invalid tiers"), then the subject and
+  cost handlers and their routes (D4, D11); check: the named tests pass
+- [ ] 4.1c Test first: `cmd/server/routing_handlers_test.go` for import, export and audit (spec "Import and export"
+  "Round trip", "Version 1 import", "Former P1 files", "Import at the size limit over HTTP", "Atomic failure"; "Audit of
+  routing changes" "Audit entry"), then the import, export and audit handlers and their routes (D4, D11); check: the
+  named tests pass and the tests of 4.1a and 4.1b still pass
 - [ ] 4.2 Test first: `cmd/server/routing_seed_test.go` (spec "Seed once"), then the seed, snapshot and reloader of D5
   in `cmd/server/routing_snapshot.go` and `Run`; check: the named test passes
 - [ ] 4.3 P2 integration: `s.catalogExclusions` with profile names, issues from the snapshot with
@@ -67,13 +98,13 @@ the previous one; section 9 runs for each. "Test first" means the named test is 
 
 ## 7. M3 Snippet generator and proxy mode
 
-- [ ] 7.1 Test first: `internal/routing/snippet_test.go` (spec "Matches the P1 example", "Options", "Fallback outside
-  a caller's allowlist"), then `internal/routing/snippet.go` (D9) and the handler with parameter validation and
-  warnings (spec "Invalid parameters", "Catalog warning" in `routing_handlers_test.go`); check: the named tests pass
+- [ ] 7.1 Test first: `internal/routing/snippet_test.go` (spec "Matches the P1 example", "Options", "Fallback outside a
+  caller's allowlist"), then `internal/routing/snippet.go` (D9) and the handler with parameter validation and warnings
+  (spec "Invalid parameters", "Catalog warning" in `routing_handlers_test.go`); check: the named tests pass
 - [ ] 7.2 Test first: `cmd/server/proxy_profiles_test.go` (spec "Profile as model name", "No profiles", "Same decision
-  on both paths"), then D10; check: the named tests pass, spec "Proxy mode unchanged" of the `router-decision-api`
-  delta holds, and `git diff --name-only --diff-filter=MD origin/main...HEAD -- 'cmd/server/*_test.go'
-  'internal/llm/*_test.go'` lists no file other than `cmd/server/gateway_catalog_test.go`,
+  on both paths"), then D10; check: the named tests pass, spec "Proxy mode unchanged" of the `router-decision-api` delta
+  holds, and after `git fetch origin main` `git diff --name-only --diff-filter=MD origin/main...HEAD --
+  'cmd/server/*_test.go' 'internal/llm/*_test.go'` lists no file other than `cmd/server/gateway_catalog_test.go`,
   `cmd/server/router_handlers_test.go` and `cmd/server/router_metrics_test.go` (the proxy tests stay unmodified)
 
 ## 8. M3 Docs
@@ -85,11 +116,12 @@ the previous one; section 9 runs for each. "Test first" means the named test is 
 
 ## 9. Final checks (each PR)
 
-- [ ] 9.1 The AGENTS.md check list: console build first, `gofmt -l .` empty, `go vet ./...`, `go test -short ./...`,
-  `go mod tidy` leaves `go.mod` and `go.sum` unchanged, `golangci-lint run`, markdownlint, Swagger committed,
-  `openspec validate --all --strict`; check: each reports ok
-- [ ] 9.2 Secret grep on the branch diff and the staged diff, public text check on diff, commit messages and PR text;
-  check: each prints `0`
+- [ ] 9.1 `scripts/df-check.sh` (with `--db` in M1, which has live database tests) covers the `AGENTS.md` check list
+  (console build, gofmt, vet, tests, `go mod tidy`, lint, markdownlint, `openspec validate --all --strict`, secret
+  scan); `./scripts/generate-swagger.sh` leaves `docs/` unchanged; check: `scripts/df-check.sh` reports `0 fail`
+- [ ] 9.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
+  `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
+  `ok` lines
 
 ## Handoff
 
@@ -100,4 +132,6 @@ the previous one; section 9 runs for each. "Test first" means the named test is 
   virtual model is not reused for another virtual model of the same client and session.
 - Operators who use per-user subjects give each gateway API key the metadata field `user` in their gateway
   configuration; identities never come from client headers.
+- Owner: the `/admin/routing/*` rows of the API table in `AGENTS.md` are a guardrail edit DF cannot push; they join the
+  consolidated update listed in the `release-2-0` Handoff.
 - Release tag and release notes stay with the owner.

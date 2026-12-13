@@ -17,8 +17,9 @@ run through `design-iteration` with the owner and SHALL not be done by the build
 #### Scenario: Gate check
 
 - **WHEN** the build starts
-- **THEN** `grep -c '^design: approved ' openspec/changes/brand-2/design.md` prints `1` and
-  `ls openspec/changes/brand-2/assets/*.svg | wc -l` prints `7`; otherwise the build stops with `BLOCKED`
+- **THEN** after `git fetch origin main`, `git show origin/main:openspec/changes/brand-2/design.md | grep -c '^design: approved '`
+  prints `1` and `git ls-tree --name-only origin/main openspec/changes/brand-2/assets/ | grep -c '\.svg$'` prints `7`
+  (the gate reads `origin/main`, not the working tree); otherwise the build stops with `BLOCKED`
 
 ### Requirement: Brand asset set
 
@@ -85,7 +86,8 @@ file.
 
 #### Scenario: Up to date
 
-- **WHEN** `cd web/console && npm ci && npm run brand` runs on the build branch
+- **WHEN** `cd web/console && npm ci && npm run brand` runs on the build branch on the reference platform, the DF
+  sandbox (`linux/amd64`)
 - **THEN** `git status --porcelain -- assets/brand web/console/public` prints nothing
 
 ### Requirement: Console uses the brand assets

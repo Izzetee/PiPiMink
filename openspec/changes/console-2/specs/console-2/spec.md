@@ -18,9 +18,9 @@ design.
 #### Scenario: Gate check
 
 - **WHEN** a UI milestone starts
-- **THEN** `grep -c '^design: approved ' openspec/changes/console-2/design.md` prints `1` and
-  `grep -cE '<(components|frames|reuse)>' openspec/changes/console-2/specs/design-os/spec.md` prints `0`; otherwise it
-  stops with `BLOCKED`
+- **THEN** after `git fetch origin main`, `git show origin/main:openspec/changes/console-2/design.md | grep -c '^design: approved '`
+  prints `1` and `git show origin/main:openspec/changes/console-2/specs/design-os/spec.md | grep -cE '<(components|frames|reuse)>'`
+  prints `0` (the gate reads `origin/main`, not the working tree); otherwise it stops with `BLOCKED`
 
 ### Requirement: Gateway health endpoint
 

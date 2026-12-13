@@ -195,8 +195,8 @@ The specs are written for the recommended option of each.
 
 - [Penpot markup of text or effects is not plain SVG] → lettering is outlined in Penpot before handoff; D5 forbids
   `text`, gradients and opacity; option Q1 B as fallback.
-- [Raster output of the renderer may differ across platforms] → the up-to-date check runs where the build runs; the
-  test checks sizes, not pixels.
+- [Raster output of the renderer may differ across platforms] → the DF sandbox (`linux/amd64`) is the reference platform for
+  the up-to-date check; a run on macOS may differ and is not committed; the test checks sizes, not pixels.
 - [Strict contrast for every symbol fill limits the design] → deliberate: the symbol must stand at 16 px and in both
   themes; the a11y review checks it before approval.
 - [The design step needs the owner and the Penpot endpoint] → the build waits; nothing else in 2.0 waits except

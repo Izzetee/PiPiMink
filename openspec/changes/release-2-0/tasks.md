@@ -1,9 +1,34 @@
 # Tasks: release-2-0 (plan only)
 
-Section 1 is this planning change. Sections 2 to 8 are the build tasks for the later autonomous build project; they stay
-unticked here and are ticked by the build. Milestone M1 (sections 2 to 4) needs P1 to P3 merged and is built before
-`console-2` M4; milestone M2 (sections 5 to 7) needs every other 2.0 change merged. One PR each; section 8 runs for
-each. "Test first" means the named test is written and seen failing first. The release itself is in the Handoff.
+Section 1 is this planning change. Sections 2 to 8 are the build tasks for the Dark Factory project (section "Dark
+Factory execution"); they stay unticked here and are ticked by the build. Milestone M1 (sections 2 to 4) needs P1 to P3
+merged and is built before `console-2` M4; milestone M2 (sections 5 to 7) needs every other 2.0 change merged. One PR
+each; section 8 runs for each. "Test first" means the named test is written and seen failing first. The release itself
+is in the Handoff.
+
+## Dark Factory execution
+
+The build tasks run in the Dark Factory (DF) project `PPM` with the personas of `docs/df/personas.md` and the rules of
+the `AGENTS.md` section "Dark Factory runs".
+
+- Units: milestone M1 (sections 2 to 4) and milestone M2 (sections 5 to 7) are each one coordinator task and one pull
+  request into `main`; the owner merges each. M1 is built before `console-2` M4. A numbered build task (a split task
+  such as `2.1a` counts as its own task) is one `implementer` iteration (`base_task` = the coordinator task,
+  `depends_on` the previous iteration with kind `done`), followed by a `reviewer` task; `security` runs once per
+  milestone and for every iteration that touches authentication, tokens, logging of request data, configuration
+  write-back, scripts or Dockerfiles; `a11y-reviewer` for every iteration that changes `web/console/src`.
+- Preconditions: M1 `depends_on` `routing-profiles` M3 (kind `done`); M2 `depends_on` M1 and the merged build of every
+  other 2.0 change (`router-decision-api`, `gateway-catalog`, `routing-profiles`, `brand-2`, `console-2`,
+  `console-api-tokens`, `user-token-expiry`; kind `done`).
+- Final checks (section 8): `scripts/df-check.sh` (`scripts/df-check.sh --db` where a task names live database tests)
+  and `scripts/safety-check.sh --only text --text <PR text file>` replace the by-hand list; each must report `0 fail` or
+  only `ok` lines. Completion per role as in the `AGENTS.md` section: a PR owner reports `0 fail`, sets and checks the
+  PR text and sees `ci-ok` green on the pushed head with `read_ci_status`; a review task names the reviewed head SHA.
+- Diff checks that compare with `origin/main` start with `git fetch origin main` (through the Git proxy); the
+  coordinator repeats them on its own branch before it completes.
+- Owner items: edits of guardrail paths cannot be pushed by DF. One consolidated owner item, "`AGENTS.md` API surface,
+  configuration defaults and provider types for 2.0", collects them (and the `.gitignore` entry for
+  `router-profiles.json`); the owner makes it before the tag; see the Handoff.
 
 ## 1. Plan (this change)
 
@@ -18,18 +43,18 @@ each. "Test first" means the named test is written and seen failing first. The r
 ## 2. M1 Configuration and setting
 
 - [ ] 2.1 Test first: `internal/config/routing_mode_test.go` (spec "Invalid value" of "Routing mode values", "Reserved
-  name"), then `Config.RoutingMode`, the registry entry and the setter (D2); check: `go test -short ./internal/config/...`
-  passes
+  name"), then `Config.RoutingMode`, the registry entry and the setter (D2); check: `go test -short
+  ./internal/config/...` passes
 
 ## 3. M1 Resolution, notice, endpoints
 
-- [ ] 3.1 Test first: `cmd/server/routing_mode_test.go` (spec "Default table", "Gateway instance stays in gateway
-  mode", "Existing installation notice", "Gateway warnings"), then `resolveRoutingMode`, the atomic state and the start-up lines (D2, D3) in `Run`; check: the
-  named tests pass
+- [ ] 3.1 Test first: `cmd/server/routing_mode_test.go` (spec "Default table", "Gateway instance stays in gateway mode",
+  "Existing installation notice", "Gateway warnings"), then `resolveRoutingMode`, the atomic state and the start-up
+  lines (D2, D3) in `Run`; check: the named tests pass
 - [ ] 3.2 Test first: spec "Chat in gateway mode", "Other endpoints" (D4: no route reads the mode); check: the named
   tests pass and spec "Proxy mode unchanged" holds
-- [ ] 3.3 Test first: spec "Switch to proxy" and the invalid patch, then the settings hook; check: `go test -race
-  -run RoutingMode ./cmd/server/` passes
+- [ ] 3.3 Test first: spec "Switch to proxy" and the invalid patch, then the settings hook; check: `go test -race -run
+  RoutingMode ./cmd/server/` passes
 
 ## 4. M1 Status
 
@@ -41,35 +66,48 @@ each. "Test first" means the named test is written and seen failing first. The r
 
 - [ ] 5.1 Test first with fixtures: `internal/database/migrations/forward_only_test.go` (spec "Destructive fixture
   fails"), then run it on the real migrations; check: spec "Current migrations pass"
-- [ ] 5.2 `internal/routing/version.go` constant used by the snippet generator (D6); check: `go test ./internal/routing/...`
-  passes with the P3 snippet tests unmodified
+- [ ] 5.2 `internal/routing/version.go` constant used by the snippet generator (D6); check: `go test
+  ./internal/routing/...` passes with the P3 snippet tests unmodified
 
 ## 6. M2 Documentation
 
-- [ ] 6.1 Test first: `cmd/server/docs_consistency_test.go` (spec "Sections and version"), then the `SETUP.md`
-  restructuring and new sections and the `README.md` changes (D6, D7); check: the named test passes and
-  `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes
+- [ ] 6.1a Test first: `cmd/server/docs_consistency_test.go` (spec "Sections and version"), seen failing against the
+  current `SETUP.md`, then the section "Supported agentgateway versions" of D6; check: the test fails for the missing
+  sections only until 6.1b, and the version assertion passes
+- [ ] 6.1b `SETUP.md` restructuring and new sections ("Choose a mode", "Gateway mode (recommended)", "Proxy mode",
+  "Upgrading to 2.0"; D7); check: spec "Sections and version" passes and `npx markdownlint-cli2 "**/*.md"
+  "#node_modules"` passes
+- [ ] 6.1c `README.md` changes of D7 ("The Core Idea", "How It Works", "Exposed APIs", "Quick Start"); check:
+  `grep -c 'Choose a mode' README.md` prints at least `1`, the test of 6.1a still passes and markdownlint passes
 
 ## 7. M2 Version and changelog
 
 - [ ] 7.1 Test first: `cmd/server/version_consistency_test.go` with the drift fixture (spec "Drift"), then the version
-  2.0.0 in `package.json`, lockfile and `main.go`, `./scripts/generate-swagger.sh`, and the `CHANGELOG.md` section of D7;
-  check: spec "Version 2.0.0" passes; `cd web/console && npm ci && npm run build` passes
+  2.0.0 in `package.json`, lockfile and `main.go`, `./scripts/generate-swagger.sh`, and the `CHANGELOG.md` section of
+  D7; check: spec "Version 2.0.0" passes; `cd web/console && npm ci && npm run build` passes
 
 ## 8. Final checks (each PR)
 
-- [ ] 8.1 The AGENTS.md check list: console build first, `gofmt -l .` empty, `go vet ./...`, `go test -short ./...`,
-  `go mod tidy` leaves `go.mod` and `go.sum` unchanged, `golangci-lint run`, console lint, types and tests, markdownlint,
-  Swagger committed, `openspec validate --all --strict`; check: each reports ok
-- [ ] 8.2 Secret grep on the branch diff and the staged diff, public text check on diff, commit messages and PR text;
-  check: each prints `0`
+- [ ] 8.1 `scripts/df-check.sh` covers the `AGENTS.md` check list (console build first, gofmt, vet, `go test -short
+  ./...`, `go mod tidy`, lint, console lint, types and tests, markdownlint, `openspec validate --all --strict`, secret
+  scan); `./scripts/generate-swagger.sh` leaves `docs/` unchanged; check: `scripts/df-check.sh` reports `0 fail`
+- [ ] 8.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
+  `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
+  `ok` lines
 
 ## Handoff
 
-- Owner: the release checklist of design D8 (upgrade check on a copy of a 0.8.x database, gateway end-to-end check
-  with agentgateway v1.8.1, manual accessibility checks of `console-2`), then the tag `v2.0.0` on the merge commit of M2.
-- Owner, after the tag: verify the release image with `cosign verify` (identity of `release.yml`) and
-  `docker buildx imagetools inspect` (SBOM and provenance for `linux/amd64` and `linux/arm64`), and that the GitHub
-  release notes equal the `## [2.0.0]` section.
+- Owner, before the 2.0 tag: the consolidated `AGENTS.md` update, "`AGENTS.md` API surface, configuration defaults and
+  provider types for 2.0" (a guardrail edit DF cannot push, a PR of his own): the API table gains `POST /v1/route`, the
+  `/admin/routing/*` rows, `GET /admin/gateway/catalog`, `GET /admin/gateway/health` and the routing fields of `GET
+  /admin/status`; the defaults table gains `ROUTING_MODE`, `ROUTER_TOKEN`, `ROUTER_PROFILES_FILE`,
+  `ROUTER_DECISION_BUDGET`, `ROUTER_LLM_TIEBREAK`, `GATEWAY_CATALOG_REFRESH_INTERVAL`, `GATEWAY_CATALOG_EXCLUDE`,
+  `USER_TOKEN_DEFAULT_TTL` and `USER_TOKEN_MAX_TTL`; the `type` row of the providers table gains `agentgateway`;
+  `.gitignore` gains `router-profiles.json`. The sub-items collected from the other changes' Handoffs are covered here.
+- Owner: the release checklist of design D8 (upgrade check on a copy of a 0.8.x database, gateway end-to-end check with
+  agentgateway v1.8.1, manual accessibility checks of `console-2`), then the tag `v2.0.0` on the merge commit of M2.
+- Owner, after the tag: verify the release image with `cosign verify` (identity of `release.yml`) and `docker buildx
+  imagetools inspect` (SBOM and provenance for `linux/amd64` and `linux/arm64`), and that the GitHub release notes equal
+  the `## [2.0.0]` section.
 - Operators upgrading from 0.8.x set `ROUTING_MODE` explicitly; values for `ROUTER_TOKEN` and the gateway keys come from
   their own secret stores and never enter this repository.

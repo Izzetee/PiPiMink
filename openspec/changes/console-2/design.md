@@ -30,7 +30,8 @@ opacity, fixed widths over 320 px and small icon buttons), the accessibility req
 applying the gateway configuration); every screen meets WCAG 2.2 AA, proven per design round and in the build; existing
 behaviour of the other sections stays; each milestone fits one review.
 
-**Non-Goals:** new routing behaviour, telemetry ingestion, an end-to-end browser framework (see proposal).
+**Non-Goals:** new routing behaviour, telemetry ingestion, an end-to-end browser framework beyond the Playwright UI acceptance checks of the DF build (see
+proposal).
 
 ## Decisions
 
