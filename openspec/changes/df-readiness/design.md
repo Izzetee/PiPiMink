@@ -76,7 +76,9 @@ introduction pointing a DF run to it. About 70 lines, harness-neutral, no Pi ski
    branch prefixes do not apply to `factory/task/` branches); set a checked task title with `set_task_title` before the
    first commit, because DF opens the draft PR with the first push; set the PR title (Conventional Commit form) and body
    (`.github/pull_request_template.md` with the impact lines: database schema, HTTP API, environment variable names,
-   `providers.json` fields, Docker image, or "none") with `update_pull_request`.
+   `providers.json` fields, Docker image, or "none") with `update_pull_request`. A task on an existing branch whose pull
+   request was opened outside DF (an attached PR, for example Renovate's) cannot change its title, body or draft state:
+   it reads the existing text instead, and posts the impact lines and the check results as one PR comment.
 3. **Public text hygiene**: every turn with commits is pushed to the public forge and uncommitted files are pushed as a
    WIP snapshot when the run ends, so:
    - before each commit, write the message to a file outside the worktree (`mktemp`) and run
@@ -84,14 +86,18 @@ introduction pointing a DF run to it. About 70 lines, harness-neutral, no Pi ski
      when every count is `0`;
    - keep scratch files, PR text drafts and notes outside the worktree; never leave a private detail in the worktree,
      committed or not;
-   - run `scripts/safety-check.sh --only text --text <file>` on every text that reaches the forge before posting it:
-     PR title and body, the `complete_task` summary, PR and issue comments;
+   - run `scripts/safety-check.sh --only text --text <file>` on every text that reaches the forge, or may reach it,
+     before posting it: PR title and body, the `complete_task` summary, PR and issue comments, and the title and
+     description given to `set_task_title` and `create_task` (DF may use a task's title and description for the draft
+     PR it opens; the Handoff observation of the first run settles whether it does);
    - never write the remote URL, DF gateway, instance, cluster or node names, or an IP address into any of them.
 4. **Completion gate by role**:
    - a task that owns a PR (implementer, planner, a coordinator that owns a milestone PR): `scripts/df-check.sh` (with
-     `--db` when the task names live database tests) reports `0 fail` (a planner may run
-     `openspec validate --all --strict` and `scripts/safety-check.sh` instead, since it changes only `openspec/`); the
-     PR text is set and checked; `read_ci_status` shows `ci-ok` green on the pushed head; the summary names the checks;
+     `--db` when the task names live database tests) reports `0 fail`, the planner included (one gate for every PR
+     owner); the PR text is set and checked; `read_ci_status` shows `ci-ok` green on the pushed head; the summary names
+     the checks;
+   - a task on an attached PR: the same checks; instead of setting the PR text it reads the existing title and body and
+     posts the impact lines and the check results as one comment, checked with `--only text`;
    - a review task (reviewer, security, a11y-reviewer): no commits; the artifact names the reviewed head SHA and the CI
      state `read_ci_status` reported for it, blocking findings first; comments posted on the PR are checked as above;
    - a coordinator without its own PR: completes with a delegation summary (subtask keys, outcomes, PR links, open owner
@@ -154,10 +160,20 @@ DF stamps every commit with the persona's display name and commit email and the 
 instance-wide (a name or address chosen for another project could carry a private detail). Recommendation:
 `<handle>@dark-factory.localhost` (DF's own default form, reserved `.localhost` name, no private detail, no mailbox) and
 plain role names as display names ("Coordinator", "Implementer", …); GitHub shows the commits as unverified, while the
-Git proxy still verifies every signature. The public text check changes:
+Git proxy still verifies every signature.
+
+The identity rule of "Public repository" in `AGENTS.md` (today: commits use the GitHub noreply address, checked before
+the first commit of a branch) becomes two rules in the same list item: commits of the Pi team and of humans keep using
+the GitHub noreply address, checked as today; commits of a Dark Factory persona use the persona's configured public
+commit identity, `<handle>@dark-factory.localhost` with a plain role name (Q5 A), which DF sets and an agent never
+changes. If the owner picks Q5 B or C, the rule names that scheme instead (the verified project-domain addresses, or
+the machine users' noreply addresses) and the patterns below follow it. The public text check changes:
 
 - email check on added lines: allowed list gains `[a-z0-9-]+@dark-factory\.localhost`;
-- commit author and committer email check: `grep -cvE '(@users\.noreply\.github\.com|^[a-z0-9-]+@dark-factory\.localhost)$'`;
+- commit author email check (`%ae`): `grep -cvE '(@users\.noreply\.github\.com|^[a-z0-9-]+@dark-factory\.localhost)$'`;
+- commit committer email check (`%ce`): the same plus exactly GitHub's own committer address, `^noreply@github\.com$`,
+  because GitHub commits merges, squashes and web or API edits under it (about half of the commits on `main`, every
+  Renovate commit and every `merge_subtask_pr` merge); it stays forbidden as an author;
 - new: author and committer names (`git log --format='%an%n%cn'`) go through the private-address pattern and, when the
   local names file exists, the local names check.
 
@@ -201,8 +217,9 @@ Delegation protocol (normative for the coordinator's system prompt in `docs/df/p
    merges the implementer's PR.
 7. **Renovate**: before any task on a `renovate/**` branch the coordinator asks the owner (`ask_question`) whether the
    PR's auto-merge is off; a `deps:class-a` PR counts as auto-merge on until the owner says otherwise. Then an
-   implementer task on that branch (`branch`) adds fixes as new commits on top, and a PR comment says Renovate no longer
-   manages the branch.
+   implementer task on that branch (`branch`) adds fixes as new commits on top. The PR is attached, so its text stays
+   Renovate's: the implementer's one checked comment (D2 point 4) carries the impact lines, the check results and the note
+   that Renovate no longer manages the branch.
 
 ### D6 DF project settings (owner decision Q2 for the key)
 
@@ -299,8 +316,9 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   base is needed and missing), `--only <group>[,<group>]` (groups `diff`, `staged`, `commits`, `text`; default all
   groups whose input exists) and repeated `--text <file>`. Checks, each a count: `diff` → `secret-diff`,
   `private-diff`, `email-diff`, `local-names-diff`; `staged` → `secret-staged`, `private-staged`, `email-staged`,
-  `local-names-staged`; `commits` → `secret-commits`, `private-commits`, `email-commits`, `author-email`, `author-name`
-  (private pattern and local names on `%an`/`%cn`), `local-names-commits`; `text` → per file `secret-text`,
+  `local-names-staged`; `commits` → `secret-commits`, `private-commits`, `email-commits`, `author-email` (`%ae`),
+  `committer-email` (`%ce`, GitHub's committer address allowed, D4), `author-name` (private pattern and local names on
+  `%an`/`%cn`), `local-names-commits`; `text` → per file `secret-text`,
   `private-text`, `email-text`, `local-names-text`. Local-names checks run only when `.public-check.local.txt` exists.
   Prints `ok <name>` or `fail <name> <count>`; never a matched line; exit `1` when a count is not `0`. bash 3.2
   compatible, POSIX tools only.
@@ -327,7 +345,8 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   `grep -ciE` pattern of at least 10 characters in the "Public repository" and "Checks before reporting" sections of
   `AGENTS.md` appears verbatim in `scripts/safety-check.sh`; (2) the guardrail count pattern of `AGENTS.md` counts the
   root and nested sample paths of the `agent-rules` spec and none of the ordinary ones; (3) the commit author pattern
-  accepts a persona and a noreply address and counts another one; (4) `CLAUDE.md` is the import line; (5) the DF section
+  accepts a persona and a noreply address and counts another one and GitHub's committer address, and the committer
+  pattern accepts GitHub's committer address; (4) `CLAUDE.md` is the import line; (5) the DF section
   exists once and names no Pi skill; (6) `safety-check.sh` on a temporary repository counts a secret-shaped line and a
   private-address author name without printing them; (7) `ci.yml` runs `scripts/safety-check.sh` and holds none of the
   patterns itself. Test data that looks like a secret or an address is assembled at run time, so the branch diff passes
@@ -341,7 +360,9 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
 ### D10 Public text check in CI
 
 PR (a) adds the job `Public Text Check` to `ci.yml` and to the `needs` of `ci-ok` (and to the job list of
-`.github/BRANCH_PROTECTION.md`): checkout with full history and no persisted credentials, `contents: read`; on events
+`.github/BRANCH_PROTECTION.md`): checkout of the pull request's head commit (the checkout action's `ref` input from the
+event, so the range ends at the PR head and the synthetic merge commit is never checked) with full history and no
+persisted credentials, `contents: read`; on events
 other than `pull_request` the step prints that there is nothing to check and succeeds (a skipped job would fail
 `ci-ok`). On a pull request it runs the **base branch's** `scripts/safety-check.sh` (`git show
 "origin/$GITHUB_BASE_REF:scripts/safety-check.sh"` into `$RUNNER_TEMP`; the head version only when the base has none,
@@ -365,7 +386,7 @@ Common rules, applied to every open change:
 | C3 | "with PostgreSQL" checks are runnable only on the owner's Mac (CI skips live tests) | Name the command: `scripts/df-check.sh --db`, or `go test ./internal/database/...` with the `DATABASE_URL` it exports |
 | C4 | Diff checks use `origin/main...HEAD`; in an iteration `origin/main` may not be fetched | Prefix `git fetch origin main` (through the Git proxy) and keep `origin/main...HEAD`; the coordinator repeats the check on its branch before completion |
 | C5 | Edits of guardrail paths (API table, provider types, defaults table in `AGENTS.md`; `.gitignore`; CI jobs) or DF-protected paths (`df/`, `docs/df/`) cannot be pushed by DF | Collect them as owner items in the Handoff; one consolidated `AGENTS.md` update before the 2.0 tag (in `release-2-0`) |
-| C6 | Penpot design steps are described as Pi orchestrator work without an explicit dependency for the build; the gate greps the working tree, which an agent can write | State: the UI milestones depend on the owner-attended Penpot session (Pi `design-iteration`) and on the merged approval commit. Gate: `git fetch origin main`, then `git show origin/main:openspec/changes/<slug>/design.md \| grep -c '^design: approved '` prints `1`, and `git log origin/main --format=%ae -S'design: approved' -- openspec/changes/<slug>/design.md` lists at least one commit and `grep -c` of the persona address pattern (Q5) on it prints `0`; else the coordinator asks the owner and stops. Agents never write the line |
+| C6 | Penpot design steps are described as Pi orchestrator work without an explicit dependency for the build; the gate greps the working tree, which an agent can write | State: the UI milestones depend on the owner-attended Penpot session (Pi `design-iteration`) and on the merged approval commit. Gate: `git fetch origin main`, then `git show origin/main:openspec/changes/<slug>/design.md \| grep -c '^design: approved '` prints `1`, and `git log origin/main --format='%ae%n%B' -S'design: approved' -- openspec/changes/<slug>/design.md` (author and full message, so the `Co-authored-by` trailers of a squash merge are included) lists at least one commit and `grep -c` of the persona address pattern (Q5) on it prints `0`: a line that came in through a DF PR carries persona trailers and fails the gate; else the coordinator asks the owner and stops. Agents never write the line |
 | C7 | Tasks larger than one persona run | Split as listed below; each part names its subset of the spec scenarios; the original checks stay |
 
 Per change:
@@ -454,7 +475,8 @@ place). The backlog keeps its other items; "default expiry for personal API toke
   user account. `SETUP.md` points to the page.
 - **Design gate**: the look is designed in an owner-attended Penpot session (Pi `design-iteration`, within the `console-2`
   series, recommendation of Q6); the owner's approval commit records `design: approved <frame ids>`; the build tasks
-  start with the C6 gate on `origin/main` (line present, added by a commit that is not a persona's), else `BLOCKED`.
+  start with the C6 gate on `origin/main` (line present; the commit that added it has no persona address as author
+  or in its `Co-authored-by` trailers), else `BLOCKED`.
 - **Spec**: new capability `console-api-tokens` (page behaviour, states, accessibility: named modal dialogs with focus
   return, `role="status"` results, labelled fields, keyboard-only flow), delta of `design-os` (section `api-tokens`,
   route) with the full modified requirement text; Design OS file `product/sections/api-tokens/spec.md`; checks in
@@ -480,7 +502,8 @@ place). The backlog keeps its other items; "default expiry for personal API toke
 - **Q5 Persona commit identity**: (A, recommended) `<handle>@dark-factory.localhost` with plain role names as display
   names, unverified on GitHub; (B) real addresses at a public project domain verified on the bot account; (C) one GitHub
   machine user per persona with its noreply address. In every option names and addresses are public and pass the
-  `author-email` and `author-name` checks (D4).
+  `author-email` and `author-name` checks, and the identity rule of `AGENTS.md` names the chosen scheme while the Pi team
+  and humans stay noreply-only (D4).
 - **Q6 Token UI timing**: (A, recommended) design it in the `console-2` Penpot series and build it after `console-2` M1,
   so it is designed and built once in the 2.0 look; (B) design it now in the current look and build it right after
   `user-token-expiry`; `console-2` M5 restyles it later.
@@ -498,6 +521,8 @@ addendum (Handoff).
   branch's script (D10).
 - [An agent weakens a check] → `scripts/safety-check.sh`, `.gitleaks.toml`, `.trivyignore` are guardrail paths,
   `scripts/df-check.sh` is DF-protected, and CI judges a PR with the base branch's safety script.
+- [GitHub's own committer address fails the identity check] → allowed for the committer only (D4); a test covers a
+  GitHub-made commit; CI checks the PR head, not the synthetic merge commit (D10).
 - [Forge credential with too much power] → GitHub App only, write-level, no bypass, no Workflows or Administration; the
   owner's token is never used (D6).
 - [Renovate auto-merge carries agent commits into `main`] → D5 rule 7 and the Handoff check of the stale-approval

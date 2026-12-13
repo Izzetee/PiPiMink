@@ -27,15 +27,21 @@ workflows (`Release`, `DF Sandbox Image`) are not part of `ci-ok` and are not re
 
 ### Requirement: Public text check in CI
 
-CI SHALL run a job `Public Text Check`, part of `ci-ok`, that on every pull request runs the base branch's
-`scripts/safety-check.sh` (the head version only when the base has none) on the pull request diff, and for
-same-repository pull requests also on the commit messages and the commit author and committer emails and names. It SHALL
-print counts only and fail when a count is not `0`. On other events it SHALL succeed without checking.
+CI SHALL run a job `Public Text Check`, part of `ci-ok`, that on every pull request checks out the PR head commit and
+runs the base branch's `scripts/safety-check.sh` (the head version only when the base has none) on the diff, and for
+same-repository pull requests also on the commits from the base to the PR head. It SHALL print counts only and fail
+when a count is not `0`; on other events it SHALL succeed without checking.
 
 #### Scenario: Private address in a PR
 
 - **WHEN** a pull request adds a line with a private network address
 - **THEN** `Public Text Check` fails, its log shows only check names and counts, and `ci-ok` fails
+
+#### Scenario: Renovate PR passes
+
+- **WHEN** a same-repository Renovate pull request whose commits carry the Renovate bot's noreply author and GitHub's
+  committer address runs `Public Text Check`
+- **THEN** the job succeeds
 
 #### Scenario: Base version judges the PR
 

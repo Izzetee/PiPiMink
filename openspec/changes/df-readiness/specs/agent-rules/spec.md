@@ -28,9 +28,9 @@ harness-neutral: it SHALL name no Pi skill, Pi command or Pi-only tool, and SHAL
 ### Requirement: Pi team rules stay unchanged
 
 The PR that adds the Dark Factory section SHALL remove or replace only the lines of `AGENTS.md` that this change extends:
-the guardrail path lists, the guardrail count command, the email allowlist and commit author lines of the public text
-check and their comment, the `ci.yml` job list and the "A merge here never releases or deploys" sentence. Every other
-line SHALL stay byte-identical.
+the guardrail path lists, the guardrail count command, the commit identity rule of "Public repository" (noreply
+address), the email allowlist and commit author lines of the public text check and their comment, the `ci.yml` job list
+and the "A merge here never releases or deploys" sentence. Every other line SHALL stay byte-identical.
 
 #### Scenario: Only intended lines removed
 
@@ -52,16 +52,28 @@ commit, and to set the PR text after the pull request template with the impact l
 
 ### Requirement: Completion gate by role
 
-The Dark Factory section SHALL define the completion gate per role: a task that owns a PR passes `scripts/df-check.sh`
-(with `--db` when the task names live database checks), sets and checks its PR text and sees `ci-ok` green on the pushed
-head before `complete_task`; a review task names the reviewed head SHA and its CI state in its artifact and commits
-nothing; a coordinator without its own PR completes with a delegation summary.
+The Dark Factory section SHALL define the completion gate per role: every task that owns a PR, a planner included,
+passes `scripts/df-check.sh` (with `--db` when the task names live database checks), sets and checks its PR text and
+sees `ci-ok` green on the pushed head before `complete_task`; a review task names the reviewed head SHA and its CI state
+in its artifact and commits nothing; a coordinator without its own PR completes with a delegation summary.
 
 #### Scenario: Three gates named
 
 - **WHEN** the extracted section is read
-- **THEN** it holds the three gates, and `grep -cE 'scripts/df-check\.sh|read_ci_status|head SHA|delegation summary'`
-  on it prints at least `4`
+- **THEN** it holds the three gates without an exception for planners, and
+  `grep -cE 'scripts/df-check\.sh|read_ci_status|head SHA|delegation summary'` on it prints at least `4`
+
+### Requirement: Attached pull requests keep their text
+
+For a task on an existing branch whose pull request was opened outside Dark Factory (an attached PR, for example
+Renovate's), the Dark Factory section SHALL replace setting the PR text by reading the existing title and body and
+posting the impact lines and the check results as one PR comment checked with `--only text`; the other checks of the PR
+owner gate stay.
+
+#### Scenario: Attached PR rule present
+
+- **WHEN** `grep -cE 'attached PR|comment_on_pull_request|one PR comment'` runs on the extracted section
+- **THEN** it prints at least `2`
 
 ### Requirement: Checked commits and a clean worktree
 
@@ -76,15 +88,16 @@ scratch files, drafts and notes stay outside the worktree, so no private detail 
 
 ### Requirement: Checked texts and no infrastructure names
 
-The Dark Factory section SHALL require the `--text` safety check on every text posted to the forge (PR title and body,
-`complete_task` summary, PR and issue comments), SHALL forbid the remote URL and any gateway, instance, cluster or node
+The Dark Factory section SHALL require the `--text` safety check on every text that is or may be posted to the forge (PR
+title and body, `complete_task` summary, PR and issue comments, and the title and description given to `set_task_title`
+and `create_task`), SHALL forbid the remote URL and any gateway, instance, cluster or node
 name or IP address in such texts, and SHALL state that the origin check of the Pi agents does not apply in a Dark Factory
 run and that the remote URL is never printed.
 
 #### Scenario: Text rules named
 
-- **WHEN** `grep -cE -- '--only text|complete_task|remote URL|origin check'` runs on the extracted section
-- **THEN** it prints at least `4`
+- **WHEN** `grep -cE -- '--only text|complete_task|create_task|remote URL|origin check'` runs on the extracted section
+- **THEN** it prints at least `5`
 
 ### Requirement: Merges and approvals stay with the owner
 
@@ -172,12 +185,25 @@ the same guardrail paths as `AGENTS.md`, and the nine rules blocks SHALL stay by
 - **THEN** the first prints `1` and the second at least `1`, and the rules block names `CLAUDE.md`, `.opencode/`,
   `.agents/`, `.zed/` and `scripts/safety-check.sh`
 
+### Requirement: Commit identity rule names both teams
+
+The commit identity rule of "Public repository" in `AGENTS.md` SHALL keep the GitHub noreply address as the only
+identity of the Pi team and of humans, and SHALL name the configured public commit identity of Dark Factory personas
+(`<handle>@dark-factory.localhost` with a plain role name for Q5 A, or the scheme the owner picked), which Dark Factory
+sets and an agent never changes.
+
+#### Scenario: Both identities in one rule
+
+- **WHEN** the "Public repository" section of `AGENTS.md` is read
+- **THEN** its identity rule says noreply-only for the Pi team and humans and names the persona scheme of Q5, and
+  `grep -c 'dark-factory' AGENTS.md` prints at least `2` for Q5 A
+
 ### Requirement: Persona commit identities pass the public text check
 
 The public text check of `AGENTS.md` SHALL accept, besides GitHub noreply addresses, the commit addresses of Dark Factory
-personas (`<handle>@dark-factory.localhost` unless the owner chose another scheme), in the email check on added lines and
-in the commit author and committer check; every other address SHALL still be counted. Author and committer names SHALL
-pass the private-address check and, when the local names file exists, the local names check.
+personas, in the email check on added lines and in the commit author and committer checks, and SHALL accept GitHub's own
+committer address (`^noreply@github\.com$`) as committer only; every other address SHALL still be counted. Author and
+committer names SHALL pass the private-address check and, when the local names file exists, the local names check.
 
 #### Scenario: Persona address accepted, personal address counted
 
@@ -185,6 +211,13 @@ pass the private-address check and, when the local names file exists, the local 
   `<handle>@dark-factory.localhost` with the handle `coordinator`, a GitHub noreply address and an address at any other
   domain (the test builds them at run time, so the diff holds no address the email check counts)
 - **THEN** it prints `1` (test `tests/df_rules_test.go`)
+
+#### Scenario: GitHub-made commit accepted as committer only
+
+- **WHEN** a commit on a test repository has a noreply author and GitHub's committer address (built at run time) and
+  `scripts/safety-check.sh --only commits` runs, and then a commit with GitHub's committer address as author
+- **THEN** the first gives `ok committer-email` and `ok author-email`; the second gives `fail author-email 1`
+  (test `tests/df_rules_test.go`)
 
 #### Scenario: Private detail in an author name counted
 

@@ -130,15 +130,22 @@ the run to the groups `diff`, `staged`, `commits` and `text`. It SHALL exit `1` 
 
 ### Requirement: Safety checks cover commit identities
 
-In the `commits` group `scripts/safety-check.sh` SHALL also check the author and committer emails of the commits since
-the base with the commit author check of `AGENTS.md`, and their names with the private-address check and, when the local
-names file exists, the local names check.
+In the `commits` group `scripts/safety-check.sh` SHALL also check the author emails of the commits since the base with
+the commit author check of `AGENTS.md`, the committer emails with the committer check (which also allows GitHub's own
+committer address), and author and committer names with the private-address check and, when the local names file
+exists, the local names check.
 
 #### Scenario: Personal address of a commit author counted
 
 - **WHEN** a commit on a test repository has an author email at a domain that is neither noreply nor a persona address
   (built at run time) and `scripts/safety-check.sh --only commits` runs
 - **THEN** the output has `fail author-email 1` without the address
+
+#### Scenario: Commit made by GitHub
+
+- **WHEN** a commit on a test repository has a noreply author and GitHub's committer address (built at run time) and
+  `scripts/safety-check.sh --only commits` runs
+- **THEN** the output has `ok author-email` and `ok committer-email`
 
 ### Requirement: Safety output is counts only
 

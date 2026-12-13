@@ -18,23 +18,29 @@ assembled at run time (design D9); no committed file holds such a value.
   the rules block of all nine `.pi/agents/*.md`; check: piping the sample paths of the scenarios "New root and nested
   paths counted", "Existing paths still counted" and "Ordinary and DF-only paths not counted" through the new command
   prints `27`, `6` and `0`, and the scenario "Same paths, identical blocks" holds
-- [ ] 1.3 Change the public text check (design D4, the scheme of owner decision Q5): persona addresses in the email
-  allowlist and the commit author command, a new names line for `%an`/`%cn`; check:
-  `printf '%s@%s\n' coordinator dark-factory.localhost 1+a users.noreply.github.com a b.example.dev` piped into the new
-  commit author command prints `1` (shell only; the format keeps whole addresses out of every committed file), and the
-  scenario "Only intended lines removed" prints `0` on the branch diff
+- [ ] 1.3 Change the commit identity rule and the public text check (design D4, the scheme of owner decision Q5): the
+  identity item of "Public repository" says noreply-only for the Pi team and humans and names the persona scheme for DF
+  personas (Q5 A: `<handle>@dark-factory.localhost`, a plain role name; for Q5 B or C that scheme instead); persona
+  addresses in the email allowlist; separate author (`%ae`) and committer (`%ce`) commands, the committer one also
+  allowing exactly `^noreply@github\.com$`; a new names line for `%an`/`%cn`; check: the `agent-rules` scenario "Both
+  identities in one rule" holds;
+  `printf '%s@%s\n' coordinator dark-factory.localhost 1+a users.noreply.github.com a b.example.dev noreply github.com`
+  piped into the new author command prints `2` and into the committer command prints `1` (shell only; the format keeps
+  whole addresses out of every committed file); the scenario "Only intended lines removed" prints `0` on the branch diff
 - [ ] 1.4 Add `CLAUDE.md` with the single line `@AGENTS.md`; check: scenario "Import line" prints `1`
 - [ ] 1.5 Write `scripts/safety-check.sh` (design D9) with the patterns of `AGENTS.md` copied byte for byte; check: in a
   scratch clone with lines built by `printf`, the `local-checks` scenarios "PR text checked", "Staged diff before a
-  commit", "Missing base" and "Personal address of a commit author counted" hold, a secret-shaped line gives
+  commit", "Missing base", "Personal address of a commit author counted" and "Commit made by GitHub" hold, a secret-shaped line gives
   `fail secret-diff 1` without the line, "No forbidden
   reference" prints `0` for the file, it runs under macOS `/bin/bash`, and on this branch it prints only `ok` lines
-- [ ] 1.6 Write `tests/df_rules_test.go` (design D9 points 1 to 7, `runScript` pattern of `tests/scripts_test.go`);
-  check: `go test -short ./tests/...` passes, and changing one character of a pattern in `scripts/safety-check.sh` or
+- [ ] 1.6 Write `tests/df_rules_test.go` (design D9 points 1 to 7, `runScript` pattern of `tests/scripts_test.go`),
+  including the `agent-rules` scenario "GitHub-made commit accepted as committer only"; check:
+  `go test -short ./tests/...` passes, and changing one character of a pattern in `scripts/safety-check.sh` or
   removing one sample path from the guardrail command makes it fail (checked by hand, reverted)
 - [ ] 1.7 Add the job `Public Text Check` to `.github/workflows/ci.yml` and to the `needs` of `ci-ok`, and list it in
-  `.github/BRANCH_PROTECTION.md` (design D10); check: the `ci-pipeline` scenarios "No patterns in the workflow" and "One
-  accepted write scope in CI" hold, the job's script run locally in a scratch clone (base with a counting-nothing head
+  `.github/BRANCH_PROTECTION.md` (design D10, checkout of the PR head commit); check: the `ci-pipeline` scenarios "No
+  patterns in the workflow" and "One accepted write scope in CI" hold, the job is green on a same-repository PR whose
+  commits carry GitHub's committer address ("Renovate PR passes"), the job's script run locally in a scratch clone (base with a counting-nothing head
   script and a private-address line built with `printf`) fails as in "Base version judges the PR", and the job is green
   on PR (a)
 - [ ] 1.8 Add `.github/workflows/df-sandbox.yml` (design D8) with the action SHAs, the BuildKit digest and the trivy
@@ -121,9 +127,9 @@ assembled at run time (design D9); no committed file holds such a value.
 ## Handoff
 
 - Owner merges PR (a) himself (guardrail paths); PRs (b) and (c) by the owner or on his GO line.
-- Owner, before the first DF task: confirm in the branch protection of `main` that "Dismiss stale pull request approvals
-  when new commits are pushed" and "Require approval of the most recent reviewable push" are on; add a tag ruleset that
-  lets only the owner create `v*` tags.
+- Owner, before the first DF task: confirm in the branch protection of `main` that "Require approvals: at least 1",
+  "Dismiss stale pull request approvals when new commits are pushed" and "Require approval of the most recent reviewable
+  push" are on (the last two do nothing without the first); add a tag ruleset that lets only the owner create `v*` tags.
 - Owner, DF plan addendum: the forge credential. Recommended only: a GitHub App installed on this repository only, a
   write-level identity (never admin or maintain, in no bypass list), with Contents, Pull requests and Issues read/write,
   Metadata read, Checks, Actions and Commit statuses read, and no permission for Workflows, Administration, Secrets,
