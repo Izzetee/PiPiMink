@@ -50,7 +50,10 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 - [ ] 4.1 Test first: a sqlmock test of the insert in `internal/database/` (spec "Default token lifetime" scenario
   "Default expiry", row part: the statement carries `expires_at`, `NULL` for a nil expiry), then
   `CreateUserAPIToken(userID, name, expiresAt *time.Time)`, the interface in `cmd/server/interfaces.go` and the mock in
-  `cmd/server/handlers_test.go` (D3); check: `go test -short ./internal/database/... ./cmd/server/...` passes
+  `cmd/server/handlers_test.go` (D3), and in the same task every existing caller so nothing is red between tasks:
+  `handleCreateToken` passes `nil` until task 5.1, `cmd/server/auth_middleware_test.go` asserts the call with three
+  arguments, and `internal/database/migrate_live_test.go` passes the extra argument; check: `go build ./...` and
+  `go test -short ./internal/database/... ./cmd/server/...` pass
 - [ ] 4.2 Live tests in `internal/database/` (spec "Expired tokens are rejected" and "Tokens without expiry stay
   valid"); check: they pass under `scripts/df-check.sh --db` (with PostgreSQL)
 
@@ -59,7 +62,9 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 - [ ] 5.1 Test first: `cmd/server/token_handlers_test.go` (spec "Default token lifetime" both scenarios, "Requested
   lifetime is bounded" all scenarios including "Empty requested lifetime", "Token creation needs a session" both
   scenarios including "Bearer-authenticated token creation stays 403" with and without `expires_in`), then
-  `handleCreateToken` with D2, D3 and D5 and the `expiresAt` response field; check: the named tests pass
+  `handleCreateToken` with D2, D3 and D5 and the `expiresAt` response field (existing token handler tests are updated
+  for the new field and the default expiry in the same task); check: the named tests pass and `go test -short
+  ./cmd/server/...` passes
 
 ## 6. Swagger
 

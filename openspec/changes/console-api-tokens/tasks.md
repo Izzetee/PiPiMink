@@ -57,21 +57,28 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 ## 3. Page
 
 - [ ] 3.1 Test first: `web/console/src/pages/TokensPage.test.tsx` list cases (spec "Token list" "Statuses in words",
-  "Session identity only" "No session"), then the page, the route in `App.tsx` and the navigation item per the approved
-  frames; check: the named tests pass and `design-os.test.ts` route map passes
+  "Session identity only" "No session") and the route map entry `tokens: 'api-tokens'` in `ROUTE_SECTIONS` of
+  `web/console/src/design-os.test.ts`; then, in the same task so no test is red between tasks, the page, the route in
+  `App.tsx`, the navigation item and the existing navigation test assertions that count items (`AppShell.test.tsx`,
+  `App.test.tsx`; the PR lists each changed assertion), `product/shell/spec.md` naming the new item, and the complete
+  section spec `product/sections/api-tokens/spec.md` per the approved frames (the six required headings: Purpose, User
+  flows with list, create, show once and revoke, UI elements, States, API naming `web/console/src/types/tokens.ts`,
+  Accessibility); check: the named tests pass and `cd web/console && npx vitest run src/design-os.test.ts` passes (route
+  map, section headings, type file, console scan of the new page)
 - [ ] 3.2 Test first: create cases (spec "Create a token" all scenarios, "The token value is shown once" "Cleared on
-  close"), then the dialogs per the frames; check: the named tests pass
+  close"), then the dialogs per the frames; check: the named tests pass and `npx vitest run src/design-os.test.ts`
+  (console scan) stays green
 - [ ] 3.3 Test first: revoke cases (spec "Revoke a token" "Confirm and cancel"), then the confirmation with
-  `ConfirmDialog`; check: the named tests pass
+  `ConfirmDialog`; check: the named tests pass and `npx vitest run src/design-os.test.ts` stays green
 - [ ] 3.4 Accessibility cases for every state (spec "Accessible page" "Keyboard flow", "Navigation for a user") in
   `TokensPage.test.tsx` and `a11y.test.tsx` and the Playwright check `e2e/tokens.spec.ts`; check: they pass and the
   existing contrast scan passes
 
 ## 4. Docs
 
-- [ ] 4.1 `product/sections/api-tokens/spec.md` with the six required headings, `SETUP.md` pointing to the page,
-  `CHANGELOG.md` entry under `[Unreleased]`; check: `cd web/console && npx vitest run src/design-os.test.ts` passes and
-  `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes
+- [ ] 4.1 `SETUP.md` pointing to the page and the `CHANGELOG.md` entry under `[Unreleased]` (the Design OS section spec
+  and the route map came with task 3.1); check: `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes and `cd
+  web/console && npx vitest run src/design-os.test.ts` still passes
 
 ## 5. Final checks
 
