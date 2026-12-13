@@ -180,7 +180,13 @@ create tags unless a tag ruleset or the Git proxy rejects tag refs.
    host, and note what DF writes into the first draft PR title and body. Record both results in this file.
 4. Before every merge of a DF pull request the owner checks it the way CI does, with the copy of the script on
    `origin/main`, never the branch's own copy (a DF branch cannot change `scripts/safety-check.sh`, but a human branch
-   can): first `git diff --name-only origin/main...<branch> | grep -ciE '<guardrail regex of AGENTS.md>'` (a number above
-   `0` means owner merge only, and the branch is not checked out before he has read the file list), then, with his
-   git-ignored `.public-check.local.txt` that knows the private names the sandbox cannot,
+   can): first the guardrail count command of `AGENTS.md`, copied exactly, with `<base>` = `origin/main` and `<head>` = the
+   branch (a number above `0` means owner merge only, and the branch is not checked out before he has read the file
+   list):
+
+   ```sh
+   git diff -z --no-renames --name-only origin/main...<branch> | tr '\0' '\n' | grep -ciE '^(\.pi/|\.github/|\.agents/|\.zed/|\.dark-factory/|openspec/config\.yaml$|docs/agents\.md$|\.gitignore$|\.gitleaks\.toml$|\.trivyignore$|scripts/safety-check\.sh$|package\.json$|renovate\.json5?$|\.renovaterc(\.json5?)?$|(docs/)?CODEOWNERS$)|(^|/)((AGENTS|CLAUDE)(\.local)?\.md$|\.gitattributes$|\.gitleaksignore$|\.claude/|\.opencode/|opencode\.jsonc?$|\.mcp\.json$)'
+   ```
+
+   then, with his git-ignored `.public-check.local.txt` that knows the private names the sandbox cannot,
    `git show origin/main:scripts/safety-check.sh | bash -s -- --base origin/main`.

@@ -59,7 +59,7 @@ STOP_FAILED=0
 # Stops the throwaway server once; a failing stop is a failure, and its data directory is then kept (never deleted
 # under a running server).
 stop_db() {
-  [ "$PG_STARTED" = 1 ] || return 0
+  [ "$PG_STARTED" = 1 ] && [ "$STOP_FAILED" = 0 ] || return 0 # a failed stop is reported once, not retried
   if pg pg_ctl -D "$DBDIR/data" -m fast -w -t 30 stop >/dev/null 2>&1; then
     PG_STARTED=0
   else
