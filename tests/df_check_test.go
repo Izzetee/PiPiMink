@@ -15,7 +15,7 @@ import (
 const dfCheckStub = `#!/bin/sh
 n=${0##*/}
 if [ -n "${DATABASE_URL+x}" ]; then s=set; else s=unset; fi
-if [ "$n" = go ]; then echo "$n $* db=$s" >>"$STUB_LOG"; else echo "$n $*" >>"$STUB_LOG"; fi
+if [ "$n" = go ]; then echo "$n $* db=$s" >>"$STUB_LOG"; elif [ "$n" = git ]; then echo "$n $* gitcfg=$GIT_CONFIG_KEY_0=$GIT_CONFIG_VALUE_0 count=$GIT_CONFIG_COUNT" >>"$STUB_LOG"; else echo "$n $*" >>"$STUB_LOG"; fi
 [ "$n" != psql ] || echo 1
 case " $* " in *" ${STUB_FAIL_ARG:-@none@} "*) [ "$STUB_FAIL" != "$n" ] || exit 1 ;; esac
 [ "$STUB_FAIL" != "$n" ] || [ -n "${STUB_FAIL_ARG+x}" ]
@@ -101,6 +101,16 @@ func TestDfCheck_AllPassing(t *testing.T) {
 	require.Contains(t, r.log, "go test -short ./... db=unset")
 	require.Contains(t, r.log, "go mod tidy -diff")
 	require.Contains(t, r.log, "openspec validate --all --strict")
+}
+
+func TestDfCheck_TrustsTheCheckoutThroughTheEnvironment(t *testing.T) {
+	r := runDfCheck(t, dfBase, nil)
+	require.NoError(t, r.err, r.out)
+	require.Regexp(t, `git rev-parse .* gitcfg=safe\.directory=\S+ count=1`, r.log)
+	// an existing configuration count is extended, not replaced
+	r = runDfCheck(t, dfBase, []string{"GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=core.abbrev", "GIT_CONFIG_VALUE_0=12"})
+	require.NoError(t, r.err, r.out)
+	require.Regexp(t, `git rev-parse .* gitcfg=core\.abbrev=12 count=2`, r.log)
 }
 
 func TestDfCheck_MissingOptionalToolIsSkipped(t *testing.T) {

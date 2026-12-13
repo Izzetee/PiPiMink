@@ -105,6 +105,12 @@ if [ -n "$missing" ]; then
 fi
 
 cd "$ROOT" || exit 1
+# The checkout may belong to another UID than the one running (a mounted workspace): git then refuses it as "dubious
+# ownership". Trust this checkout through the environment, which writes no file and is read by git as protected
+# (command-scope) configuration; an existing GIT_CONFIG_COUNT is extended, not replaced.
+n=${GIT_CONFIG_COUNT:-0}
+case "$n" in '' | *[!0-9]*) n=0 ;; esac
+export "GIT_CONFIG_KEY_$n=safe.directory" "GIT_CONFIG_VALUE_$n=$ROOT" "GIT_CONFIG_COUNT=$((n + 1))"
 # Only the throwaway database below may set it; a database named by the caller is never used.
 unset DATABASE_URL
 
@@ -120,8 +126,9 @@ db_setup() { # sets DATABASE_URL on success; on failure sets DB_REASON and retur
       if [ -f "$f" ]; then NSS_LIB=$f; break; fi
     done
     [ -n "$NSS_LIB" ] || { db_fail "UID $(id -u) has no passwd entry and libnss-wrapper is missing"; return 1; }
-    printf 'dfuser:x:%s:%s:df:%s:/bin/sh\n' "$(id -u)" "$(id -g)" "${HOME:-/tmp}" >"$DBDIR/passwd"
-    printf 'dfgroup:x:%s:\n' "$(id -g)" >"$DBDIR/group"
+    # nss_wrapper replaces the system files for the preloaded commands: copy them and add the current UID and GID.
+    { cat /etc/passwd; printf 'dfuser:x:%s:%s:df:%s:/bin/sh\n' "$(id -u)" "$(id -g)" "${HOME:-/tmp}"; } >"$DBDIR/passwd" 2>/dev/null
+    { cat /etc/group; printf 'dfgroup:x:%s:\n' "$(id -g)"; } >"$DBDIR/group" 2>/dev/null
   fi
   pg initdb -D "$DBDIR/data" -A trust -U pipimink -E UTF8 --locale=C.UTF-8 --no-sync >"$DBDIR/initdb.log" 2>&1 \
     || { db_fail "initdb failed: $(tail -n 3 "$DBDIR/initdb.log" | tr '\n' ' ')"; return 1; }

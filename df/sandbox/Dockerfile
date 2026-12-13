@@ -84,5 +84,9 @@ RUN fails=0; \
     chk libnss-wrapper 'libnss_wrapper\.so$' sh -c 'ls /usr/lib/*/libnss_wrapper.so'; \
     [ "$fails" = 0 ]
 
+# Dark Factory starts the sandbox with an arbitrary UID: the working directory must be enterable for every UID, which
+# the home directory of the node user is not. /workspace is created root-owned with mode 0755 (read and enter only):
+# nothing in the image writes to the working directory (caches live below HOME, scratch below TMPDIR), and Dark Factory
+# mounts its own workspace and sets HOME.
 USER 1000:1000
-WORKDIR /home/node
+WORKDIR /workspace
