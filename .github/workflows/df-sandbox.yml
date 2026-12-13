@@ -91,9 +91,12 @@ jobs:
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
-          docker run --rm -v "$RUNNER_TEMP":/img:ro -v "$PWD":/w:ro -w /w \
+          # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
+          # change the scan; the scanner is named on the command line.
+          docker run --rm -v "$RUNNER_TEMP":/img:ro \
+            -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
             ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-            image --input /img/df-sandbox.tar --ignorefile .github/df-sandbox.trivyignore \
+            image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
 
   publish:
@@ -145,7 +148,9 @@ jobs:
             type=raw,value=main
             type=sha,format=short
 
+      # Labels go into the image config; both builds get the same ones, so the config digests can be equal.
       - name: Build image (linux/amd64; loaded for smoke and scan)
+        id: scanbuild
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: df/sandbox
@@ -153,6 +158,7 @@ jobs:
           push: false
           load: true
           tags: pipimink-df-sandbox:ci
+          labels: ${{ steps.meta.outputs.labels }}
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.value }}
 
       - name: Smoke - default user is not root
@@ -189,9 +195,12 @@ jobs:
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
-          docker run --rm -v "$RUNNER_TEMP":/img:ro -v "$PWD":/w:ro -w /w \
+          # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
+          # change the scan; the scanner is named on the command line.
+          docker run --rm -v "$RUNNER_TEMP":/img:ro \
+            -v "$PWD/.github/df-sandbox.trivyignore":/ignore/df-sandbox.trivyignore:ro \
             ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-            image --input /img/df-sandbox.tar --ignorefile .github/df-sandbox.trivyignore \
+            image --input /img/df-sandbox.tar --scanners vuln --ignorefile /ignore/df-sandbox.trivyignore \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
 
       # The same builder holds every layer of the build above: this build pushes the scanned layers.
@@ -209,19 +218,22 @@ jobs:
           annotations: ${{ steps.meta.outputs.annotations }}
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.value }}
 
+      # Fails closed before signing: the config digest of the linux/amd64 manifest in the registry must equal the
+      # config digest BuildKit reported for the build that was smoke-tested and scanned.
       - name: Check that the pushed image is the scanned one
         env:
           OWNER: ${{ github.repository_owner }}
           DIGEST: ${{ steps.build.outputs.digest }}
+          SCAN_METADATA: ${{ steps.scanbuild.outputs.metadata }}
         run: |
           image="ghcr.io/${OWNER,,}/pipimink-df-sandbox"
+          scanned="$(jq -r '."containerimage.config.digest" // empty' <<< "$SCAN_METADATA")"
           amd64="$(docker buildx imagetools inspect --raw "${image}@${DIGEST}" |
             jq -r '.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest')"
-          pushed="$(docker buildx imagetools inspect --raw "${image}@${amd64}" | jq -r '.config.digest')"
-          scanned="$(docker image inspect --format '{{.Id}}' pipimink-df-sandbox:ci)"
-          echo "pushed config: $pushed"
-          echo "scanned config: $scanned"
-          test -n "$pushed" && test "$pushed" = "$scanned"
+          pushed="$(docker buildx imagetools inspect --raw "${image}@${amd64}" | jq -r '.config.digest // empty')"
+          echo "scanned config: ${scanned:-missing}"
+          echo "pushed config:  ${pushed:-missing}"
+          test -n "$scanned" && test -n "$pushed" && test "$scanned" = "$pushed"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4

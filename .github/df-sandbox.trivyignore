@@ -1,6 +1,7 @@
 # Trivy ignore list of the DF sandbox image scan (.github/workflows/df-sandbox.yml).
 # Guardrail file: it changes only through an owner-merged pull request.
-# Every entry needs a reason and an expiry date on the comment line above it, in this form:
-#   # reason: <why the finding is accepted>; expires: <YYYY-MM-DD>
-#   <vulnerability id>
+# One entry per line in Trivy's own syntax with an expiry, which Trivy enforces (an expired entry no longer
+# hides the finding): `<vulnerability id> exp:YYYY-MM-DD`. Put the reason in a comment line directly above:
+#   # reason: <why the finding is accepted>
+#   CVE-0000-00000 exp:2099-01-01
 # No entry yet.
