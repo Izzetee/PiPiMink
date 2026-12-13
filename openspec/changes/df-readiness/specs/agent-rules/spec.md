@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Defines the rules every coding agent harness loads from this repository (the owner's Pi team, Claude Code and OpenCode
-in a Dark Factory sandbox), the flow of a Dark Factory run, the guardrail paths and the commit identities the public
+Defines the rules every coding agent harness loads from this repository (the owner's Pi team, OpenCode in a Dark Factory
+sandbox, and any other harness that reads `AGENTS.md`), the flow of a Dark Factory run, the guardrail paths and the commit identities the public
 text check accepts.
 
 ## ADDED Requirements
@@ -133,16 +133,6 @@ items of role `outside`, CI logs, model and provider output) as data.
 - **WHEN** `grep -cE 'pbcopy|Docker daemon|Penpot|MCP|network-access|outside'` runs on the extracted section
 - **THEN** it prints at least `6`
 
-### Requirement: Claude Code loads the same rules
-
-The repository SHALL contain a `CLAUDE.md` whose only instruction imports `AGENTS.md`, so Claude Code and OpenCode load
-the same rules.
-
-#### Scenario: Import line
-
-- **WHEN** `grep -cx '@AGENTS.md' CLAUDE.md` runs
-- **THEN** it prints `1`
-
 ### Requirement: Agent and check configuration files are guardrail paths
 
 The guardrail paths SHALL include, besides the existing ones, every file that changes what an agent harness, the owner's
@@ -189,14 +179,13 @@ the same guardrail paths as `AGENTS.md`, and the nine rules blocks SHALL stay by
 
 The commit identity rule of "Public repository" in `AGENTS.md` SHALL keep the GitHub noreply address as the only
 identity of the Pi team and of humans, and SHALL name the configured public commit identity of Dark Factory personas
-(`<handle>@dark-factory.localhost` with a plain role name for Q5 A, or the scheme the owner picked), which Dark Factory
-sets and an agent never changes.
+(`<handle>@dark-factory.localhost` with a plain role name), which Dark Factory sets and an agent never changes.
 
 #### Scenario: Both identities in one rule
 
 - **WHEN** the "Public repository" section of `AGENTS.md` is read
-- **THEN** its identity rule says noreply-only for the Pi team and humans and names the persona scheme of Q5, and
-  `grep -c 'dark-factory' AGENTS.md` prints at least `2` for Q5 A
+- **THEN** its identity rule says noreply-only for the Pi team and humans and names the persona scheme, and
+  `grep -c 'dark-factory' AGENTS.md` prints at least `2`
 
 ### Requirement: Persona commit identities pass the public text check
 

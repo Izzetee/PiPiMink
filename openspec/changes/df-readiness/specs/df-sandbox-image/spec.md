@@ -53,7 +53,8 @@ The image SHALL provide Go in the version of the `toolchain` line of `go.mod`, w
 
 The image SHALL provide git 2.27 or newer, bash, Node 26 with npm, PostgreSQL server and client binaries, libnss-wrapper,
 `golangci-lint` and `gitleaks` in the versions CI uses, `swag` in the version of `go.mod`, `markdownlint-cli2`, the
-OpenSpec CLI, `python3` with YAML support and `jq`. It SHALL contain no Rust toolchain and no browser in stage 1.
+OpenSpec CLI, `python3` with YAML support and `jq`. It SHALL contain no Rust toolchain and no browser until the first
+change that needs one adds it, pinned, as that change's first task.
 
 #### Scenario: Versions checked at build time
 

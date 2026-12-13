@@ -15,7 +15,7 @@ and DF-fit OpenSpec plans. Docs, tooling and OpenSpec only, no feature code.
 
 ## What Changes
 
-- **`AGENTS.md`**: a new section "Dark Factory runs", harness-neutral (Claude Code and OpenCode; no Pi skill): the flow
+- **`AGENTS.md`**: a new section "Dark Factory runs", harness-neutral (every persona runs OpenCode; no Pi skill): the flow
   OpenSpec change → draft PR → checks → `complete_task` → owner merge, a completion gate per role (PR owner, reviewer,
   coordinator), public text hygiene for turn and WIP pushes (check before each commit, scratch outside the worktree,
   `--text` on every posted text, no remote URL or instance names), the prohibitions (secrets, guardrail and DF-protected
@@ -24,8 +24,8 @@ and DF-fit OpenSpec plans. Docs, tooling and OpenSpec only, no feature code.
   guardrail list gains agent instruction files at any depth, the configuration of Claude Code, OpenCode, Dark Factory,
   `.agents/` and `.zed/`, root Renovate configs, `.gitleaks.toml`, `.trivyignore`, `scripts/safety-check.sh` and
   `CODEOWNERS` (also in the Pi rules blocks and the `run-iteration` count line); the public text check accepts persona
-  commit addresses and checks author names; the release sentence names the sandbox image. New one-line `CLAUDE.md`
-  imports `AGENTS.md`.
+  commit addresses (`<handle>@dark-factory.localhost`) and checks author names; the identity rule keeps the Pi team and
+  humans noreply-only; the release sentence names the sandbox image.
 - **CI**: new job `Public Text Check` in `ci.yml` (part of `ci-ok`) runs the base branch's `scripts/safety-check.sh` on
   every PR (diff; for same-repository PRs also commits, author emails and names), counts only.
 - **`scripts/safety-check.sh`** (guardrail): count-only secret, private-address, email and local-names checks on the
@@ -45,12 +45,15 @@ and DF-fit OpenSpec plans. Docs, tooling and OpenSpec only, no feature code.
   to GHCR with SBOM and provenance, signs it keyless and writes the digest to the job summary. Scan exceptions in
   `.github/df-sandbox.trivyignore`.
 - **`docs/df/personas.md`**: the `.pi/agents` team mapped to six DF personas (coordinator, planner, implementer,
-  reviewer, security, a11y-reviewer) with description, harness, model proposal, delegation and system prompt outline;
-  what stays with the Pi team (ux-designer, scribe) or the owner (arbiter).
+  reviewer, security, a11y-reviewer), all on the harness `opencode`, each with description, capability tier (no model is
+  pinned in the repository), delegation and system prompt outline; what stays with the Pi team (ux-designer, scribe) or
+  the owner (arbiter).
 - **`docs/df/project.md`**: the DF project proposal: key, repository, base branch, sandbox image and its cosign identity,
   push checks (protected paths = guardrail paths plus `df/**`, `docs/df/**`, `scripts/df-check.sh`; secret scan
   `reject`; blob size), hidden paths, branch and merge settings, the egress contract (Go proxy, Go checksum database, npm
-  registry; Cargo hosts later); the forge credential (GitHub App only, write-level) stays an owner addendum.
+  registry; Cargo hosts later); the rule that the first change needing Rust or Playwright extends the image as its first
+  task; the forge credential and the branch-protection and tag settings as open owner decisions with options and
+  considerations.
 - **OpenSpec**: the eight open changes (`router-decision-api`, `gateway-catalog`, `routing-profiles`, `brand-2`,
   `console-2`, `release-2-0`, `gateway-auto-routing`, `router-core-rust`) revised for DF fitness per the findings in
   design.md (task size, explicit order, checks without a Mac, owner items for guardrail and DF-protected edits, Penpot
@@ -62,7 +65,7 @@ and DF-fit OpenSpec plans. Docs, tooling and OpenSpec only, no feature code.
 
 ### New Capabilities
 
-- `agent-rules`: the rules every coding agent harness (Pi, Claude Code, OpenCode in a DF sandbox) loads from the
+- `agent-rules`: the rules every coding agent harness (Pi, OpenCode in a DF sandbox, any other harness) loads from the
   repository, the DF run flow and completion gates, public text hygiene, the guardrail paths and the accepted commit
   identities.
 - `df-sandbox-image`: the pinned sandbox image a DF run works in and the workflow that builds, scans, publishes and signs
@@ -76,24 +79,24 @@ and DF-fit OpenSpec plans. Docs, tooling and OpenSpec only, no feature code.
 
 ## Impact
 
-- Files: `AGENTS.md`, `CLAUDE.md` (new), `.pi/agents/*.md` (rules block: guardrail list only),
+- Files: the plan (`openspec/changes/df-readiness/`), `AGENTS.md`, `.pi/agents/*.md` (rules block: guardrail list only),
   `.pi/skills/run-iteration/SKILL.md` (guardrail count line only), `.github/workflows/ci.yml` (one job),
   `.github/BRANCH_PROTECTION.md` (job list), `.github/workflows/df-sandbox.yml` and `.github/df-sandbox.trivyignore`
   (new), `scripts/safety-check.sh` and `scripts/df-check.sh` (new), `tests/df_rules_test.go` and
   `tests/df_check_test.go` (new), `df/sandbox/Dockerfile`, `df/sandbox/package.json` and `df/sandbox/package-lock.json`
   (new), `docs/df/personas.md` and `docs/df/project.md` (new), `openspec/project.md`, the eight open changes, two new
   changes.
-- **Guardrail paths**: `AGENTS.md`, `CLAUDE.md`, `.pi/`, `.github/`, `scripts/safety-check.sh` (the last two become
-  guardrail with this change). The work ships as three PRs (design D1): (a) rules and enforcement, owner merge only,
-  never on a GO line; (b) sandbox image, check command, DF docs (DF-protected paths); (c) OpenSpec. Owner decision Q1.
+- **Guardrail paths**: `AGENTS.md`, `.pi/`, `.github/`, `scripts/safety-check.sh` (the last one becomes guardrail with
+  this change). The work ships as three PRs (design D1, plan gate Q1): (a) the plan, rules and enforcement, owner merge
+  only, never on a GO line; (b) sandbox image, check command, DF docs (DF-protected paths); (c) OpenSpec.
 - Database schema: none. HTTP API: none. Environment variable names: none (the two new changes plan
   `USER_TOKEN_DEFAULT_TTL` and `USER_TOKEN_MAX_TTL` for later). `providers.json` fields: none.
 - Docker image: the PiPiMink image is unchanged; a new, separate development image
   `ghcr.io/izzetee/pipimink-df-sandbox` (`linux/amd64`, not a release artifact, never deployed) is published from
   `main` when `df/sandbox/` changes.
 - CI: one more required job inside `ci-ok`; a PR with a private address or a non-allowed address in its diff now fails.
-- Owner side (Handoff): the DF project, personas, forge credential, egress rules, branch-protection and tag settings,
-  the GHCR package visibility, the local names file.
+- Owner side (Handoff): the DF project, personas and egress rules, the GHCR package visibility, the local names file;
+  open owner decisions: the forge credential and the branch-protection and tag settings.
 
 ## Out of scope
 

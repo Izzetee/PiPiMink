@@ -43,11 +43,11 @@ through repository files; nothing private enters the repository or a public forg
 
 ## Decisions
 
-### D1 Three PRs, guardrail PR first (owner decision Q1, recommendation)
+### D1 Three PRs, guardrail PR first (plan gate Q1: C)
 
 | PR | Content | Merge |
 | --- | --- | --- |
-| (a) `chore/df-readiness-guardrails` | `AGENTS.md`, `CLAUDE.md`, `.pi/agents/*.md` (rules block line), `.pi/skills/run-iteration/SKILL.md` (count line), `.github/workflows/ci.yml` (job `Public Text Check`), `.github/BRANCH_PROTECTION.md` (job list), `.github/workflows/df-sandbox.yml`, `.github/df-sandbox.trivyignore`, `scripts/safety-check.sh`, `tests/df_rules_test.go` | owner only, never on a GO line |
+| (a) `chore/df-readiness` | the plan (`openspec/changes/df-readiness/`), `AGENTS.md`, `.pi/agents/*.md` (rules block line), `.pi/skills/run-iteration/SKILL.md` (count line), `.github/workflows/ci.yml` (job `Public Text Check`), `.github/BRANCH_PROTECTION.md` (job list), `.github/workflows/df-sandbox.yml`, `.github/df-sandbox.trivyignore`, `scripts/safety-check.sh`, `tests/df_rules_test.go` | owner only, never on a GO line |
 | (b) `chore/df-readiness-tooling` | `df/sandbox/Dockerfile`, `df/sandbox/package.json`, `df/sandbox/package-lock.json`, `scripts/df-check.sh`, `tests/df_check_test.go`, `docs/df/personas.md`, `docs/df/project.md` | GO or owner (all of it is DF-protected, D3) |
 | (c) `docs/df-readiness-openspec` | revisions of the eight open changes, `openspec/project.md` roadmap and release sentence, new changes `user-token-expiry` and `console-api-tokens` | GO or owner |
 
@@ -55,8 +55,9 @@ Order (a) → (b) → (c). (a) holds every rule and every enforcement point (gua
 the CI job that runs it, the sandbox workflow and its scan exceptions), so one owner review covers what agents must not
 change. (b) builds on it; `AGENTS.md` names `scripts/df-check.sh` and `docs/df/` before they exist, for the time between
 the two merges. The workflow's path filter is `df/sandbox/**` only, so merging (a) builds nothing; merging (b) builds and
-publishes the first image. (c) references `scripts/df-check.sh --db` and follows (b). The branch of this planning change
-(`chore/df-readiness`) carries only the plan; each PR is cut from `main` by the implementer. Alternatives: one PR (owner
+publishes the first image. (c) references `scripts/df-check.sh --db` and follows (b). The plan artifacts ship in PR (a)
+(orchestrator decision): the implementer builds (a) on the plan branch `chore/df-readiness`, so the owner reviews plan and
+rules in one guardrail PR; (b) and (c) are cut from `main` after (a) is merged. Alternatives considered: one PR (owner
 merge for everything, one large review); two PRs (tooling and OpenSpec together, a review of about 30 files).
 
 ### D2 The Dark Factory section of `AGENTS.md` (normative content)
@@ -124,7 +125,7 @@ deploys." gains: a merge that changes `df/sandbox/` publishes the signed develop
 is no PiPiMink release and reaches DF only when the owner pins its digest. Edits keep unrelated lines byte-identical (no
 re-wrapping), so the removed lines of the diff are only the ones named in the `agent-rules` spec.
 
-### D3 Guardrail extension, DF-protected paths and `CLAUDE.md`
+### D3 Guardrail extension and DF-protected paths
 
 OpenCode applies a repository's `opencode.json` and `.opencode/` (agents, commands, tools, MCP servers, permissions),
 Claude Code a repository's `.claude/` (settings with hooks that run commands), `.mcp.json` and nested `CLAUDE.md` files
@@ -150,14 +151,18 @@ default protection.
 PR text): `df/**` (the agents' own image and its manifests), `docs/df/**` (persona prompts, project settings, egress and
 protected lists) and `scripts/df-check.sh` (the agents' completion gate). The DF globs are in D6.
 
-`CLAUDE.md` holds one comment-free line `@AGENTS.md` (Claude Code's import), so both harnesses load the same rules; Pi
-reads `AGENTS.md` as before. No `opencode.json` is added: DF generates OpenCode's configuration per run.
+Every persona runs OpenCode (plan gate Q3), which reads `AGENTS.md`, and Pi reads it too, so no `CLAUDE.md` is added.
+The Claude Code files (`CLAUDE.md` at any depth, `.claude/`, `.mcp.json`) stay guardrail paths all the same: a persona's
+harness is one DF setting away from Claude Code, and the owner or a contributor may open the repository in Claude Code,
+whose project settings can run hooks; a file an agent planted would then act without review. A persona that later runs
+Claude Code gets the one-line import `@AGENTS.md` in an owner-merged guardrail PR. No `opencode.json` is added: DF
+generates OpenCode's configuration per run.
 
-### D4 Persona commit identity (owner decision Q5, recommendation A)
+### D4 Persona commit identity (plan gate Q5: A)
 
 DF stamps every commit with the persona's display name and commit email and the Git proxy rejects any other
 (`df:identity`). Both become public in PR commits and in `Co-authored-by` trailers of squash merges, and DF personas are
-instance-wide (a name or address chosen for another project could carry a private detail). Recommendation:
+instance-wide (a name or address chosen for another project could carry a private detail). Decided:
 `<handle>@dark-factory.localhost` (DF's own default form, reserved `.localhost` name, no private detail, no mailbox) and
 plain role names as display names ("Coordinator", "Implementer", …); GitHub shows the commits as unverified, while the
 Git proxy still verifies every signature.
@@ -165,9 +170,8 @@ Git proxy still verifies every signature.
 The identity rule of "Public repository" in `AGENTS.md` (today: commits use the GitHub noreply address, checked before
 the first commit of a branch) becomes two rules in the same list item: commits of the Pi team and of humans keep using
 the GitHub noreply address, checked as today; commits of a Dark Factory persona use the persona's configured public
-commit identity, `<handle>@dark-factory.localhost` with a plain role name (Q5 A), which DF sets and an agent never
-changes. If the owner picks Q5 B or C, the rule names that scheme instead (the verified project-domain addresses, or
-the machine users' noreply addresses) and the patterns below follow it. The public text check changes:
+commit identity, `<handle>@dark-factory.localhost` with a plain role name, which DF sets and an agent never changes. The
+public text check changes:
 
 - email check on added lines: allowed list gains `[a-z0-9-]+@dark-factory\.localhost`;
 - commit author email check (`%ae`): `grep -cvE '(@users\.noreply\.github\.com|^[a-z0-9-]+@dark-factory\.localhost)$'`;
@@ -177,24 +181,26 @@ the machine users' noreply addresses) and the patterns below follow it. The publ
 - new: author and committer names (`git log --format='%an%n%cn'`) go through the private-address pattern and, when the
   local names file exists, the local names check.
 
-The address patterns of `AGENTS.md` (private ranges, internal names) do not match `.localhost`. Alternatives: real
+The address patterns of `AGENTS.md` (private ranges, internal names) do not match `.localhost`. Alternatives considered: real
 addresses at a public project domain verified on the bot account (verified badge; needs a domain and mailboxes); one
 GitHub machine user per persona with its own noreply address (verified; more accounts to run).
 
-### D5 Personas and delegation (owner decision Q3 for the models)
+### D5 Personas and delegation (plan gate Q3: all on OpenCode, no model pinned)
 
-| Handle | Pi counterpart | Harness, model (recommendation A) | Writes | Creates tasks for |
+| Handle | Pi counterpart | Harness, capability tier | Writes | Creates tasks for |
 | --- | --- | --- | --- | --- |
-| `coordinator` | orchestrator (`run-iteration`), `verifier` (CI reads) | `claude-code`, Claude subscription, `claude-sonnet-5-5` | nothing; artifacts only | planner, implementer, reviewer, security, a11y-reviewer |
-| `planner` | `planner` | `claude-code`, `claude-opus-5-5` | `openspec/changes/<slug>/` only | none |
-| `implementer` | `implementer` | `claude-code`, `claude-sonnet-5-5` | code, tests, docs of the change | none |
-| `reviewer` | `reviewer` | `opencode`, OpenAI provider, `gpt-6.1-sol` (other model family than the implementer) | nothing; artifact `review.md` | none |
-| `security` | `security` | `claude-code`, `claude-opus-5-5` | nothing; artifact `security.md` | none |
-| `a11y-reviewer` | `a11y-reviewer` | `claude-code`, `claude-opus-5-5` | nothing; artifact `a11y.md` | none |
+| `coordinator` | orchestrator (`run-iteration`), `verifier` (CI reads) | `opencode`, standard coding tier | nothing; artifacts only | planner, implementer, reviewer, security, a11y-reviewer |
+| `planner` | `planner` | `opencode`, strongest reasoning tier | `openspec/changes/<slug>/` only | none |
+| `implementer` | `implementer` | `opencode`, standard coding tier | code, tests, docs of the change | none |
+| `reviewer` | `reviewer` | `opencode`, strongest reasoning tier; a second model family when the instance offers one | nothing; artifact `review.md` | none |
+| `security` | `security` | `opencode`, strongest reasoning tier | nothing; artifact `security.md` | none |
+| `a11y-reviewer` | `a11y-reviewer` | `opencode`, strongest reasoning tier | nothing; artifact `a11y.md` | none |
 
-Not in DF stage 1: `ux-designer` (Penpot, owner-attended Pi sessions), `scribe` (wiki, Pi), `arbiter` (the coordinator
-asks the owner with `ask_question` instead). Model names follow DF's provider presets; the owner adjusts them to his
-providers.
+No model is pinned in the repository: the instance's model providers decide which model serves a tier, and
+`docs/df/personas.md` names only the tier. The reviewer runs on a second model family when the instance offers one, for
+an independent review as in the Pi team; otherwise on the same tier as security. Not in DF stage 1: `ux-designer`
+(Penpot, owner-attended Pi sessions), `scribe` (wiki, Pi), `arbiter` (the coordinator asks the owner with
+`ask_question` instead).
 
 Delegation protocol (normative for the coordinator's system prompt in `docs/df/personas.md`; completion per D2 point 4):
 
@@ -221,7 +227,7 @@ Delegation protocol (normative for the coordinator's system prompt in `docs/df/p
    Renovate's: the implementer's one checked comment (D2 point 4) carries the impact lines, the check results and the note
    that Renovate no longer manages the branch.
 
-### D6 DF project settings (owner decision Q2 for the key)
+### D6 DF project settings (plan gate Q2: `PPM`)
 
 `docs/df/project.md` proposes (owner configures; nothing here is a secret):
 
@@ -229,7 +235,7 @@ Delegation protocol (normative for the coordinator's system prompt in `docs/df/p
 | --- | --- |
 | Key, name | `PPM`, PiPiMink |
 | Repository, base branch | `https://github.com/Izzetee/PiPiMink.git`, `main` |
-| Forge credential | open: owner addendum. Recommended only: a GitHub App installed on this repository only, a write-level identity (never admin or maintain, never in a ruleset or branch-protection bypass list), with Contents, Pull requests and Issues read/write, Metadata read, Checks, Actions and Commit statuses read (CI reads), and none for Workflows, Administration, Secrets, Environments, Packages or Actions write. Never the owner's own token. |
+| Forge credential | open, owner decision (DF plan addendum); options and considerations below, no prescription |
 | Sandbox image | `ghcr.io/izzetee/pipimink-df-sandbox@sha256:<digest>` from the workflow summary, verified with `cosign verify --certificate-identity-regexp '(?i)^https://github\.com/izzetee/pipimink/\.github/workflows/df-sandbox\.yml@refs/heads/main$' --certificate-oidc-issuer https://token.actions.githubusercontent.com`; no adapter command |
 | Forge events | default (members with write access) when webhooks are set up; optional |
 | Protected paths | mode `reject`; one glob per line: `.pi/**`, `.github/**`, `.agents/**`, `.zed/**`, `openspec/config.yaml`, `docs/agents.md`, `.gitignore`, `.gitleaks.toml`, `.trivyignore`, `scripts/safety-check.sh`, `package.json`, `renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, `CODEOWNERS`, `docs/CODEOWNERS`, `**/AGENTS.md`, `**/CLAUDE.md`, `**/*.local.*` (the `.local.md` variants of both; the same pattern `.gitignore` already ignores), `**/.claude/**`, `**/.opencode/**`, `**/opencode.json`, `**/opencode.jsonc`, `**/.mcp.json`, and DF-only `df/**`, `docs/df/**`, `scripts/df-check.sh`; DF protects `.dark-factory/**` itself |
@@ -240,6 +246,26 @@ Delegation protocol (normative for the coordinator's system prompt in `docs/df/p
 | Branch rewrites | with lease |
 | Subtask merges | Parent agent (iterations merge into the coordinator's branch; `main` stays with the owner) |
 | Agent branches | `renovate/**` (Dependabot version updates are off; D5 rule 7 applies) |
+
+**Forge credential: open, owner decision.** `docs/df/project.md` lists the options with their considerations and
+prescribes none:
+
+- A GitHub App installed on this repository only: short-lived tokens and fine-grained permissions. What DF uses:
+  Contents, Pull requests and Issues read/write (draft PRs, comments, `merge_subtask_pr` into task branches), Metadata
+  read, Checks, Actions and Commit statuses read (CI reads). What it does not use: Workflows, Administration, Secrets,
+  Environments, Packages, Actions write. Whether it sits in a bypass list decides whether it can pass branch protection.
+- A fine-grained token of a separate machine user with write access: simpler to set up; a long-lived token the owner
+  rotates; whether such a token can reach a repository of a personal account is to be checked on GitHub.
+- The owner's own token: simplest; it is an admin identity that can bypass branch protection, and its comments and
+  merges look like the owner's own.
+
+**Branch protection and tags: open, owner decision.** Agent commits on a Renovate PR with auto-merge could reach `main`
+without review (D5 rule 7 asks the owner first). "Require approvals: at least 1" together with "Dismiss stale pull
+request approvals when new commits are pushed" and "Require approval of the most recent reviewable push" would stop
+that, but it also blocks the owner's own PRs (Pi team, guardrail PRs) unless he keeps an admin bypass or the approval
+requirement binds only the DF app's pull requests. Alternatives: no required approval, relying on D5 rule 7 and on
+class-A auto-merge staying limited to test and lint tooling; or no auto-merge on branches agents touch. A tag ruleset
+that lets only the owner create `v*` tags is a further option, since tag pushes start the release workflow.
 
 **Egress contract** (one list; the `local-checks` spec, `docs/df/project.md` and the project rules say the same). Stage 1,
 project scope, port 443:
@@ -256,7 +282,7 @@ scope, documented in `docs/df/project.md` as a general-purpose host, with harnes
 GitHub (Git goes through the Git proxy; CI reads through DF tools), model provider hosts (the gateway's inference
 endpoint), container registries (DF pulls the image). Harness telemetry hosts get instance deny rules (owner).
 
-### D7 Sandbox image (owner decision Q4, recommendation A)
+### D7 Sandbox image (plan gate Q4: A)
 
 `df/sandbox/Dockerfile`, build context `df/sandbox/`, `linux/amd64`:
 
@@ -280,9 +306,15 @@ endpoint), container registries (DF pulls the image). Harness telemetry hosts ge
   build. `USER 1000:1000`; tools are world-readable, caches live below `HOME`.
 - Apt packages are not pinned (Debian security updates); the published digest is what DF runs. Renovate's Dockerfile
   manager keeps the `FROM` digests current (class B, `docker digests` group).
-- No Rust, no Playwright: no stage 1 task needs them (`router-core-rust` M1 adds a pinned Rust toolchain in its own
-  change; the console has no browser tests). PostgreSQL adds about 50 MB and makes the live database checks of five
-  open changes runnable without a Mac.
+- No Rust, no Playwright now. PostgreSQL adds about 50 MB and makes the live database checks of five open changes
+  runnable without a Mac.
+- **Extension rule** (plan gate, stated in `docs/df/project.md` and in the affected changes): the first change that needs
+  Rust (`router-core-rust`, from M1) or Playwright (`console-2` UI acceptance) extends the sandbox image as its first
+  task. That task edits only `df/sandbox/` (no guardrail path, but DF-protected, so the Pi team or the owner makes it in
+  an owner-reviewed PR) with pinned versions and an extended version check; the workflow rebuilds and publishes the
+  image, and the owner pins the new digest before the change's DF tasks start. Rust also adds the Cargo hosts to the
+  egress contract; Playwright's browsers are installed at image build time on the CI runner, so the sandbox needs no new
+  host.
 
 ### D8 Workflow `.github/workflows/df-sandbox.yml`
 
@@ -346,10 +378,9 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   `AGENTS.md` appears verbatim in `scripts/safety-check.sh`; (2) the guardrail count pattern of `AGENTS.md` counts the
   root and nested sample paths of the `agent-rules` spec and none of the ordinary ones; (3) the commit author pattern
   accepts a persona and a noreply address and counts another one and GitHub's committer address, and the committer
-  pattern accepts GitHub's committer address; (4) `CLAUDE.md` is the import line; (5) the DF section
-  exists once and names no Pi skill; (6) `safety-check.sh` on a temporary repository counts a secret-shaped line and a
-  private-address author name without printing them; (7) `ci.yml` runs `scripts/safety-check.sh` and holds none of the
-  patterns itself. Test data that looks like a secret or an address is assembled at run time, so the branch diff passes
+  pattern accepts GitHub's committer address; (4) the DF section exists once and names no Pi skill; (5)
+  `safety-check.sh` on a temporary repository counts a secret-shaped line and a private-address author name without
+  printing them; (6) `ci.yml` runs `scripts/safety-check.sh` and holds none of the patterns itself. Test data that looks like a secret or an address is assembled at run time, so the branch diff passes
   the checks it tests. Follows the `runScript` pattern of `tests/scripts_test.go`.
 - `tests/df_check_test.go` (PR (b)): runs `scripts/df-check.sh` with stub tools first on a minimal `PATH` (no real Go,
   npm or database, so no recursion and no network): (1) a missing mandatory tool gives `fail preflight` and calls no
@@ -397,10 +428,10 @@ Per change:
 | `gateway-catalog` (P2) | Depends on P1 M2 (`done`). C2 for 8.x; C3 for 4.1, 4.2; C4 for 5.4. Split 2.1 into 2.1a (type, `ValidateGatewayProviders`, example file) and 2.1b (`Config` fields, `Load()` rules, warnings, reserved names). 6.4 adds one option to an existing select: no design gate (state it). C5: the `type` row of the providers table in `AGENTS.md` goes to the consolidated owner update. |
 | `routing-profiles` (P3) | Depends on P2 M2. C2 for 9.x; C3 for 3.1, 3.2; C4 for 7.2. Split 4.1 into 4.1a (profiles and default), 4.1b (subjects and cost tiers), 4.1c (import, export, audit), each with its scenarios. C5: the `/admin/routing/*` rows of the API table. |
 | `brand-2` (P4a) | C6 for gate 2.1 (read from `origin/main`). The raster output of `npm run brand` depends on the platform: the DF sandbox (`linux/amd64`) is the reference platform for spec "Up to date"; a run on macOS may differ and is not committed. C2 for 6.x. |
-| `console-2` (P4) | M0 (2.x) depends only on P1 M2 (source column, decision counters) and may run before the design; M1 to M5 depend on the approved design (C6 for gate 3.1), `brand-2` and P3; M4 also on `release-2-0` M1. C3 for 2.1. Split 4.1 (Routing page) into profiles list and editor, defaults and subjects, cost tiers, preview, import and export; split 7.1 into one task per section (Providers, Config, Settings, Users, Login). The design session series also covers `console-api-tokens` (D14). C5: `/admin/gateway/health` row. |
+| `console-2` (P4) | M0 (2.x) depends only on P1 M2 (source column, decision counters) and may run before the design; M1 to M5 depend on the approved design (C6 for gate 3.1), `brand-2` and P3; M4 also on `release-2-0` M1. C3 for 2.1. Split 4.1 (Routing page) into profiles list and editor, defaults and subjects, cost tiers, preview, import and export; split 7.1 into one task per section (Providers, Config, Settings, Users, Login). The design session series also covers `console-api-tokens` (D14). C5: `/admin/gateway/health` row. The UI acceptance uses Playwright (plan gate): a new first task of M1, before any UI task, extends the sandbox image with pinned Playwright and Chromium per the D7 extension rule (Pi team or owner, owner-reviewed, owner pins the new digest); the out-of-scope line about a browser end-to-end framework is adjusted, and the UI tasks name their Playwright checks. |
 | `release-2-0` (P5) | M1 depends on P3 M3; M2 on every other 2.0 change. C2 for 8.x. Split 6.1 into `SETUP.md` restructure, `README.md`, and the docs consistency test. C5: one consolidated owner item "`AGENTS.md` API surface, configuration defaults and provider types for 2.0" in the Handoff, done before the tag. |
 | `gateway-auto-routing` | Its relation to P1 is unstated: add that the export complements the callout for gateways without callout support and is not part of the 2.0 release. State that M1 and M2 are built from this change (no separate milestone changes). Depends on P1 M1 (both edit `requiredLevel` in `auth_middleware.go`). Add the missing "Plan" section (ticked) and turn 3.1 into final checks (C2). Split 2.2 into 2.2a (schema, synthetic fixture, schema test) and 2.2b (handler, entry filter, auth rule, Swagger). M1 (runner and scorer tests) is the only home of those tests; `router-core-rust` 1.1 refers to it. |
-| `router-core-rust` | Depends on `release-2-0` M2 (P1 to P3 change `internal/llm` and `cmd/server`). M0 is Go only and DF-ready; its 1.1 test part refers to `gateway-auto-routing` M1 instead of repeating it. M1 starts with an owner-merged part (C5: `df/sandbox/` and `docs/df/` are DF-protected) that adds a pinned Rust toolchain to the sandbox image and the Cargo hosts to the egress contract; the spike measures arm64 by cross-compilation (the sandbox is `linux/amd64`). M2 splits into the Rust workspace (DF) and the CI jobs in `.github/` (an owner-merged guardrail part, C5). |
+| `router-core-rust` | Depends on `release-2-0` M2 (P1 to P3 change `internal/llm` and `cmd/server`). M0 is Go only and DF-ready; its 1.1 test part refers to `gateway-auto-routing` M1 instead of repeating it. The first task of M1, per the D7 extension rule, is an owner-reviewed part (C5: `df/sandbox/` and `docs/df/` are DF-protected) that adds a pinned Rust toolchain to the sandbox image and the Cargo hosts to the egress contract; the spike measures arm64 by cross-compilation (the sandbox is `linux/amd64`). M2 splits into the Rust workspace (DF) and the CI jobs in `.github/` (an owner-merged guardrail part, C5). |
 
 ### D12 DF roadmap in `openspec/project.md`
 
@@ -460,7 +491,7 @@ place). The backlog keeps its other items; "default expiry for personal API toke
   (C2). One PR, size S; DF pilot (D5 rule 6).
 - **Out of scope**: changing existing tokens, token rotation, an admin view of all tokens, the console page.
 
-### D14 New change `console-api-tokens` (normative sketch; owner decision Q6 for its timing)
+### D14 New change `console-api-tokens` (normative sketch; plan gate Q6: A)
 
 - **Why**: users can create, list and revoke personal tokens only through the API; `SETUP.md` points to a console page
   that does not exist.
@@ -474,7 +505,7 @@ place). The backlog keeps its other items; "default expiry for personal API toke
   `400`. Without a session (admin key only, or OAuth not configured) the page explains that tokens need a signed-in
   user account. `SETUP.md` points to the page.
 - **Design gate**: the look is designed in an owner-attended Penpot session (Pi `design-iteration`, within the `console-2`
-  series, recommendation of Q6); the owner's approval commit records `design: approved <frame ids>`; the build tasks
+  series, plan gate Q6); the owner's approval commit records `design: approved <frame ids>`; the build tasks
   start with the C6 gate on `origin/main` (line present; the commit that added it has no persona address as author
   or in its `Co-authored-by` trailers), else `BLOCKED`.
 - **Spec**: new capability `console-api-tokens` (page behaviour, states, accessibility: named modal dialogs with focus
@@ -487,29 +518,22 @@ place). The backlog keeps its other items; "default expiry for personal API toke
   (Q6 A).
 - **Out of scope**: admin management of other users' tokens, token scopes, rotation.
 
-## Owner decisions (plan gate)
+## Plan gate (owner 2026-12-13T19:53Z)
 
-- **Q1 PR split**: (A) one PR, owner merge; (B) two PRs: guardrail and the rest; (C, recommended) three PRs (D1):
-  rules and enforcement first (owner merge), then image, check command and DF docs, then OpenSpec (GO or owner).
-- **Q2 DF project key**: (A, recommended) `PPM` (tasks `PPM-1`, branches `factory/task/PPM-1`); (B) `PIPI`; (C) `PM`.
-- **Q3 Persona models**: (A, recommended) Claude subscription with `claude-code` for coordinator, planner, implementer,
-  security and a11y-reviewer, an OpenAI provider with `opencode` for the reviewer (second model family, as in the Pi
-  team); (B) all six on the Claude subscription (one provider, no cross-family review); (C) all on an OpenCode Go
-  provider with `opencode`.
-- **Q4 Sandbox image**: (A, recommended) Go, Node, PostgreSQL and the check tools, no Rust, no Playwright, name
-  `ghcr.io/izzetee/pipimink-df-sandbox`; (B) A plus a pinned Rust toolchain now; (C) B plus Playwright browsers. Name
-  alternative: `ghcr.io/izzetee/pipimink/df-sandbox`.
-- **Q5 Persona commit identity**: (A, recommended) `<handle>@dark-factory.localhost` with plain role names as display
-  names, unverified on GitHub; (B) real addresses at a public project domain verified on the bot account; (C) one GitHub
-  machine user per persona with its noreply address. In every option names and addresses are public and pass the
-  `author-email` and `author-name` checks, and the identity rule of `AGENTS.md` names the chosen scheme while the Pi team
-  and humans stay noreply-only (D4).
-- **Q6 Token UI timing**: (A, recommended) design it in the `console-2` Penpot series and build it after `console-2` M1,
-  so it is designed and built once in the 2.0 look; (B) design it now in the current look and build it right after
-  `user-token-expiry`; `console-2` M5 restyles it later.
+The owner answered "Start" with these values; they are binding for this change.
 
-The forge credential is no plan-gate question: D6 recommends only a GitHub App; the owner decides it in his DF plan
-addendum (Handoff).
+- **Q1 PR split**: C, three PRs (a) → (b) → (c) (D1); the plan artifacts ship in PR (a) (orchestrator decision).
+- **Q2 DF project key**: `PPM` (tasks `PPM-1`, branches `factory/task/PPM-1`) (D6).
+- **Q3 Personas**: every persona runs the harness `opencode`; no model is pinned in the repository; `docs/df/personas.md`
+  names a capability tier per persona; the reviewer uses a second model family when the instance offers one (D5).
+- **Q4 Sandbox image**: A, Go, Node, PostgreSQL and the check tools, no Rust, no Playwright, name
+  `ghcr.io/izzetee/pipimink-df-sandbox`; the first change that needs Rust or Playwright extends the image as its first
+  task (D7, D11).
+- **Q5 Persona commit identity**: A, `<handle>@dark-factory.localhost` with plain role names; the Pi team and humans
+  stay noreply-only (D4).
+- **Q6 Token UI timing**: A, designed in the `console-2` Penpot series and built after `console-2` M1 (D14).
+- **Open owner decisions, documented with options and considerations only**: the forge credential and the
+  branch-protection and tag settings (D6, Handoff).
 
 ## Risks / Trade-offs
 
@@ -523,10 +547,9 @@ addendum (Handoff).
   `scripts/df-check.sh` is DF-protected, and CI judges a PR with the base branch's safety script.
 - [GitHub's own committer address fails the identity check] → allowed for the committer only (D4); a test covers a
   GitHub-made commit; CI checks the PR head, not the synthetic merge commit (D10).
-- [Forge credential with too much power] → GitHub App only, write-level, no bypass, no Workflows or Administration; the
-  owner's token is never used (D6).
-- [Renovate auto-merge carries agent commits into `main`] → D5 rule 7 and the Handoff check of the stale-approval
-  settings.
+- [Forge credential with too much power] → open owner decision; `docs/df/project.md` shows what each option can do (D6).
+- [Renovate auto-merge carries agent commits into `main`] → D5 rule 7; the branch-protection options are an open owner
+  decision (D6, Handoff).
 - [Sandbox image scan fails on Go binaries built with an older Go] → `.github/df-sandbox.trivyignore` entries with
   reason and expiry (owner merge), or a tool bump.
 - [Unpinned apt packages] → reproducible enough: the published, signed digest is what DF runs; base digests and the npm
@@ -537,8 +560,10 @@ addendum (Handoff).
   under the three-host contract (Handoff); a blocked host gets a deny rule or a documented project rule.
 - [DF runs the sandbox under an unknown UID] → libnss-wrapper in `--db`; smoke as UID 1000 and 4242.
 - [Latency assertion flaps on shared sandbox nodes] → D11 revision of `router-decision-api` 5.6.
-- [Persona identities at `.localhost` look odd in history] → no private detail and no mailbox; Q5 offers verified
-  alternatives.
+- [Persona identities at `.localhost` look odd in history] → no private detail and no mailbox; verified alternatives
+  were considered (D4).
+- [No pinned model: a provider change alters persona behaviour] → tiers in `docs/df/personas.md`; the owner picks the
+  models in the instance and sees them on each run card.
 - [Iteration reviews cost more model runs] → reviews per iteration catch problems while diffs are small; security per
   milestone unless the iteration touches a sensitive area.
 
@@ -559,12 +584,12 @@ Title: chore(agents): Dark Factory rules, guardrails and public text check in CI
 
 ## Description
 
-Part 1 of 3 of OpenSpec change `df-readiness`. `AGENTS.md` gains the section "Dark Factory runs" (harness-neutral flow
+Part 1 of 3 of OpenSpec change `df-readiness`; it also carries the plan (`openspec/changes/df-readiness/`). `AGENTS.md` gains the section "Dark Factory runs" (harness-neutral flow
 OpenSpec → draft PR → checks → complete_task → owner merge, role-specific completion, public text hygiene for turn and
 WIP pushes, prohibitions); the guardrail list covers nested agent instruction files, the agent configuration of Claude
 Code, OpenCode, Dark Factory, `.agents/` and `.zed/`, root Renovate configs, the check configuration and
 `scripts/safety-check.sh` (also in the Pi rules blocks and the run-iteration count line); the public text check accepts
-persona commit addresses and checks author names; `CLAUDE.md` imports `AGENTS.md`. New CI job `Public Text Check` (part
+persona commit addresses and checks author names. New CI job `Public Text Check` (part
 of ci-ok) runs the base branch's `scripts/safety-check.sh` on every PR. New workflow `DF Sandbox Image` builds, smokes
 and scans `df/sandbox/` on PRs and publishes the scanned, signed image from `main` (path-filtered, not part of ci-ok).
 Guardrail PR: owner merge only.
