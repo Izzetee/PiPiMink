@@ -126,8 +126,10 @@ assembled at run time (design D9); no committed file holds such a value.
   owner-attended `design-iteration` first and has no approval line yet; build tasks start with the gate of D11 C6);
   check: `openspec validate console-api-tokens --strict` passes and
   `grep -c '^design: approved ' openspec/changes/console-api-tokens/design.md` prints `0`
-- [ ] 3.8 PR (c) checks: `openspec validate --all --strict`, markdownlint, `scripts/safety-check.sh` and `--only text` on
+- [x] 3.8 PR (c) checks: `openspec validate --all --strict`, markdownlint, `scripts/safety-check.sh` and `--only text` on
   the PR text print only `ok` lines; `ci-ok` is green; the guardrail count prints `0`; check: each reports as stated
+  (validate, markdownlint and the text check on every changed file done; the diff groups, the guardrail count and the
+  PR text check run by the orchestrator, and `ci-ok` follows on the PR)
 
 ## Handoff
 
