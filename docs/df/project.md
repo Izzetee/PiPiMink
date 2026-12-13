@@ -35,9 +35,10 @@ and a gate run that fails on fixable `HIGH` or `CRITICAL` findings in the Debian
 tools of `/opt/df-tools`. The gate skips the third-party Go tool binaries (`gitleaks`, `golangci-lint`, `swag`; fixed by
 a new release of the tool: Renovate tracks the `FROM tag@digest` of the first two, but not the `go install` pin of
 `swag`, which is bumped by hand) and the npm bundled in the node base image, a deliberate exception (Node's own
-distribution component; its node-tar findings concern extracting untrusted tarballs, lockfile entries come from the
-registry with integrity hashes and installs run with `--ignore-scripts` where the repo controls it, the fix needs an npm
-major). The report-only run lists these findings in the job log and ends in one warning with their count; recheck the
+distribution component; install scripts of lockfile packages already run code, for example `npm ci` of `web/console` in
+`scripts/df-check.sh`, so a node-tar path traversal adds nothing there; the open case is unpacking an untrusted tarball
+with `--ignore-scripts` or `npm pack`, which Dark Factory tasks do not do; registry entries carry integrity hashes; the
+fix needs an npm major). The report-only run lists these findings in the job log and ends in one warning with their count; recheck the
 bundled npm on each node base bump (a Renovate class C pull request). The Debian packages are upgraded at build time
 (`apt-get upgrade`): the base image digest stays pinned, but the Debian packages float until the next Renovate base
 bump, a deliberate break of reproducibility; the digest you pin is the one that was scanned and signed.

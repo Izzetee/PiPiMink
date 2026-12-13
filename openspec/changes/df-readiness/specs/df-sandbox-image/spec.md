@@ -97,9 +97,11 @@ run and a report-only run (owner decision 2026-12-14, split gate).
   `/usr/local/bin/gitleaks`, `/usr/local/bin/golangci-lint`, `/usr/local/bin/swag` (third-party Go tools whose fixes come
   with a new release of the tool; Renovate tracks the `FROM tag@digest` of gitleaks and golangci-lint, but not the
   `go install` pin of swag, which is bumped by hand) and `/usr/local/lib/node_modules/npm` (the npm bundled in the node
-  base image, a deliberate exception: Node's own distribution component; its node-tar findings concern extracting
-  untrusted tarballs, lockfile entries come from the registry with integrity hashes and installs run with
-  `--ignore-scripts` where the repo controls it, the fix needs an npm major; rechecked on each node base bump)
+  base image, a deliberate exception: Node's own distribution component; install scripts of lockfile packages already
+  run code, for example `npm ci` of `web/console` in `scripts/df-check.sh`, so a node-tar path traversal adds nothing
+  there; the open case is unpacking an untrusted tarball with `--ignore-scripts` or `npm pack`, which Dark Factory
+  tasks do not do; registry entries carry integrity hashes; the fix needs an npm major; rechecked on each node base
+  bump)
 
 #### Scenario: Report-only run
 

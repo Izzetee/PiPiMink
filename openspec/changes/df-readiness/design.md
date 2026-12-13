@@ -341,9 +341,11 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   `/usr/local/bin/{gitleaks,golangci-lint,swag}` (their fixes come with a new release of the tool; Renovate tracks the
   `FROM tag@digest` of gitleaks and golangci-lint, but not the `go install ...@v1.16.6` of swag, which is bumped by hand
   until a later regex manager) and `/usr/local/lib/node_modules/npm`. The bundled npm is a **deliberate exception**
-  (owner decision B): it is Node's own distribution component; its node-tar HIGHs concern extracting untrusted tarballs,
-  while lockfile entries come from the registry with integrity hashes and installs run with `--ignore-scripts` where
-  the repo controls it; the fix needs an npm major (tar 8); recheck on each node base bump (a Renovate class C PR).
+  (owner decision B): it is Node's own distribution component; install scripts of lockfile packages already run code
+  (for example `npm ci` of `web/console` in `scripts/df-check.sh`), so a node-tar path traversal adds nothing there; the
+  open case is unpacking an untrusted tarball with `--ignore-scripts` or `npm pack`, which Dark Factory tasks do not do;
+  registry entries carry integrity hashes; the fix needs an npm major (tar 8); recheck on each node base bump (a Renovate
+  class C PR).
   The Go toolchain, the Debian packages and the npm tools of `/opt/df-tools` (lockfile versions and `overrides`) stay in
   the gate. The publish job runs the same two scans.
 - Job `publish` (`if: github.event_name == 'push'`; `contents: read`, `packages: write`, `id-token: write`): first step

@@ -92,10 +92,11 @@ jobs:
       # step, never blocks the gate, ends in a warning with the count): the Go binaries of gitleaks and golangci-lint (the
       # Dockerfile FROM tag@digest, which Renovate tracks) and swag (`go install ...@v1.16.6` in the Dockerfile, which
       # Renovate does not track: bumped by hand), whose fixes come with a new release of the tool; and the npm bundled in
-      # the node base image (/usr/local/lib/node_modules/npm), Node's own distribution component: its node-tar HIGHs
-      # concern extracting untrusted tarballs, while lockfile entries come from the registry with integrity hashes and
-      # installs run with --ignore-scripts where the repo controls it; the fix needs an npm major (tar 8); recheck on
-      # each node base bump (Renovate class C).
+      # the node base image (/usr/local/lib/node_modules/npm), Node's own distribution component: install scripts of
+      # lockfile packages already run code (for example `npm ci` of web/console in scripts/df-check.sh), so a node-tar
+      # path traversal adds nothing there; the open case is unpacking an untrusted tarball with --ignore-scripts or
+      # `npm pack`, which Dark Factory tasks do not do; registry entries carry integrity hashes; the fix needs an npm
+      # major (tar 8); recheck on each node base bump (Renovate class C).
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
@@ -117,7 +118,7 @@ jobs:
             # shellcheck disable=SC2016 # $t is a jq variable
             findings='.Results[]? | .Target as $t | .Vulnerabilities[]? | '"$only"
             echo "::group::Report only: fixable HIGH/CRITICAL findings of the Go tool binaries and the bundled npm"
-            jq -r "$findings | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, .PkgPath // \"\"] | @tsv" "$report" || true
+            jq -r "$findings | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, (.PkgPath // \$t)] | @tsv" "$report" || true
             echo "::endgroup::"
             count="$(jq "[$findings] | length" "$report")" || count="unknown"
             echo "::warning::report-only scan: ${count} fixable HIGH/CRITICAL findings in the Go tool binaries and the bundled npm (not gated; see the log group)"
@@ -226,10 +227,11 @@ jobs:
       # step, never blocks the gate, ends in a warning with the count): the Go binaries of gitleaks and golangci-lint (the
       # Dockerfile FROM tag@digest, which Renovate tracks) and swag (`go install ...@v1.16.6` in the Dockerfile, which
       # Renovate does not track: bumped by hand), whose fixes come with a new release of the tool; and the npm bundled in
-      # the node base image (/usr/local/lib/node_modules/npm), Node's own distribution component: its node-tar HIGHs
-      # concern extracting untrusted tarballs, while lockfile entries come from the registry with integrity hashes and
-      # installs run with --ignore-scripts where the repo controls it; the fix needs an npm major (tar 8); recheck on
-      # each node base bump (Renovate class C).
+      # the node base image (/usr/local/lib/node_modules/npm), Node's own distribution component: install scripts of
+      # lockfile packages already run code (for example `npm ci` of web/console in scripts/df-check.sh), so a node-tar
+      # path traversal adds nothing there; the open case is unpacking an untrusted tarball with --ignore-scripts or
+      # `npm pack`, which Dark Factory tasks do not do; registry entries carry integrity hashes; the fix needs an npm
+      # major (tar 8); recheck on each node base bump (Renovate class C).
       - name: Scan image
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
@@ -251,7 +253,7 @@ jobs:
             # shellcheck disable=SC2016 # $t is a jq variable
             findings='.Results[]? | .Target as $t | .Vulnerabilities[]? | '"$only"
             echo "::group::Report only: fixable HIGH/CRITICAL findings of the Go tool binaries and the bundled npm"
-            jq -r "$findings | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, .PkgPath // \"\"] | @tsv" "$report" || true
+            jq -r "$findings | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion, (.PkgPath // \$t)] | @tsv" "$report" || true
             echo "::endgroup::"
             count="$(jq "[$findings] | length" "$report")" || count="unknown"
             echo "::warning::report-only scan: ${count} fixable HIGH/CRITICAL findings in the Go tool binaries and the bundled npm (not gated; see the log group)"
