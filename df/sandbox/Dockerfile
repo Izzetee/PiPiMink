@@ -18,12 +18,15 @@ FROM node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911e
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Apt packages are not pinned (Debian security updates); the published digest is what Dark Factory runs.
+# Apt packages are not pinned (Debian security updates); the published digest is what Dark Factory runs. The base
+# digest is the current head of its tag, so apt-get upgrade (not a newer digest) brings in the Debian security fixes the
+# scan gate asks for.
 # postgresql: server and client without a default cluster (the throwaway database of scripts/df-check.sh --db is made
 # by the running user; the package's snakeoil key and certificate are removed in the same layer); libnss-wrapper: a passwd entry for an arbitrary UID; gcc and libc6-dev: go test -race.
 RUN mkdir -p /etc/postgresql-common \
     && echo 'create_main_cluster = false' > /etc/postgresql-common/createcluster.conf \
     && apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends \
         bash ca-certificates gcc git jq libc6-dev libnss-wrapper postgresql python3 python3-yaml \
     && rm -f /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem \
