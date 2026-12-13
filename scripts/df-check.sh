@@ -55,18 +55,31 @@ pg() { # run a PostgreSQL command; a UID without a passwd entry gets one through
   fi
 }
 
-cleanup() {
-  if [ "$PG_STARTED" = 1 ]; then
-    pg pg_ctl -D "$DBDIR/data" -m fast -w -t 30 stop >/dev/null 2>&1
+STOP_FAILED=0
+# Stops the throwaway server once; a failing stop is a failure, and its data directory is then kept (never deleted
+# under a running server).
+stop_db() {
+  [ "$PG_STARTED" = 1 ] || return 0
+  if pg pg_ctl -D "$DBDIR/data" -m fast -w -t 30 stop >/dev/null 2>&1; then
+    PG_STARTED=0
+  else
+    STOP_FAILED=1
+    fail db-stop "server still running, directory kept"
   fi
-  [ -z "$DBDIR" ] || rm -rf "$DBDIR"
+}
+
+cleanup() {
+  stop_db
+  if [ "$STOP_FAILED" = 0 ]; then [ -z "$DBDIR" ] || rm -rf "$DBDIR"; fi
   [ -z "$LOGDIR" ] || rm -rf "$LOGDIR"
+  [ "$STOP_FAILED" = 0 ] || exit 1
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
 finish() {
+  stop_db
   echo "df-check: $OK_N ok, $FAIL_N fail, $SKIP_N skip"
   [ "$FAIL_N" -eq 0 ]
   exit $?

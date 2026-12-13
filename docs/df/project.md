@@ -83,6 +83,8 @@ CLAUDE.md
 **/CLAUDE.md
 .gitattributes
 **/.gitattributes
+.gitleaksignore
+**/.gitleaksignore
 *.local.*
 **/*.local.*
 .claude/**
@@ -105,7 +107,10 @@ scripts/df-check.sh
 not guardrail paths (the second is DF-protected through `df/**`).
 
 Owner check once after the setup, because the glob dialect is the instance's: a test push of `CLAUDE.md`,
-`web/x/CLAUDE.md` and `package.json` is rejected, a test push of `web/console/package.json` is not.
+`web/x/CLAUDE.md` and `package.json` is rejected, a test push of `web/console/package.json` is not. The same check
+with case variants (`Claude.md`, `.Claude/settings.json`, `.PI/x`, `Scripts/safety-check.sh`, `Agents.md`): the
+guardrail count of `AGENTS.md` is case-insensitive (case-insensitive disks), so if DF accepts a case variant, turn on
+case-insensitive matching for the protected globs, or do not run DF on this project.
 
 Hidden paths: `.pi/**` (the instructions of the Pi team, not of DF personas; also unpushable).
 
@@ -143,11 +148,14 @@ The DF plan addendum decides; this file lists the options and what each can do, 
   Contents, Pull requests and Issues read/write (draft PRs, comments, `merge_subtask_pr` into task branches), Metadata
   read, Checks, Actions and Commit statuses read (CI reads). What it does not use: Workflows, Administration, Secrets,
   Environments, Packages, Actions write. Whether the app sits in a bypass list decides whether it can pass branch
-  protection.
+  protection. Contents write can create `v*` tags, which is a release (a tag push starts the release workflow) unless a
+  tag ruleset or the Git proxy rejects tag refs.
 - **A fine-grained token of a separate machine user with write access**: simpler to set up; a long-lived token the owner
-  rotates; whether such a token can reach a repository of a personal account is to be checked on GitHub.
+  rotates; whether such a token can reach a repository of a personal account is to be checked on GitHub. With write
+  access it can create `v*` tags, which is a release unless a tag ruleset or the Git proxy rejects tag refs.
 - **The owner's own token**: simplest; it is an admin identity that can bypass branch protection, and its comments and
-  merges look like the owner's own.
+  merges look like the owner's own. It can create `v*` tags, which is a release unless a tag ruleset or the Git proxy
+  rejects tag refs.
 
 ## Branch protection and tags: open, owner decision
 
@@ -158,7 +166,8 @@ the owner's own pull requests (Pi team, guardrail changes) unless he keeps an ad
 binds only the DF app's pull requests. Alternatives: no required approval, relying on rule 7 and on class-A auto-merge
 staying limited to test and lint tooling; or no auto-merge on branches agents touch. A tag ruleset that lets only the
 owner create `v*` tags is a further option, since tag pushes start the release workflow. Until decided, no DF task
-starts on a Renovate branch whose pull request may auto-merge.
+starts on a Renovate branch whose pull request may auto-merge, and no DF project is connected with a credential that can
+create tags unless a tag ruleset or the Git proxy rejects tag refs.
 
 ## First steps
 
@@ -169,5 +178,9 @@ starts on a Renovate branch whose pull request may auto-merge.
 3. Pilot: the change `user-token-expiry` (one pull request, size S) on an empty task volume with only the three egress
    hosts. Confirm that `scripts/df-check.sh` reports `0 fail` on the cold cache and that the traffic page shows no blocked
    host, and note what DF writes into the first draft PR title and body. Record both results in this file.
-4. Before every merge of a DF pull request the owner runs `scripts/safety-check.sh --base origin/main` locally with his
-   git-ignored `.public-check.local.txt`, which knows the private names the sandbox cannot.
+4. Before every merge of a DF pull request the owner checks it the way CI does, with the copy of the script on
+   `origin/main`, never the branch's own copy (a DF branch cannot change `scripts/safety-check.sh`, but a human branch
+   can): first `git diff --name-only origin/main...<branch> | grep -ciE '<guardrail regex of AGENTS.md>'` (a number above
+   `0` means owner merge only, and the branch is not checked out before he has read the file list), then, with his
+   git-ignored `.public-check.local.txt` that knows the private names the sandbox cannot,
+   `git show origin/main:scripts/safety-check.sh | bash -s -- --base origin/main`.

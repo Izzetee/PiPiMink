@@ -17,7 +17,8 @@ n=${0##*/}
 if [ -n "${DATABASE_URL+x}" ]; then s=set; else s=unset; fi
 if [ "$n" = go ]; then echo "$n $* db=$s" >>"$STUB_LOG"; else echo "$n $*" >>"$STUB_LOG"; fi
 [ "$n" != psql ] || echo 1
-[ "$STUB_FAIL" != "$n" ]
+case " $* " in *" ${STUB_FAIL_ARG:-@none@} "*) [ "$STUB_FAIL" != "$n" ] || exit 1 ;; esac
+[ "$STUB_FAIL" != "$n" ] || [ -n "${STUB_FAIL_ARG+x}" ]
 `
 
 const dfSafetyStub = `#!/bin/sh
@@ -150,6 +151,21 @@ func TestDfCheck_DbSelftestRunsNoOtherCheck(t *testing.T) {
 	require.Contains(t, r.out, "ok db")
 	require.NotContains(t, r.log, "go ")
 	require.NotContains(t, r.log, "npm ")
+}
+
+func TestDfCheck_DbStopFailureFailsAndKeepsDirectory(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("the root refusal comes first")
+	}
+	tmp := t.TempDir()
+	r := runDfCheck(t, append(append([]string{}, dfBase...), dfPg...),
+		[]string{"STUB_FAIL=pg_ctl", "STUB_FAIL_ARG=stop", "TMPDIR=" + tmp}, "--db")
+	require.Error(t, r.err)
+	require.Contains(t, r.out, "fail db-stop")
+	require.Contains(t, r.out, " 1 fail")
+	dirs, err := filepath.Glob(filepath.Join(tmp, "df-db.*"))
+	require.NoError(t, err)
+	require.Len(t, dirs, 1, "the data directory of a still-running server is kept")
 }
 
 func TestDfCheck_DbToolsAreMandatoryWithDb(t *testing.T) {

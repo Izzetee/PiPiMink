@@ -87,7 +87,7 @@ request.
 - Pi counterpart: `security`
 - Display name: Security
 - Commit address: `security@dark-factory.localhost`
-- Description: Read-only security review: secrets, leaks into the public repository, authentication, injection, model input, CI and supply chain. Runs once per milestone and per iteration that touches authentication, tokens, request-data logging, configuration write-back, scripts or Dockerfiles; completes with the artifact security.md.
+- Description: Read-only security review: secrets, leaks into the public repository, authentication, injection, model input, CI and supply chain. Runs once per milestone and per iteration that touches authentication, tokens, request-data logging, configuration write-back, scripts, Dockerfiles, dependency or lockfile changes, new HTTP routes or auth tiers, or SQL and migrations; completes with the artifact security.md.
 - Harness: `opencode`; capability tier: strongest reasoning tier
 - Writes: nothing; artifact `security.md`
 - Delegation: none
@@ -120,7 +120,9 @@ Normative for the coordinator's system prompt.
    the previous iteration with kind `done`.
 3. **Review**: after each iteration completes, a `reviewer` task with `base_task` = the iteration and `depends_on` it
    (kind `completion`); `security` once per milestone on the coordinator's branch before completion, and per iteration
-   when it touches authentication, tokens, logging of request data, configuration write-back, scripts or Dockerfiles;
+   when it touches authentication, tokens, logging of request data, configuration write-back, scripts, Dockerfiles,
+   dependencies or lockfiles (`go.mod`, `go.sum`, `package-lock.json`, `df/sandbox/`), new HTTP routes or auth tiers, or
+   SQL and migrations;
    `a11y-reviewer` per iteration that changes `web/console/src`.
 4. **Fix rounds**: the coordinator relays blocking findings with `send_message` to the iteration; at most 3 rounds,
    then `ask_question` to the owner. A clean iteration is merged with `merge_subtask_pr` into the coordinator's branch.
