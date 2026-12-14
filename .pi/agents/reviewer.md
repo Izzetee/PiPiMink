@@ -2,7 +2,7 @@
 name: reviewer
 description: "Read-only review of a pipimink OpenSpec change (plan review), a diff (conformance, conventions, tests), a dependency batch or a design (UX review). Part of the pipimink team."
 tools: read, grep, find, ls, bash, contact_supervisor
-model: github-copilot/gpt-6.1-sol
+model: github-copilot/gpt-6.2-sol
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true

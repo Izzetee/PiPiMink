@@ -2,7 +2,7 @@
 name: arbiter
 description: "Escalation only for the pipimink team: independent verdict when a blocking finding survives 3 fix rounds, reviewer and security disagree, a designer rejects a review finding, or once per lead packet for its risky items. Read-only."
 tools: read, grep, find, ls, bash, contact_supervisor
-model: github-copilot/gpt-6.2-astra
+model: github-copilot/gpt-6.3-astra
 thinking: xhigh
 systemPromptMode: replace
 inheritProjectContext: true
