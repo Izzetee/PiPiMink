@@ -41,8 +41,9 @@ and DF-fit OpenSpec plans. Docs, tooling and OpenSpec only, no feature code.
   `golangci-lint`, `gitleaks`, `swag`; the OpenSpec CLI and `markdownlint-cli2` from `df/sandbox/package-lock.json`
   (`npm ci --ignore-scripts`); no Rust and no Playwright in stage 1; non-root.
 - **Workflow** `.github/workflows/df-sandbox.yml`: builds, smokes (database as UID 1000 and an arbitrary UID) and scans
-  the image on PRs that change `df/sandbox/`; on `main` (ref-guarded, no cache, no build record) pushes the scanned build
-  to GHCR with SBOM and provenance, signs it keyless and writes the digest to the job summary. The trivy scan is a
+  the image on PRs that change `df/sandbox/` or the workflow; on `main` (ref-guarded, no cache, no build record) pushes the
+  scanned build to GHCR by digest with SBOM and provenance, checks it against the scan, signs it keyless, only then adds
+  the tags and writes the digest to the job summary. The trivy scan is a
   split gate: report-only for the third-party Go tool binaries and the npm bundled in the node base image, a failing gate
   for everything else. Scan exceptions in `.github/df-sandbox.trivyignore`.
 - **`docs/df/personas.md`**: the `.pi/agents` team mapped to six DF personas (coordinator, planner, implementer,

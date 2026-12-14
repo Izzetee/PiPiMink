@@ -117,17 +117,18 @@ run and a report-only run (owner decision 2026-12-14, split gate).
 
 #### Scenario: Path-filtered triggers
 
-- **WHEN** `grep -cE "^\s+- ['\"]?df/sandbox/\*\*" .github/workflows/df-sandbox.yml` runs
-- **THEN** it prints `2` (pull request and push filters), and the workflow has no `workflow_dispatch` or `schedule`
-  trigger
+- **WHEN** `grep -cE "^\s+- ['\"]?(df/sandbox/\*\*|\.github/workflows/df-sandbox\.yml)" .github/workflows/df-sandbox.yml`
+  runs
+- **THEN** it prints `4` (`df/sandbox/**` and the workflow file itself, in the pull request and the push filters, so a
+  change of the workflow is tested on its pull request and republishes on `main`), and the workflow has no
+  `workflow_dispatch` or `schedule` trigger
 
 ### Requirement: Hardened publication from main
 
 On a push to `main` the workflow SHALL fail unless the ref is `refs/heads/main`, build, smoke and scan the image, push
-that build with an SBOM and provenance to `ghcr.io/<owner>/pipimink-df-sandbox`, check that the pushed image is the
-scanned one, sign it keyless with cosign and write the digest to the job summary. Only this job SHALL get
-`packages: write` and `id-token: write`; the workflow SHALL use no Actions cache, upload no build record and cancel
-in-progress runs only for pull requests.
+that build untagged by digest to `ghcr.io/<owner>/pipimink-df-sandbox`, check it against the scan, sign it keyless with
+cosign and only then tag it. Only this job SHALL get `packages: write` and `id-token: write`; the workflow SHALL use no
+Actions cache, upload no build record and cancel in-progress runs only for pull requests.
 
 #### Scenario: Write permissions only on main
 
@@ -140,6 +141,21 @@ in-progress runs only for pull requests.
 - **WHEN** `grep -cE 'cache-(from|to)' .github/workflows/df-sandbox.yml` and
   `grep -cE 'DOCKER_BUILD_(RECORD_UPLOAD|SUMMARY): "false"' .github/workflows/df-sandbox.yml` run
 - **THEN** they print `0` and `2`, and `cancel-in-progress` is `${{ github.event_name == 'pull_request' }}`
+
+#### Scenario: Tags only after verification and signature
+
+- **WHEN** the steps of the publishing job are read in order
+- **THEN** the push (with an SBOM and provenance) has no `tags` and uses `push-by-digest=true`; the check that the
+  config digest of the pushed `linux/amd64` manifest equals the one of the scanned archive and the signature come
+  before the tags `main` and `sha-<short>` are added to the signed digest; the steps "Check that the pushed image is
+  the scanned one" and "Sign image index" come before "Tag the signed digest"; the step after it fails unless each tag
+  resolves to the signed digest; and the digest is written to the job summary
+
+#### Scenario: Scanned config digest from the scanned archive
+
+- **WHEN** the `Scan image` step of the pull request job or the publishing job runs
+- **THEN** it reads `manifest.json` of the `docker save` archive that trivy scans, derives `sha256:<64 hex>` from
+  `blobs/sha256/<hex>` or `<hex>.json`, prints it, and fails when it is missing or malformed
 
 #### Scenario: Digest reported and verifiable
 
