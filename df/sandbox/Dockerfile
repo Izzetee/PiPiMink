@@ -58,10 +58,10 @@ ENV GOTOOLCHAIN=local \
 # A wrong pin fails the build here. Every tool is checked and its output is printed, so one build log shows all
 # failures; a tool that is missing prints nothing that matches and fails. Patterns anchor on the number.
 # Formats (read from the upstream sources and release binaries of the pinned versions):
-#   golangci-lint v2.15.0: "golangci-lint has version 2.15.0 built with go1.27.0 from <sha> on <date>"
+#   golangci-lint v2.16.0: "golangci-lint has version 2.16.0 built with go1.27.0 from <sha> on <date>"
 #   gitleaks v8.30.1:      "8.30.1"
 #   swag v1.16.6:          "swag version v1.16.4" (upstream did not bump swag.Version; the module line below pins v1.16.6)
-#   openspec 1.15.0:       "1.15.0"; markdownlint-cli2 0.24.2: "markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)"
+#   openspec 1.17.0:       "1.17.0"; markdownlint-cli2 0.24.2: "markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)"
 #   (--help exits 2, so --version is used; it also lints the glob "--version", which matches no file)
 RUN fails=0; \
     chk() { n=$1; p=$2; shift 2; o=$("$@" 2>&1); st=$?; echo "== $n: $(printf '%s\n' "$o" | head -n 2 | tr '\n' ' ')"; \
@@ -71,11 +71,11 @@ RUN fails=0; \
     chk git '^git version (2\.(2[7-9]|[3-9][0-9])|[3-9])\.' git --version; \
     chk node '^v26\.[0-9]+\.[0-9]+$' node --version; \
     chk npm '^[0-9]+\.[0-9]+\.[0-9]+$' npm --version; \
-    chk golangci-lint '(^|[^0-9.])v?2\.15\.0([^0-9.]|$)' golangci-lint --version; \
+    chk golangci-lint '(^|[^0-9.])v?2\.16\.0([^0-9.]|$)' golangci-lint --version; \
     chk gitleaks '(^|[^0-9.])v?8\.30\.1([^0-9.]|$)' gitleaks version; \
     chk swag '^swag version v1\.16\.4$' swag --version; \
     chk swag-module 'mod[[:space:]]+github\.com/swaggo/swag[[:space:]]+v1\.16\.6[[:space:]]' go version -m /usr/local/bin/swag; \
-    chk openspec '^1\.15\.0$' openspec --version; \
+    chk openspec '^1\.17\.0$' openspec --version; \
     chk markdownlint-cli2 '^markdownlint-cli2 v0\.24\.2 ' sh -c 'cd /tmp && markdownlint-cli2 --version'; \
     chk initdb '\(PostgreSQL\) 17\.' initdb --version; \
     chk pg_ctl '\(PostgreSQL\) 17\.' pg_ctl --version; \
