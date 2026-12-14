@@ -86,7 +86,7 @@ Additive endpoint; rollback by revert. Consumers pin `schema_version` `"1"`.
 | R5 `ETag` semantics vs. `generated_at` and freshness | fixed by removing `ETag` from v1 (D3, proposal out of scope) |
 | R11 one judge field cannot describe historical averages | fixed: `judges` per category (D6), scenario "Mixed judges" |
 | S12 provider-set strings rendered into gateway config | fixed: schema patterns and limits, server-side filtering, consumer pattern (D7, D8), scenario "Non-conforming model name" |
-| S14 export under the `/benchmarks/` prefix rule; leaderboard exposure | fixed: exact-path rule (D2, task 2.2); leaderboard exposure accepted (D2) |
+| S14 export under the `/benchmarks/` prefix rule; leaderboard exposure | fixed: exact-path rule (D2, task 2.2b); leaderboard exposure accepted (D2) |
 | S17 private-setup wording | fixed: generic wording in proposal, design and Handoff |
 
 ## PR text

@@ -90,7 +90,7 @@ assembled at run time (design D9); no committed file holds such a value.
 
 ## 3. PR (c): OpenSpec revisions and new changes
 
-- [ ] 3.1 Apply the common revisions C1 to C6 of design D11 to the eight open changes (a "Dark Factory execution"
+- [x] 3.1 Apply the common revisions C1 to C6 of design D11 to the eight open changes (a "Dark Factory execution"
   section in each `tasks.md` with the role gates, final checks through the check commands, `--db` for live database
   checks, `git fetch origin main` before diff checks, owner items for guardrail and DF-protected edits, design gates read
   from `origin/main`); check: `grep -c '^## Dark Factory execution' openspec/changes/<change>/tasks.md` prints `1` and
@@ -98,36 +98,38 @@ assembled at run time (design D9); no committed file holds such a value.
   line of `grep 'with PostgreSQL' openspec/changes/*/tasks.md` names `--db`, and
   `grep -c 'git show origin/main:openspec/changes/' openspec/changes/{brand-2,console-2}/tasks.md` prints at least `1`
   for each
-- [ ] 3.2 Apply the per-change findings and splits of design D11 for `router-decision-api`, `gateway-catalog` and
+- [x] 3.2 Apply the per-change findings and splits of design D11 for `router-decision-api`, `gateway-catalog` and
   `routing-profiles`; check: `grep -cE '^- \[ \] 5\.2[ab] ' openspec/changes/router-decision-api/tasks.md`,
   `grep -cE '^- \[ \] 2\.1[ab] ' openspec/changes/gateway-catalog/tasks.md` print `2`,
   `grep -cE '^- \[ \] 4\.1[abc] ' openspec/changes/routing-profiles/tasks.md` prints `3`, and each split task names its
   scenarios
-- [ ] 3.3 Apply the per-change findings of design D11 for `brand-2`, `console-2` and `release-2-0` (reference platform,
+- [x] 3.3 Apply the per-change findings of design D11 for `brand-2`, `console-2` and `release-2-0` (reference platform,
   M0 dependency, the Playwright image extension as the first task of console-2 M1, splits of console-2 4.1 and 7.1 and
   release-2-0 6.1, consolidated `AGENTS.md` owner item); check: the split tasks exist with their scenarios,
   `grep -c 'linux/amd64' openspec/changes/brand-2/tasks.md` prints at least `1`, the first checkbox of the console-2 M1
   section names the sandbox image and Playwright, and `grep -c 'AGENTS.md' openspec/changes/release-2-0/tasks.md`
   prints at least `1` in the Handoff
-- [ ] 3.4 Apply the findings of design D11 for `gateway-auto-routing` and `router-core-rust` (relation to P1, plan
+- [x] 3.4 Apply the findings of design D11 for `gateway-auto-routing` and `router-core-rust` (relation to P1, plan
   section, split 2.2, dependency order, one home for the benchmark tests, the Rust image extension as the first task of
   M1, M2 guardrail part); check: `grep -cE '^- \[ \] 2\.2[ab] ' openspec/changes/gateway-auto-routing/tasks.md` prints
   `2`, `grep -c 'gateway-auto-routing' openspec/changes/router-core-rust/tasks.md` at least `1`, and the first checkbox
   of the router-core-rust M1 section names the sandbox image and Rust
-- [ ] 3.5 Update `openspec/project.md` (design D12): the DF roadmap table, the finished phase-2 table reduced to a "Done"
+- [x] 3.5 Update `openspec/project.md` (design D12): the DF roadmap table, the finished phase-2 table reduced to a "Done"
   line, the sandbox image note in "Where it runs", the token expiry item removed from the backlog; check: for each
   directory under `openspec/changes/` except `archive`, `grep -c` of its name in `openspec/project.md` prints at least
   `1`, and markdownlint passes
-- [ ] 3.6 Write the change `openspec/changes/user-token-expiry/` from design D13 (proposal with impact and out of scope,
+- [x] 3.6 Write the change `openspec/changes/user-token-expiry/` from design D13 (proposal with impact and out of scope,
   design with decisions and PR text, `user-api-tokens` delta with the scenarios named there, including "Lifetime settings
   are consistent" and "Bearer-authenticated token creation stays 403", tasks with checks and Handoff); check:
   `openspec validate user-token-expiry --strict` passes
-- [ ] 3.7 Write the change `openspec/changes/console-api-tokens/` from design D14 (design states that the look needs an
+- [x] 3.7 Write the change `openspec/changes/console-api-tokens/` from design D14 (design states that the look needs an
   owner-attended `design-iteration` first and has no approval line yet; build tasks start with the gate of D11 C6);
   check: `openspec validate console-api-tokens --strict` passes and
   `grep -c '^design: approved ' openspec/changes/console-api-tokens/design.md` prints `0`
-- [ ] 3.8 PR (c) checks: `openspec validate --all --strict`, markdownlint, `scripts/safety-check.sh` and `--only text` on
+- [x] 3.8 PR (c) checks: `openspec validate --all --strict`, markdownlint, `scripts/safety-check.sh` and `--only text` on
   the PR text print only `ok` lines; `ci-ok` is green; the guardrail count prints `0`; check: each reports as stated
+  (validate, markdownlint and the text check on every changed file done; the diff groups, the guardrail count and the
+  PR text check run by the orchestrator, and `ci-ok` follows on the PR)
 
 ## Handoff
 

@@ -18,9 +18,12 @@ design.
 #### Scenario: Gate check
 
 - **WHEN** a UI milestone starts
-- **THEN** `grep -c '^design: approved ' openspec/changes/console-2/design.md` prints `1` and
-  `grep -cE '<(components|frames|reuse)>' openspec/changes/console-2/specs/design-os/spec.md` prints `0`; otherwise it
-  stops with `BLOCKED`
+- **THEN** after `git fetch origin main`, `git show origin/main:openspec/changes/console-2/design.md | grep -c '^design:
+  approved '` prints `1` and `git show origin/main:openspec/changes/console-2/specs/design-os/spec.md | grep -cE
+  '<(components|frames|reuse)>'` prints `0`, and `git log origin/main --format='%ae%n%B' -G'^design: approved ' --
+  openspec/changes/console-2/design.md` lists at least one commit while `grep -c '@dark-factory\.localhost'` on that
+  output prints `0` (a line that came in through a DF pull request carries persona trailers and fails the gate); the
+  gate reads `origin/main`, not the working tree; otherwise it stops with `BLOCKED`
 
 ### Requirement: Gateway health endpoint
 
@@ -34,7 +37,8 @@ configured, no decision). Any other window SHALL answer `400`.
 - **WHEN** the window holds 4 callout rows (one with fallback reason `budget`, one cache hit, decision times 2, 4, 6,
   100 ms) and 3 proxy rows
 - **THEN** the answer has `decisions` 4, `defaults.budget` 1, `defaultRate` 0.25, `cacheHitRate` 0.25,
-  `decisionTimeMs.p50` 5 and `decisionTimeMs.p95` 85.9 (continuous percentiles, one decimal) (`internal/database/gateway_health_live_test.go`)
+  `decisionTimeMs.p50` 5 and `decisionTimeMs.p95` 85.9 (continuous percentiles, one decimal)
+  (`internal/database/gateway_health_live_test.go`)
 
 #### Scenario: Silent gateway
 
@@ -200,7 +204,8 @@ untagged), benchmark coverage as categories with scores out of all categories, a
 #### Scenario: Removed model
 
 - **WHEN** `GET /models` returns a model with `removedUpstream` true
-- **THEN** its row says "Removed upstream" with the date in text (`web/console/src/components/model-dashboard/ModelDashboard.test.tsx`)
+- **THEN** its row says "Removed upstream" with the date in text
+  (`web/console/src/components/model-dashboard/ModelDashboard.test.tsx`)
 
 ### Requirement: Routing decisions view
 
@@ -223,11 +228,10 @@ its snippet and end with the restart for `ROUTER_TOKEN`; the proxy path SHALL be
 #### Scenario: Gateway path requests
 
 - **WHEN** a new admin completes the gateway path with base URL `http://agentgateway:4000`
-- **THEN** the wizard sends `PATCH /admin/settings` with `ROUTING_MODE` `gateway`, `PUT /admin/api-keys/PIPIMINK_GATEWAY_KEY`,
-  `POST /providers` with type `agentgateway`, `POST /models/discover`, `POST /models/tag`,
-  `PUT /admin/routing/profiles/auto`,
-  `PUT /admin/routing/default-profile` and `GET /admin/routing/gateway-snippet?profile=auto`, in this order
-  (`web/console/src/pages/SetupPage.test.tsx`)
+- **THEN** the wizard sends `PATCH /admin/settings` with `ROUTING_MODE` `gateway`, `PUT
+  /admin/api-keys/PIPIMINK_GATEWAY_KEY`, `POST /providers` with type `agentgateway`, `POST /models/discover`, `POST
+  /models/tag`, `PUT /admin/routing/profiles/auto`, `PUT /admin/routing/default-profile` and `GET
+  /admin/routing/gateway-snippet?profile=auto`, in this order (`web/console/src/pages/SetupPage.test.tsx`)
 
 #### Scenario: Router token shown once
 

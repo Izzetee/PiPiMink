@@ -72,11 +72,14 @@ may be built before the design is approved.
 - HTTP API: new `GET /admin/gateway/health`; `GET /admin/analytics/routing-decisions` accepts `source` (additive).
 - Environment variable names: none. `providers.json` fields: none. Docker image: none beyond the embedded console.
 - Console: new look and two new sections (the point of this change), designed in Penpot first.
-- Dependencies: `axe-core` as a console dev dependency (owner question Q1).
+- Dependencies: `axe-core` as a console dev dependency (owner question Q1); `@playwright/test` as a console dev
+  dependency for the UI acceptance checks (plan gate of `df-readiness`), with Playwright and Chromium in the Dark
+  Factory sandbox image (first task of M1).
 
 ## Out of scope
 
 - The design step itself in the build; Penpot work by any agent other than `ux-designer`.
 - Gateway telemetry ingestion (the console only explains how to compare decisions with gateway traffic), writing
   gateway configuration, changing `ROUTING_MODE` semantics (P5 `release-2-0` defines them; the wizard only sets the
-  value), new routing behaviour, a browser end-to-end test framework, translations.
+  value), new routing behaviour, a browser end-to-end test framework beyond the Playwright UI acceptance checks of the DF build,
+  translations.
