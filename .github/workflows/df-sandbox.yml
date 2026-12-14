@@ -333,7 +333,12 @@ jobs:
           pushed="$(docker buildx imagetools inspect --raw "${IMAGE}@${amd64}" | jq -r '.config.digest // empty')"
           echo "scanned config: ${SCANNED:-missing}"
           echo "pushed config:  ${pushed:-missing}"
-          test -n "$SCANNED" && test -n "$pushed" && test "$SCANNED" = "$pushed"
+          # Explicit tests: a failed `a && b` would not stop bash -e.
+          if [[ -z "$SCANNED" || -z "$pushed" ]] ||
+            [[ "$SCANNED" != "$pushed" ]]; then
+            echo "::error::the pushed image is not the scanned one"
+            exit 1
+          fi
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -372,7 +377,11 @@ jobs:
             [[ -n "$tag" ]] || continue
             resolved="$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$tag" | jq -r '.digest // empty')"
             echo "${tag#"${IMAGE}":} -> ${resolved:-missing}"
-            test -n "$resolved" && test "$resolved" = "$DIGEST"
+            # Explicit test: an empty lookup must fail.
+            if [[ -z "$resolved" || "$resolved" != "$DIGEST" ]]; then
+              echo "::error::tag ${tag#"${IMAGE}":} is not the signed digest"
+              exit 1
+            fi
             n=$((n + 1))
           done <<< "$TAGS"
           test "$n" -gt 0

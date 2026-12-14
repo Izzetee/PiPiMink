@@ -365,7 +365,8 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   action, and a last check fails unless every tag resolves (`imagetools inspect --format '{{json .Manifest}}'`) to the
   signed digest (a single-source `imagetools create` copies the manifest bytes, so the digest stays; the check enforces
   it). The digest line goes into `$GITHUB_STEP_SUMMARY` through `env` (no expression inside `run:`). An unsigned digest
-  is never pinned (the owner verifies the signature, D6); no tag points to an unverified image.
+  is never pinned (the owner verifies the signature, D6). This workflow tags only the signed digest; the trust anchor is the
+  cosign-verified digest, not a tag (tags are mutable), so the digest is pinned, never a tag.
 - Not in `ci-ok` (path-filtered workflows would leave a required check pending); the existing `Workflow Lint` job lints
   the new file. No `workflow_dispatch` and no schedule: the image changes only through a reviewed PR. DF personas cannot
   change it (`.github/**` and `df/**` are protected); the cosign identity pins the `main` ref because agent branches
