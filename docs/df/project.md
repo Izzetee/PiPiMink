@@ -57,6 +57,12 @@ Also run `docker buildx imagetools inspect ghcr.io/izzetee/pipimink-df-sandbox@s
 with the job summary. The GHCR package is set to public, or the instance gets a pull secret. An unsigned digest is never
 pinned.
 
+Only signed digests are used: run `cosign verify` as above before pinning, and pin the digest, never a tag. The first
+publish run (49180653084) pushed the tags `main` and `sha-b64b25a` before its check, which failed, so that image is
+unsigned: the next green publish moves `main`, but `sha-b64b25a` keeps pointing to the unsigned image until the owner
+deletes that old package version in the GHCR package settings (an owner action; no workflow deletes anything). Since the
+fix, the workflow adds tags only after the check and the signature.
+
 ### Extension rule
 
 The first change that needs Rust (`router-core-rust`, from its milestone M1) or Playwright (`console-2` UI acceptance)

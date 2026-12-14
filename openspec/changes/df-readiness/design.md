@@ -323,7 +323,7 @@ endpoint), container registries (DF pulls the image). Harness telemetry hosts ge
 
 ### D8 Workflow `.github/workflows/df-sandbox.yml`
 
-Name `DF Sandbox Image`; `on: pull_request` and `push` to `main`, both with `paths: ["df/sandbox/**"]`; `permissions:
+Name `DF Sandbox Image`; `on: pull_request` and `push` to `main`, both with `paths: ["df/sandbox/**", ".github/workflows/df-sandbox.yml"]` (a change of the workflow is tested on its PR and republishes on `main`); `permissions:
 {}`; concurrency per ref with `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` (a running publish is never
 cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOAD: "false"` and `DOCKER_BUILD_SUMMARY:
 "false"`; no Actions cache anywhere (`cache-from`/`cache-to` absent). The same pinned actions and BuildKit digest as
@@ -350,12 +350,22 @@ cancelled between push and signature); workflow-level `DOCKER_BUILD_RECORD_UPLOA
   the gate. The publish job runs the same two scans.
 - Job `publish` (`if: github.event_name == 'push'`; `contents: read`, `packages: write`, `id-token: write`): first step
   fails unless `GITHUB_REF` is `refs/heads/main` (as `release.yml` guards its tag); checkout; Buildx; build with
-  `load: true`, the same smoke and scan steps; then build again with `push: true`, `sbom: true`, `provenance: mode=max`
-  in the same builder (every layer from the job's own build) to `ghcr.io/${{ github.repository_owner }}/pipimink-df-sandbox`
-  (lower-cased by the metadata action; tags `main` and `sha-<short>`), GHCR login with `GITHUB_TOKEN`; a step checks that
-  the pushed `linux/amd64` image config digest equals the scanned image's and fails otherwise; only then cosign signs by
-  digest, and the digest line goes into `$GITHUB_STEP_SUMMARY` through `env` (no expression inside `run:`). An unsigned
-  digest is never pinned (the owner verifies the signature, D6).
+  `load: true`, the same smoke and scan steps; the `Scan image` step reads the config digest of the archive it scans
+  (`manifest.json` of the `docker save` tar: `.[0].Config` is `blobs/sha256/<hex>` or `<hex>.json`, the same on the
+  classic and the containerd image store; fails closed when missing or malformed) and exports it as a step output (the
+  PR job prints it too, so the extraction runs before the merge). The `load: true` build has no
+  `containerimage.config.digest` in its build metadata (docker exporter), which made the first publish run fail the check
+  after the tags were already pushed. Then build again with `sbom: true`, `provenance: mode=max` in the same builder
+  (every layer from the job's own build) and push **by digest without a tag**
+  (`outputs: type=image,name=<image>,push-by-digest=true,name-canonical=true,push=true`) to
+  `ghcr.io/<owner lower-cased>/pipimink-df-sandbox` (the name comes from a step, because the metadata action
+  lower-cases only its own output), GHCR login with `GITHUB_TOKEN`. A step checks that the pushed `linux/amd64` image
+  config digest equals the scanned archive's and fails otherwise; only then cosign signs the index digest; only then
+  `docker buildx imagetools create --tag … <image>@<digest>` adds the tags `main` and `sha-<short>` from the metadata
+  action, and a last check fails unless every tag resolves (`imagetools inspect --format '{{json .Manifest}}'`) to the
+  signed digest (a single-source `imagetools create` copies the manifest bytes, so the digest stays; the check enforces
+  it). The digest line goes into `$GITHUB_STEP_SUMMARY` through `env` (no expression inside `run:`). An unsigned digest
+  is never pinned (the owner verifies the signature, D6); no tag points to an unverified image.
 - Not in `ci-ok` (path-filtered workflows would leave a required check pending); the existing `Workflow Lint` job lints
   the new file. No `workflow_dispatch` and no schedule: the image changes only through a reviewed PR. DF personas cannot
   change it (`.github/**` and `df/**` are protected); the cosign identity pins the `main` ref because agent branches

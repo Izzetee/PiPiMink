@@ -1,8 +1,9 @@
 name: DF Sandbox Image
 
 # Builds, smoke-tests and scans the development image of Dark Factory runs (df/sandbox/) on pull
-# requests and publishes and signs it from main. Only changes below df/sandbox/ start it; it has no
-# manual or timed trigger, so the image changes only through a reviewed pull request. It is not part
+# requests and publishes and signs it from main. Only changes below df/sandbox/ and to this file start
+# it; it has no manual or timed trigger, so the image changes only through a reviewed pull request. The
+# published image gets its tags only after the scanned-image check and the signature. It is not part
 # of ci-ok (a path-filtered required check would stay pending). The PiPiMink release image and
 # release.yml are untouched. No secret other than the GITHUB_TOKEN of the job, no build cache, every
 # action pinned to a full commit SHA.
@@ -10,11 +11,13 @@ on:
   pull_request:
     paths:
       - "df/sandbox/**"
+      - ".github/workflows/df-sandbox.yml"
   push:
     branches:
       - main
     paths:
       - "df/sandbox/**"
+      - ".github/workflows/df-sandbox.yml"
 
 permissions: {}
 
@@ -98,8 +101,24 @@ jobs:
       # `npm pack`, which Dark Factory tasks do not do; registry entries carry integrity hashes; the fix needs an npm
       # major (tar 8); recheck on each node base bump (Renovate class C).
       - name: Scan image
+        id: scan
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
+          # The config digest of the archive that is scanned below: manifest.json names the config blob as
+          # blobs/sha256/<hex> (OCI layout) or <hex>.json (legacy layout), whatever image store the runner uses.
+          # Fails closed on anything else.
+          cfg="$(tar -xOf "$RUNNER_TEMP/df-sandbox.tar" manifest.json | jq -r 'if length == 1 then .[0].Config // empty else empty end')"
+          case "$cfg" in
+            blobs/sha256/*) hex="${cfg#blobs/sha256/}" ;;
+            *.json) hex="${cfg%.json}" ;;
+            *) hex="" ;;
+          esac
+          if [[ ! "$hex" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::the saved image has no readable config digest"
+            exit 1
+          fi
+          echo "scanned config: sha256:${hex}"
+          echo "config=sha256:${hex}" >> "$GITHUB_OUTPUT"
           # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
           # change the scan; the scanner is named on the command line.
           trivy() {
@@ -157,6 +176,12 @@ jobs:
         id: epoch
         run: echo "value=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
 
+      - name: Image name
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: echo "name=ghcr.io/${OWNER,,}/pipimink-df-sandbox" >> "$GITHUB_OUTPUT"
+
       # BuildKit is pinned by digest (moby/buildkit v0.35.1).
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
@@ -174,14 +199,13 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/pipimink-df-sandbox
+          images: ${{ steps.image.outputs.name }}
           tags: |
             type=raw,value=main
             type=sha,format=short
 
       # Labels go into the image config; both builds get the same ones, so the config digests can be equal.
       - name: Build image (linux/amd64; loaded for smoke and scan)
-        id: scanbuild
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: df/sandbox
@@ -233,8 +257,24 @@ jobs:
       # `npm pack`, which Dark Factory tasks do not do; registry entries carry integrity hashes; the fix needs an npm
       # major (tar 8); recheck on each node base bump (Renovate class C).
       - name: Scan image
+        id: scan
         run: |
           docker save pipimink-df-sandbox:ci -o "$RUNNER_TEMP/df-sandbox.tar"
+          # The config digest of the archive that is scanned below: manifest.json names the config blob as
+          # blobs/sha256/<hex> (OCI layout) or <hex>.json (legacy layout), whatever image store the runner uses.
+          # Fails closed on anything else.
+          cfg="$(tar -xOf "$RUNNER_TEMP/df-sandbox.tar" manifest.json | jq -r 'if length == 1 then .[0].Config // empty else empty end')"
+          case "$cfg" in
+            blobs/sha256/*) hex="${cfg#blobs/sha256/}" ;;
+            *.json) hex="${cfg%.json}" ;;
+            *) hex="" ;;
+          esac
+          if [[ ! "$hex" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::the saved image has no readable config digest"
+            exit 1
+          fi
+          echo "scanned config: sha256:${hex}"
+          echo "config=sha256:${hex}" >> "$GITHUB_OUTPUT"
           # Only the ignore file is mounted (no checkout as working directory), so no trivy.yaml of the PR can
           # change the scan; the scanner is named on the command line.
           trivy() {
@@ -265,49 +305,80 @@ jobs:
             --skip-files /usr/local/bin/gitleaks,/usr/local/bin/golangci-lint,/usr/local/bin/swag \
             --skip-dirs /usr/local/lib/node_modules/npm
 
-      # The same builder holds every layer of the build above: this build pushes the scanned layers.
-      - name: Build and push image
+      # The same builder holds every layer of the build above: this build pushes the scanned layers. It pushes by
+      # digest only, without a tag: no tag exists until the image is verified and signed.
+      - name: Build and push image (by digest, untagged)
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: df/sandbox
           platforms: linux/amd64
-          push: true
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
           sbom: true
           provenance: mode=max
-          tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
           build-args: SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.value }}
 
       # Fails closed before signing: the config digest of the linux/amd64 manifest in the registry must equal the
-      # config digest BuildKit reported for the build that was smoke-tested and scanned.
+      # config digest of the archive that was smoke-tested and scanned (read from its manifest.json).
       - name: Check that the pushed image is the scanned one
         env:
-          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ steps.image.outputs.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
-          SCAN_METADATA: ${{ steps.scanbuild.outputs.metadata }}
+          SCANNED: ${{ steps.scan.outputs.config }}
         run: |
-          image="ghcr.io/${OWNER,,}/pipimink-df-sandbox"
-          scanned="$(jq -r '."containerimage.config.digest" // empty' <<< "$SCAN_METADATA")"
-          amd64="$(docker buildx imagetools inspect --raw "${image}@${DIGEST}" |
+          amd64="$(docker buildx imagetools inspect --raw "${IMAGE}@${DIGEST}" |
             jq -r '.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest')"
-          pushed="$(docker buildx imagetools inspect --raw "${image}@${amd64}" | jq -r '.config.digest // empty')"
-          echo "scanned config: ${scanned:-missing}"
+          pushed="$(docker buildx imagetools inspect --raw "${IMAGE}@${amd64}" | jq -r '.config.digest // empty')"
+          echo "scanned config: ${SCANNED:-missing}"
           echo "pushed config:  ${pushed:-missing}"
-          test -n "$scanned" && test -n "$pushed" && test "$scanned" = "$pushed"
+          test -n "$SCANNED" && test -n "$pushed" && test "$SCANNED" = "$pushed"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign image index
         env:
-          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ steps.image.outputs.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "ghcr.io/${OWNER,,}/pipimink-df-sandbox@${DIGEST}"
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+      # Only the signed digest gets tags. A single-source imagetools create copies the manifest bytes, so the tag
+      # resolves to the signed digest; the next step checks that and fails otherwise.
+      - name: Tag the signed digest
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          args=()
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            [[ "$tag" == "${IMAGE}:"* ]] || { echo "::error::unexpected tag reference"; exit 1; }
+            args+=(--tag "$tag")
+          done <<< "$TAGS"
+          test "${#args[@]}" -gt 0
+          docker buildx imagetools create "${args[@]}" "${IMAGE}@${DIGEST}"
+
+      - name: Check that every tag resolves to the signed digest
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          n=0
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            resolved="$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$tag" | jq -r '.digest // empty')"
+            echo "${tag#"${IMAGE}":} -> ${resolved:-missing}"
+            test -n "$resolved" && test "$resolved" = "$DIGEST"
+            n=$((n + 1))
+          done <<< "$TAGS"
+          test "$n" -gt 0
 
       - name: Report the signed digest
         env:
-          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ steps.image.outputs.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: echo "ghcr.io/${OWNER,,}/pipimink-df-sandbox@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "${IMAGE}@${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
