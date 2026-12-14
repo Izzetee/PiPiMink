@@ -53,7 +53,7 @@ assembled at run time (design D9); no committed file holds such a value.
 
 ## 2. PR (b): sandbox image, check command, DF docs
 
-- [ ] 2.1 Write `df/sandbox/Dockerfile`, `df/sandbox/package.json` and `df/sandbox/package-lock.json` (design D7, owner
+- [x] 2.1 Write `df/sandbox/Dockerfile`, `df/sandbox/package.json` and `df/sandbox/package-lock.json` (design D7, owner
   decision Q4); check: the `df-sandbox-image` scenarios "All bases pinned", "Only the npm manifests copied from the
   context", "No floating install", "Go matches go.mod" and "No Rust, no browser" hold, and the `DF Sandbox Image`
   workflow of the PR builds, passes the smoke steps ("Default user", "Database as UID 1000 and as an arbitrary UID") and
@@ -63,11 +63,13 @@ assembled at run time (design D9); no committed file holds such a value.
   after the first install" (second run with `--network none`) hold in the sandbox image
   (`docker run --rm --user 1000:1000 -e HOME=/tmp -v "$PWD":/w -w /w <image> scripts/df-check.sh`, Docker on the
   implementer's workstation), and the script also runs on macOS with `/bin/bash`
+  Open: runs in the first Dark Factory pilot (Handoff)
 - [x] 2.3 Add the preflight with mandatory and optional tools (design D9); check: scenarios "Missing mandatory tool" and
   "Missing optional tool" hold
 - [ ] 2.4 Add `--db` and `--db-selftest` with libnss-wrapper for UIDs without a passwd entry (design D9); check:
   scenarios "Live tests run", "Setup failure never uses an inherited database" and "Root refused" hold, and the
   workflow smoke "Database as UID 1000 and as an arbitrary UID" passes
+  Open: runs in the first Dark Factory pilot (Handoff)
 - [x] 2.5 Write `tests/df_check_test.go` (design D9, stub tools on a minimal `PATH`, no network, no recursion); check:
   `go test -short ./tests/...` passes and covers the four cases of D9
 - [x] 2.6 Write `docs/df/personas.md` (design D5, plan gate Q3 and Q5): per persona the handle, display name (role
@@ -87,6 +89,7 @@ assembled at run time (design D9); no committed file holds such a value.
 - [ ] 2.8 PR (b) checks: `scripts/df-check.sh` and `scripts/df-check.sh --db` in the sandbox image built from this
   branch report `0 fail`; `scripts/safety-check.sh` and `--only text` on the PR text print only `ok` lines; `ci-ok` is
   green; the guardrail count prints `0` and the PR text names the DF-protected paths; check: each reports as stated
+  Open: runs in the first Dark Factory pilot (Handoff)
 
 ## 3. PR (c): OpenSpec revisions and new changes
 

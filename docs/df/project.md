@@ -54,7 +54,7 @@ cosign verify \
 ```
 
 Also run `docker buildx imagetools inspect ghcr.io/izzetee/pipimink-df-sandbox@sha256:<digest>` and compare the digest
-with the job summary. The GHCR package is set to public, or the instance gets a pull secret. An unsigned digest is never
+with the job summary. The GHCR package is private: DF needs a pull credential (owner step). An unsigned digest is never
 pinned.
 
 Only signed digests are used: run `cosign verify` as above before pinning, and pin the digest, never a tag. The first
