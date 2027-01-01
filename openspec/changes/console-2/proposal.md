@@ -19,7 +19,7 @@ may be built before the design is approved.
 
 - **New section Gateway** (`/console/gateway`): connection and catalog status (provider, last refresh, error code in
   words, counts, not-discoverable entries with a hint, excluded names, catalog issues, refresh); decision endpoint
-  health (decisions, default rate by cause, cache hit rate, p50 and p95 decision time, decisions served since start,
+  health (decisions, default rate by cause, router connection, p50 and p95 decision time, decisions served since start,
   rejections, a warning with a comparison hint when no decision arrived in the window); a setup checklist that finishes
   an interrupted gateway setup; the gateway snippet generator. In gateway mode the console opens on this page.
 - **New section Routing** (`/console/routing`): profiles (list, create, edit, delete with references), default profile,
@@ -29,8 +29,9 @@ may be built before the design is approved.
 - **Routing decisions** (Analytics): source (`gateway-callout` or `proxy`) with a filter, profile, client and default
   cause.
 - **Setup wizard**: a mode step (gateway recommended and preselected unless the status reports proxy mode, proxy
-  optional), the gateway path (connect the gateway, PiPiMink's gateway key, discovery and catalog result, router token
-  shown once, tagging, first profile `auto`, snippet, then the restart for the router token), the existing proxy path.
+  optional), the gateway path (connect the gateway, PiPiMink's gateway key, discovery and catalog result, two router
+  tokens shown once, tagging, first profile `auto`, snippet, then the restart and the start of the router), the existing
+  proxy path.
 - **Existing sections** (Providers, Config, Settings, Users, Login, shell) adapted to the new design without behaviour
   changes.
 - **Backend for the screens (M0)**: `GET /admin/gateway/health?window=` and an optional `source` filter on
@@ -60,8 +61,8 @@ may be built before the design is approved.
 
 - This change: planning artifacts only (an update after the design adds the approved frame ids and the library line).
 - Later build: `cmd/server/gateway_health_handlers.go` (new), `cmd/server/analytics_handlers.go`,
-  `internal/database/database.go` (health aggregates, source filter), `cmd/server/router_handlers.go` (in-process
-  counters for served and rejected decisions), `web/console/src/App.tsx`, `components/shell/*`, new
+  `internal/database/database.go` (health aggregates, source filter), `cmd/server/router_sync_handlers.go` (reads
+  the kept router heartbeats), `web/console/src/App.tsx`, `components/shell/*`, new
   `components/gateway/`, `components/routing-profiles/`, `pages/GatewayPage.tsx`, `pages/RoutingPage.tsx`, changes in
   `components/model-dashboard/`, `components/analytics/`, `pages/SetupPage.tsx` and the other pages per the frames, new
   `api/gateway.ts`, `api/routing.ts`, `types/gateway.ts`, `types/routing-profiles.ts`, `design-os.test.ts` (route map),

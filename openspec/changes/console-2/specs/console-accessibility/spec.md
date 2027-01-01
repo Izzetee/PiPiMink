@@ -143,7 +143,7 @@ marked as the current step and each completed step says "done" in text.
 
 - **WHEN** the setup wizard renders for a status with `routingMode` `gateway` or without it (`SetupPage.test.tsx`) and
   the user activates "Skip for now"
-- **THEN** before, the list "Setup progress" has eight items (Secure, Mode, Connect gateway, Catalog, Router token, Tag
+- **THEN** before, the list "Setup progress" has eight items (Secure, Mode, Connect gateway, Catalog, Router tokens, Tag
   models, First profile, Snippet) and "Secure" is the current step; after, "Mode" is the current step and the item
   "Secure" contains the text "done"
 
@@ -177,7 +177,7 @@ scan checks it).
 ### Requirement: Status messages of gateway and routing actions
 
 The results of refresh, save, delete, generate, copy, preview, import and export on the Gateway and Routing pages, of
-copying the router token in the setup wizard and of changing the health window SHALL be announced by a status element
+copying a router token in the setup wizard and of changing the health window SHALL be announced by a status element
 that stays mounted while the page is shown; their failures SHALL be shown in an element with the alert role; the
 no-decisions warning SHALL be a status message with text.
 

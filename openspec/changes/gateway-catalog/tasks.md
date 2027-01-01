@@ -2,7 +2,7 @@
 
 Section 1 is this planning change. Sections 2 to 8 are the build tasks for the Dark Factory project (section "Dark
 Factory execution"); they stay unticked here and are ticked by the build. Precondition: `router-decision-api` (P1) is
-merged with both milestones (DF: `depends_on` its M2 coordinator task, kind `done`). Order is the dependency order;
+merged with M0 to M4 (DF: `depends_on` its M4 coordinator task, kind `done`). Order is the dependency order;
 milestone M1 (sections 2 to 5) is one PR, M2 (sections 6 and 7) a second PR on top of it, section 8 runs for each. "Test
 first" means the named test is written and seen failing before the code.
 
@@ -17,7 +17,7 @@ the `AGENTS.md` section "Dark Factory runs".
   iteration with kind `done`), followed by a `reviewer` task; `security` runs once per milestone and for every iteration
   that touches authentication, tokens, logging of request data, configuration write-back, scripts or Dockerfiles;
   `a11y-reviewer` for every iteration that changes `web/console/src`.
-- Preconditions: `router-decision-api` M2 merged (P1; the first coordinator task of this change `depends_on` it with
+- Preconditions: `router-decision-api` M4 merged (P1; the first coordinator task of this change `depends_on` it with
   kind `done`); M2 of this change depends on M1 with kind `done`.
 - Final checks (section 8): `scripts/df-check.sh` (`scripts/df-check.sh --db` where a task names live database tests)
   and `scripts/safety-check.sh --only text --text <PR text file>` replace the by-hand list; each must report `0 fail` or
@@ -55,9 +55,10 @@ the `AGENTS.md` section "Dark Factory runs".
   then `internal/llm/gateway_catalog.go` (D4); check: `go test -short ./internal/llm/...` passes with no existing
   `internal/llm` test file modified
 - [ ] 3.2 Test first: `internal/models/available_test.go`, then `RemovedUpstreamAt`, `Available()`, the three filters
-  and `FromDatabaseMap` (D6), the `ChatWithModelContext` check and the P1 candidate filter with the gateway-source rule;
-  check: spec "Collection filters", "Decision endpoint skips a removed model" and "Direct-source model skipped"
-  (`cmd/server/gateway_route_test.go`) pass
+  and `FromDatabaseMap` (D6), the `ChatWithModelContext` check and the model filter of P1's snapshot builder with the
+  gateway-source rule; check: spec "Collection filters", "Snapshot omits a removed model", "Direct-source model
+  omitted" and "Default model removed or direct only" pass (`internal/routersync/gateway_source_test.go`; the last one
+  also with a test-only case in `router/service/tests/route.rs`) and the contract file of P1 is unchanged
 
 ## 4. M1 Database
 

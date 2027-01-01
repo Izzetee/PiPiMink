@@ -18,4 +18,5 @@ category, the profile and the models.
 #### Scenario: User value in a callout
 
 - **WHEN** `POST /v1/route` is answered for `user` `ZQX-MARKER-23`, once with and once without a matching user subject
-- **THEN** the captured log and the row passed to `SaveRoutingDecision` do not contain the marker
+- **THEN** the captured log of the router, its decision batch and its metrics do not contain the marker
+  (`router/service/tests/privacy.rs`)

@@ -36,18 +36,23 @@ the `AGENTS.md` section "Dark Factory runs".
 - [x] 1.2 Plan hygiene; check: `openspec validate --all --strict` passes, markdownlint passes on the change files, the
   secret grep and the public text check on the branch diff print `0`
 - [x] 1.3 Plan review round 1 folded in (design "Approval"); check: `openspec validate --all --strict` passes
+- [x] 1.4 Re-plan for the Rust router (design D1a, D5, D7, D7a, D8, D10); check: `openspec validate --all --strict`
+  passes
+- [x] 1.5 Plan review round 2 and the owner's answers O3, O7, O8 folded in (D3, D5 to D7a, D9, D10); check: `openspec
+  validate --all --strict` passes
 
 ## 2. M1 Document and validation
 
 - [ ] 2.1 Test first: `internal/routingdoc/profile_test.go` and `document_test.go` (spec "Valid example document",
   "Invalid profiles", "Version 1 import", "Former P1 files", an empty document), then the leaf package
   `internal/routingdoc` (D1a, D3), `config.ModelNamePattern` as an alias of `routingdoc.ModelNamePattern`,
-  `internal/routing/categories_test.go` and `docs/examples/routing-profiles.example.json`; check:
-  `go test ./internal/routingdoc/... ./internal/routing/...` passes and
+  `internal/routingdoc/categories_test.go` and `docs/examples/routing-profiles.example.json`; check:
+  `go test ./internal/routingdoc/...` passes and
   `go list -f '{{join .Imports "\n"}}' ./internal/routingdoc | grep -c pipimink` prints `0`
 - [ ] 2.2 Test first: `internal/config/router_profiles_test.go` and `router_config_test.go` additions (spec "Valid
-  examples", "Invalid files", "Missing explicit profiles file", "Missing default file", "Bad budget" without
-  `ROUTER_TOKEN`), then the file and budget rules of D5; check: `go test -short ./internal/config/...` passes
+  examples", "Invalid files", "Missing explicit profiles file", "Missing default file", "Unsafe sync tokens", "Bad
+  budget or router address"), then the file, budget and `ROUTER_URL` rules of D5 and the reserved names; check: `go test
+  -short ./internal/config/...` passes
 
 ## 3. M1 Store
 
@@ -69,43 +74,54 @@ the `AGENTS.md` section "Dark Factory runs".
   "Subject lifecycle", "Invalid subjects"; "Model cost tiers" "Replace tiers", "Invalid tiers"), then the subject and
   cost handlers and their routes (D4, D11); check: the named tests pass
 - [ ] 4.1c Test first: `cmd/server/routing_handlers_test.go` for import, export and audit (spec "Import and export"
-  "Round trip", "Version 1 import", "Former P1 files", "Import at the size limit over HTTP", "Atomic failure"; "Audit of
-  routing changes" "Audit entry"), then the import, export and audit handlers and their routes (D4, D11); check: the
-  named tests pass and the tests of 4.1a and 4.1b still pass
-- [ ] 4.2 Test first: `cmd/server/routing_seed_test.go` (spec "Seed once"), then the seed, snapshot and reloader of D5
-  in `cmd/server/routing_snapshot.go` and `Run`; check: the named test passes
-- [ ] 4.3 P2 integration: `s.catalogExclusions` with profile names, issues from the snapshot with
-  `fallback_model_not_in_catalog` and `fallback_not_allowed` (`routing.FallbackIssues`, D9); check: spec "Profile names
-  excluded", "Profile validation", "Disabled model is in the catalog" and "Fallback outside a caller's allowlist" of the
-  `gateway-catalog` delta pass (`cmd/server/gateway_catalog_test.go`)
+  "Round trip", "Version 1 import", "Former P1 files", "Import at the size limit over HTTP", "Atomic failure", "Snapshot
+  too large"; "Audit of routing changes" "Audit entry"), then the import, export and audit handlers and their routes
+  (D4, D11); check: the named tests pass and the tests of 4.1a and 4.1b still pass
+- [ ] 4.2 Test first: `cmd/server/routing_seed_test.go` (spec "Seed once"), then the seed, state and reloader of D5
+  in `cmd/server/routing_state.go` and `Run`; check: the named test passes
+- [ ] 4.3 P2 integration: `s.catalogExclusions` with profile names, issues from the state with
+  `fallback_model_not_in_catalog`, `fallback_not_allowed` and `fallback_reachable_by_denied`
+  (`routingdoc.FallbackIssues`, D9); check: spec "Profile names excluded", "Profile validation", "Disabled model is in
+  the catalog" and "Fallback outside a caller's allowlist" of the `gateway-catalog` delta pass
+  (`cmd/server/gateway_catalog_test.go`)
 
-## 5. M2 Decisions on the gateway path
+## 5. M2 Decisions in the router
 
-- [ ] 5.1 Test first: `internal/routing/resolve_test.go` (D6 table) and `candidates_test.go` (spec "Candidate rules"
-  all scenarios), then `resolve.go` and `candidates.go` (D6, D7); check: `go test ./internal/routing/...` passes
-- [ ] 5.2 Test first: `internal/routing/score_test.go` additions (spec "P1 equivalence", "Cost weight decides"), then
-  the weighted score of D7; check: the named tests pass and all P1 scoring tests still pass unmodified
-- [ ] 5.3 Test first: `cmd/server/router_profiles_test.go` (spec "Requested profile not allowed", "Immediate effect",
-  "No database read per decision", "Never outside the allowlist", "Unlisted client" scenarios, "Direct-source model
-  skipped"), then the `user` field, resolution and candidates in `handleRoute` and `pipimink_router_not_allowed_total`;
-  check: the named tests and `cmd/server/router_metrics_test.go` (spec "Counters after decisions") pass
+- [ ] 5.1 Test first: `snapshot-v2.json`, `router/core/tests/snapshot.rs` and `internal/routersync/snapshot_test.go`
+  additions (spec "Contract files", "Direct-source model marked"), then schema 2 in the Rust loader and the Go builder
+  (D5); check: both tests pass and the schema 1 file still loads unchanged
+- [ ] 5.2 Test first: `router/core/tests/resolve.rs` (D6 table) and `candidates.rs` (spec "Candidate rules" all
+  scenarios), then `resolve.rs` and `candidates.rs` in `core` (D6, D7); check: the named tests pass
+- [ ] 5.3 Test first: `router/core/tests/score.rs` additions (spec "Default weights", "P1 equivalence", "Quality weight
+  zero", "Cost weight decides", "Evidence before cost"), then the weighted score of D7; check: they pass and all P1
+  scoring tests still pass unmodified
+- [ ] 5.4 Test first: `router/service/tests/profiles.rs` (spec "Requested profile not allowed", "Change reaches the
+  router", "Never outside the allowlist", "Unlisted client", "Restricted client deleted", "Default model not served by
+  the gateway", "Longest identity values"), then the `user` field and resolution in the handler,
+  `pipimink_router_not_allowed_total` and its heartbeat counter; check: the named tests and `metrics.rs` pass
+- [ ] 5.5 Test first: the mode cases of `profiles.rs` and `auth.rs` (spec "Modes need the sync token", "Proxy without a
+  default profile", "No trace of a mode", "Same decision on both paths"), then D7a; check: the named tests pass
 
 ## 6. M2 Preview and privacy
 
-- [ ] 6.1 Test first: preview cases in `routing_handlers_test.go` (spec "Preview a coding prompt", "Preview has no side
-  effects", "Preview rejection"), then the handler of D8; check: the named tests pass
-- [ ] 6.2 Test first: `cmd/server/routing_privacy_test.go` (both log-privacy scenarios); check: passes
+- [ ] 6.1 Test first: preview cases in `routing_handlers_test.go` with a stub router (spec "Preview a coding prompt",
+  "Preview has no side effects", "Preview rejection", "Preview without a router"), then the router client
+  `cmd/server/router_client.go` (D7a) and the handler of D8; check: the named tests pass
+- [ ] 6.2 Test first: `cmd/server/routing_privacy_test.go` and the `user` case of `router/service/tests/privacy.rs`
+  (both log-privacy scenarios); check: both pass
 
 ## 7. M3 Snippet generator and proxy mode
 
-- [ ] 7.1 Test first: `internal/routing/snippet_test.go` (spec "Matches the P1 example", "Options", "Fallback outside a
-  caller's allowlist"), then `internal/routing/snippet.go` (D9) and the handler with parameter validation and warnings
-  (spec "Invalid parameters", "Catalog warning" in `routing_handlers_test.go`); check: the named tests pass
-- [ ] 7.2 Test first: `cmd/server/proxy_profiles_test.go` (spec "Profile as model name", "No profiles", "Same decision
-  on both paths"), then D10; check: the named tests pass, spec "Proxy mode unchanged" of the `router-decision-api` delta
-  holds, and after `git fetch origin main` `git diff --name-only --diff-filter=MD origin/main...HEAD --
-  'cmd/server/*_test.go' 'internal/llm/*_test.go'` lists no file other than `cmd/server/gateway_catalog_test.go`,
-  `cmd/server/router_handlers_test.go` and `cmd/server/router_metrics_test.go` (the proxy tests stay unmodified)
+- [ ] 7.1 Test first: `internal/routingdoc/snippet_test.go` (spec "Matches the P1 example", "Options", "Fallback outside
+  a caller's allowlist", "Fallback reachable by a denied caller"; the comparison parses both YAML texts with
+  `go.yaml.in/yaml/v3`, which becomes a direct dependency in `go.mod`), then `internal/routingdoc/snippet.go` (D9) and
+  the handler with parameter validation and warnings (spec "Invalid parameters", "Catalog warning" in
+  `routing_handlers_test.go`); check: the named tests pass
+- [ ] 7.2 Test first: `cmd/server/proxy_profiles_test.go` (spec "Profile as model name", "No profiles", "No router",
+  "Router fails") with a stub router, then D10; check: the named tests pass, spec "Proxy mode unchanged" of the
+  `router-decision-api` delta holds, and after `git fetch origin main` `git diff --name-only --diff-filter=MD
+  origin/main...HEAD -- 'cmd/server/*_test.go' 'internal/llm/*_test.go'` lists no file other than
+  `cmd/server/gateway_catalog_test.go` and `cmd/server/router_sync_test.go` (the proxy tests stay unmodified)
 
 ## 8. M3 Docs
 
@@ -116,20 +132,26 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 9. Final checks (each PR)
 
-- [ ] 9.1 `scripts/df-check.sh` (with `--db` in M1, which has live database tests) covers the `AGENTS.md` check list
-  (console build, gofmt, vet, tests, `go mod tidy`, lint, markdownlint, `openspec validate --all --strict`, secret
-  scan); `./scripts/generate-swagger.sh` leaves `docs/` unchanged; check: `scripts/df-check.sh` reports `0 fail`
+- [ ] 9.1 In M2 also `scripts/router-check.sh --eval` and `--http` without a `FAIL`. `scripts/df-check.sh` (with `--db`
+  in M1, which has live database tests) covers the `AGENTS.md` check list (console build, gofmt, vet, tests, `go mod
+  tidy`, lint, markdownlint, `openspec validate --all --strict`, secret scan); `./scripts/generate-swagger.sh` leaves
+  `docs/` unchanged; check: `scripts/df-check.sh` reports `0 fail`
 - [ ] 9.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
 
 ## Handoff
 
-- Owner, optional before the release: apply a generated snippet with two profiles to agentgateway v1.8.1 (as in the
-  P0 spike) and confirm both virtual models call PiPiMink, a profile with `reasoning_effort` passes it to the provider,
-  and with `user=true` a key without `user` metadata still gets a decision (the guarded `has(apiKey.user)` expression)
-  and is not cached, while two users of one client get separate cache entries; and that a cached decision of one
-  virtual model is not reused for another virtual model of the same client and session.
+- Owner: the CI job `Router` of `router-decision-api` (H2b) must run for M2, which changes Rust code; no new workflow
+  part.
+- Owner, **before the release, mandatory**: apply a generated snippet with two profiles to agentgateway v1.8.1 and
+  confirm that a cached decision of one virtual model is not reused for the other one of the same client and session. If
+  it is reused, the release waits: the snippet then needs a cache key with the virtual model or no cache. In the same
+  run: both virtual models call the router, `reasoning_effort` reaches the provider, `fallback=false` refuses while the
+  router is stopped, and, when `user=true` is offered, a key without `user` metadata still gets a decision and is not
+  cached, while two users of one client get separate cache entries.
+- Archive order: this change's deltas modify requirements of `router-decision-api` and `gateway-catalog`, so those two
+  are archived first, in this order.
 - Operators who use per-user subjects give each gateway API key the metadata field `user` in their gateway
   configuration; identities never come from client headers.
 - Owner: the `/admin/routing/*` rows of the API table in `AGENTS.md` are a guardrail edit DF cannot push; they join the

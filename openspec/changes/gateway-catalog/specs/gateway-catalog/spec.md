@@ -85,14 +85,9 @@ leave the registry unchanged.
 
 ### Requirement: Removed models are not routable
 
-A model with `removed_upstream_at` set SHALL count as unavailable: proxy routing, `POST /v1/route` candidates,
+A model with `removed_upstream_at` set SHALL count as unavailable: proxy routing, the router's snapshot,
 benchmarks and tagging SHALL skip it, and a chat call to it SHALL get the existing disabled-model answer, while its
 enabled flag, tags and benchmark history stay. `GET /models` SHALL report `removedUpstream` and `removedUpstreamAt`.
-
-#### Scenario: Decision endpoint skips a removed model
-
-- **WHEN** a P1 profile allows `m-a` and `m-b`, `m-a` has the better scores, and `m-a` is removed upstream
-- **THEN** `POST /v1/route` answers `m-b` (`cmd/server/gateway_route_test.go`)
 
 #### Scenario: Collection filters
 
@@ -243,8 +238,8 @@ Other values SHALL fail start-up naming the variable. Both names SHALL be reserv
 
 ### Requirement: Existing behaviour without a gateway
 
-Without an `agentgateway` provider, discovery, tagging, benchmarks, proxy routing and `POST /v1/route` SHALL behave as
-before this change, and no model SHALL be marked removed.
+Without an `agentgateway` provider, discovery, tagging, benchmarks, proxy routing and the router's snapshot SHALL behave
+as before this change, and no model SHALL be marked removed.
 
 #### Scenario: Existing tests untouched
 

@@ -80,14 +80,14 @@ One line, by source:
 - `default-existing`: `Routing mode: proxy (ROUTING_MODE not set; existing installation detected). Set ROUTING_MODE=proxy to keep this mode or ROUTING_MODE=gateway to switch.`
 - `default-new`: `Routing mode: gateway (ROUTING_MODE not set; new installation).`
 
-In gateway mode, additionally: `Routing mode gateway: ROUTER_TOKEN is not set; POST /v1/route answers 401.` and
+In gateway mode, additionally: `Routing mode gateway: ROUTER_SYNC_TOKEN is not set; no router can connect.` and
 `Routing mode gateway: no agentgateway provider is enabled; the model catalog comes from other providers.` when they
 apply. None of the lines names a value.
 
 ### D4 Both modes keep every endpoint (normative; owner decision Q1 B)
 
-The mode changes no route and no handler: `/chat`, `/v1/chat/completions`, `/v1/models`, the Ollama API, `POST
-/v1/route` and every admin endpoint behave the same in both modes, so PiPiMink's own routing (proxy chat with the
+The mode changes no route and no handler: `/chat`, `/v1/chat/completions`, `/v1/models`, the Ollama API, `GET
+/router/snapshot` and every admin endpoint behave the same in both modes, so PiPiMink's own routing (proxy chat with the
 legacy selector or profiles, P3) stays available next to the gateway path. The effective mode is read only by the
 start-up lines (D3), `GET /admin/status` (D5) and the console: its landing page and the wizard's preselected path
 (`console-2`). New `cmd/server/routing_mode.go` holds `resolveRoutingMode`, the state and the start-up lines; no request
@@ -98,12 +98,12 @@ provider in both modes and compares status, body and selector calls.
 ### D5 Status (decided)
 
 `adminStatusResponse` gains `RoutingMode string` (`routingMode`), `RoutingModeSource string` (`routingModeSource`),
-`RouterConfigured bool` (`routerConfigured` = `ROUTER_TOKEN` non-empty) and `GatewayConfigured bool`
+`RouterConfigured bool` (`routerConfigured` = `ROUTER_SYNC_TOKEN` non-empty) and `GatewayConfigured bool`
 (`gatewayConfigured` = an enabled `agentgateway` provider). The endpoint stays public; these are an enum and booleans.
 
 ### D6 Compatibility statement (decided; owner question Q3)
 
-`internal/routing/version.go`: `const AgentgatewayReferenceVersion = "v1.8.1"`; the P3 snippet generator's
+`internal/routingdoc/version.go`: `const AgentgatewayReferenceVersion = "v1.8.1"`; the P3 snippet generator's
 `agentgateway` field and header comment use it (a refactor of the literal, no output change). `SETUP.md` "Supported
 agentgateway versions": "PiPiMink 2.0 is tested with agentgateway v1.8.1. Other v1.8.x releases are expected to work.
 Earlier versions are not supported (the virtual-model callout with `failureMode`, `backendAuth` and `cache` is
@@ -117,28 +117,35 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
   `ROUTING_MODE` and the default rule of D2; both modes keep every endpoint, the mode sets the recommended path, the
   console's landing page and wizard, and the start-up checks; with a gateway provider set `REQUIRE_AUTH_FOR_CHAT=true`,
   because the proxy chat endpoints stay open); "Gateway mode (recommended)": prerequisites (agentgateway v1.8.1 with
-  concrete `llm.models`), PiPiMink settings (`ROUTING_MODE=gateway`, `ROUTER_TOKEN`, the `agentgateway` provider with
-  `PIPIMINK_GATEWAY_KEY`, link to the P2 example), console setup wizard or API, tagging and benchmarks through the
-  gateway, profiles, generating and applying the snippet (gateway variable `PIPIMINK_ROUTER_TOKEN`), verification (a
-  `model: "auto"` request through the gateway answered by the chosen model; with PiPiMink stopped the fallback model
-  answers within the gateway timeout; the Gateway page shows decisions), the silent-fallback check, the measured decision
-  latency from P1; it links the detailed P1 to P3 sections, which stay. "Proxy mode": the existing provider-based setup
-  sections moved under this heading unchanged. "Upgrading to 2.0": the mode stays `proxy` with a notice and should be
-  set explicitly; migrations 2 to 4 are additive and run at start (or `pipimink migrate` with
-  `DATABASE_MIGRATE_ON_START=false`); rollback to 0.8.x is possible (new tables and columns are ignored; models removed
-  upstream count as enabled again; callout rows enter the old analytics); new variable names (`ROUTER_TOKEN`,
-  `ROUTER_PROFILES_FILE`, `ROUTER_DECISION_BUDGET`, `ROUTER_LLM_TIEBREAK`, `GATEWAY_CATALOG_REFRESH_INTERVAL`,
-  `GATEWAY_CATALOG_EXCLUDE`, `ROUTING_MODE`); the new provider type; the `MODEL_SELECTION_PROVIDER` default with a
-  gateway provider; the console changes. Nothing breaks on upgrade: every endpoint stays in both modes.
+  concrete `llm.models`), PiPiMink settings (`ROUTING_MODE=gateway`, `ROUTER_SYNC_TOKEN`, the `agentgateway` provider
+  with `PIPIMINK_GATEWAY_KEY`, link to the P2 example), the router (image, `ROUTER_TOKEN`, `ROUTER_SYNC_TOKEN`,
+  `ROUTER_MANAGEMENT_URL`, snapshot volume), console setup wizard or API, tagging and benchmarks through the gateway,
+  profiles, generating and applying the snippet (gateway variable `PIPIMINK_ROUTER_TOKEN`), verification (a `model:
+  "auto"` request through the gateway answered by the chosen model; with the router stopped the fallback model answers
+  within the gateway timeout; with only PiPiMink's Go service stopped `auto` still works; the Gateway page shows
+  decisions), the silent-fallback check, the measured decision latency from P1; it links the detailed P1 to P3 sections,
+  which stay. "Proxy mode": the existing provider-based setup sections moved under this heading unchanged. "Upgrading to
+  2.0": the mode stays `proxy` with a notice and should be set explicitly; migrations 2 to 4 are additive and run at
+  start (or `pipimink migrate` with `DATABASE_MIGRATE_ON_START=false`); rollback to 0.8.x is possible (new tables and
+  columns are ignored; models removed upstream count as enabled again; callout rows enter the old analytics); upgrade
+  order: the router first, then PiPiMink, rollback in reverse; new variable names of PiPiMink (`ROUTER_SYNC_TOKEN`,
+  `ROUTER_SYNC_TOKEN_PREVIOUS`, `ROUTER_PROFILES_FILE`, `ROUTER_DECISION_BUDGET`, `ROUTER_URL`,
+  `GATEWAY_CATALOG_REFRESH_INTERVAL`, `GATEWAY_CATALOG_EXCLUDE`, `ROUTING_MODE`); the new provider type; the
+  `MODEL_SELECTION_PROVIDER` default with a gateway provider; the console changes. Nothing breaks on upgrade: every
+  endpoint stays in both modes.
 - `README.md`: "The Core Idea" and "How It Works" describe the gateway path first (the issue's architecture as a Mermaid
-  flowchart: clients → agentgateway → callout to PiPiMink → provider) and proxy mode second; "Exposed APIs" adds
+  flowchart: clients → agentgateway → callout to PiPiMink's router → provider; the Go service
+  feeds the router) and proxy mode second; "Exposed APIs" adds
   `POST /v1/route` and the admin routing and gateway endpoints; "Quick Start" points to "Choose a mode".
 - `.env.example`: `ROUTING_MODE` with a comment, no value.
 - `CHANGELOG.md`: the `[Unreleased]` entries of P1 to P4 move under `## [2.0.0] — Gateway Routing & Console 2.0`,
   grouped Added, Changed, Security, Upgrade notes (a new installation without `ROUTING_MODE` starts in gateway mode;
   no endpoint changes); `[Unreleased]` stays as an empty heading above it.
 - Version: `web/console/package.json` `"version": "2.0.0"` (lockfile through `npm install --package-lock-only`),
-  `main.go` `// @version 2.0.0`, regenerated `docs/`.
+  `main.go` `// @version 2.0.0`, regenerated `docs/`; `router/Cargo.toml` and `Cargo.lock` `2.0.0` (one tag, two
+  images). All in one commit, so the version test never sees a half-changed state. A `package.json` at the repository
+  root is a guardrail path: none exists today; if there is one by then, or the push check rejects the console manifest,
+  the owner changes that manifest and its lockfile first (Handoff).
 
 ### D8 Release checklist (owner; not part of the build)
 
@@ -146,21 +153,24 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
    earlier changes archived.
 2. Upgrade check: start the M2 image on a copy of a 0.8.x database with models: migrations 2 to 4 apply once, the log
    shows the `default-existing` notice, proxy chat works; start 0.8.1 again on the migrated database: it serves.
-3. Gateway end-to-end check with agentgateway v1.8.1 (as in the P0 spike, with the generated snippet): `auto` answered by
-   the chosen model, fallback with PiPiMink stopped, the Gateway page shows the decisions, no prompt text in the log.
+3. Gateway end-to-end check with agentgateway v1.8.1 (as in the P0 spike, with the generated snippet): `auto` answered
+   by the chosen model, fallback with the router stopped, `auto` still answered with only the Go service stopped, the
+   Gateway page shows the decisions, no prompt text in the log. With two virtual models a cached decision of one is not
+   reused for the other (mandatory, `routing-profiles` Handoff). A removed default model gives the fallback or an error.
 4. Manual accessibility checks of `console-2` (its Handoff) done, findings fixed.
-5. Tag `v2.0.0` on the merge commit (owner); the release workflow builds `linux/amd64` and `linux/arm64`.
-6. Verify the image: `cosign verify` with the identity of `release.yml` and `docker buildx imagetools inspect` for SBOM
-   and provenance per platform (spec `release-artifacts`); the GitHub release notes equal the `## [2.0.0]` section.
+5. Tag `v2.0.0` on the merge commit (owner); the release workflow builds PiPiMink and the router for `linux/amd64` and
+   `linux/arm64` (its router part is Handoff H3 of P1 and must be merged before).
+6. Verify both images: `cosign verify` with the identity of `release.yml` and `docker buildx imagetools inspect` for
+   SBOM and provenance per platform (spec `release-artifacts`); the GitHub release notes equal the `## [2.0.0]` section.
 7. Upload the social preview (`brand-2` Handoff) if not done.
 
 ### D9 Acceptance matrix of issue #152 (decided)
 
 | Criterion | Evidence |
 | --- | --- |
-| `auto` answered by the model PiPiMink chose | P1 contract tests; D8 step 3 (owner) |
-| Fallback within the gateway timeout when PiPiMink is down or slow | P1 budget tests; spike T7 to T10; D8 step 3 |
-| Decision p95 documented and below the budget | P1 latency test (p95 asserted below 300 ms, P1 task 5.6), values in `SETUP.md` |
+| `auto` answered by the model PiPiMink's router chose | P1 route tests; D8 step 3 (owner) |
+| Fallback within the gateway timeout when the router is down or slow | P1 budget tests; spike T7 to T10; D8 step 3 |
+| Decision p95 documented and below the budget | `scripts/router-check.sh --http` (P1 D8 and task 3.6), values in `SETUP.md` |
 | No prompt text in logs or database for callouts | P1 and P3 log-privacy tests |
 | Model list equals the gateway's `/v1/models` plus removed status | P2 sync and status tests |
 | Proxy mode passes its existing tests unchanged | P1 to P3 and this change's unchanged-test checks |
@@ -171,7 +181,7 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 | File | Covers |
 | --- | --- |
 | `internal/config/routing_mode_test.go` (new) | values, load error, registry entry, reserved name |
-| `cmd/server/routing_mode_test.go` (new) | D2 table incl. gateway-source models, D3 lines, five chat endpoints and `POST /v1/route` equal in both modes, runtime switch with `-race` |
+| `cmd/server/routing_mode_test.go` (new) | D2 table incl. gateway-source models, D3 lines, five chat endpoints and `GET /router/snapshot` equal in both modes, runtime switch with `-race` |
 | `cmd/server/status_handler_routing_test.go` (new) | four status fields |
 | `cmd/server/docs_consistency_test.go` (new) | `SETUP.md` sections and version constant |
 | `cmd/server/version_consistency_test.go` (new) | version numbers and drift fixture |
@@ -208,11 +218,16 @@ The specs are written for the owner's answers (see "Approval"): Q1 B, Q2 A, Q3 A
   installations. Q3 A: agentgateway v1.8.x supported, v1.8.1 tested.
 - Plan review round 1 folded in: gateway-catalog models do not make an instance "existing" (D2), the `409` gate removed
   (D4), latency evidence from the P1 latency test (D9).
+- Re-plan for the Rust router (`router-decision-api`): the answers stay; changed are the variable names, the router
+  image in the release, the router's version number, the upgrade order and the evidence rows of D9.
+- Plan review round 2 folded in: version order and owner step (D7), the router's endpoint out of the Go mode test, the
+  cache check mandatory (D8).
 
 ## Migration Plan
 
-Upgrade: deploy the 2.0.0 image; migrations 2 to 4 run at start (additive); an existing installation keeps proxy mode
-with a notice until `ROUTING_MODE` is set. Rollback: 0.8.1 image on the migrated database (see "Upgrading to 2.0").
+Upgrade: deploy the 2.0.0 router image first where one runs, then the 2.0.0 image; migrations 2 to 4 run at start
+(additive); an existing installation keeps proxy mode with a notice until `ROUTING_MODE` is set. Rollback: 0.8.1 image
+on the migrated database (see "Upgrading to 2.0").
 
 ## PR text
 
