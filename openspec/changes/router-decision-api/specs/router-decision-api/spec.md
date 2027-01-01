@@ -241,6 +241,19 @@ the classifier chosen in milestone M0. A missing or damaged model file SHALL swi
 - **THEN** it starts, logs one line, answers with the keyword category, and
   `pipimink_router_classifier_info{kind="keywords"}` is 1 (`router/service/tests/route.rs`; only when M0 ended with go)
 
+#### Scenario: No variant may ship
+
+- **WHEN** the decision rule gets keywords with 79 % and b1 with 82 %, both with every category and language above 65 %,
+  and nothing else; and, separately, b2 with 93 % without a proven delivery beside keywords with 79 %
+- **THEN** both results are "stop and ask", and no variant is named as the choice (`router/eval/tests/report.rs`)
+
+#### Scenario: Model check without the model
+
+- **WHEN** the chosen classifier needs a fetched file and `scripts/router-check.sh --eval` runs without it, once plain
+  and once with `--without-model`
+- **THEN** the first prints `FAIL`, and the second prints `note: model not checked`
+  (`router/eval/tests/report.rs` with a pin of a synthetic file)
+
 #### Scenario: Measured choice
 
 - **WHEN** `router-eval report --final` runs at the commit that `RESULT.md` names
@@ -354,6 +367,13 @@ memory at the supported load, or the measured value and the owner's decision abo
 - **THEN** the same values are printed and compared, and every parallel answer is `200` or `503 busy`
   (`scripts/router-check.sh --http`)
 
+#### Scenario: Memory with everything at once
+
+- **WHEN** after M3 the release build gets the 32 parallel bodies again while a new 16 MiB snapshot arrives every 5
+  seconds, running decisions hold the old one and the record queue is full with a batch waiting for its retry
+- **THEN** peak memory is below 512 MiB, every answer is `200` or `503 busy`, and the count of each is printed
+  (`scripts/router-check.sh --http`)
+
 ### Requirement: Snapshot endpoint
 
 `GET /router/snapshot` of Management SHALL answer the schema 1 document of design D14 with a strong `ETag`, `304` for a
@@ -381,9 +401,11 @@ as digests in constant time; that token SHALL open no other path.
 
 #### Scenario: One bad model does not stop updates
 
-- **WHEN** one model has 10000 strengths, another a stored score of 7, and a client is removed
+- **WHEN** one model has 10000 strengths, another a stored score of 7, a third a result in category `my-own` beside one
+  in `coding`, and a client is removed
 - **THEN** the document is served without that client, the first model has 64 strengths, the second is missing and named
-  in the log, and the router accepts the document (`internal/routersync/snapshot_test.go`)
+  in the log, the third is there with `coding` and without `my-own`, and the router accepts the document
+  (`internal/routersync/snapshot_test.go`)
 
 #### Scenario: Latest result per task
 
@@ -406,7 +428,7 @@ It SHALL ignore proxy variables of the environment.
 
 #### Scenario: Change arrives
 
-- **WHEN** a client is moved to another profile in the stub Management
+- **WHEN** a client is moved to another profile in the stub Management, which answers each fetch in less than a second
 - **THEN** a decision within 15 seconds uses the new profile (`router/service/tests/snapshot_sync.rs`)
 
 #### Scenario: Bad answers
@@ -443,7 +465,8 @@ router SHALL answer `503 {"error":"no_snapshot"}` and delete the file.
 
 - **WHEN** the test clock moves past the maximum age without a confirmation
 - **THEN** answers change from `200` to `503`, `/readyz` is `503`, the file is gone, and all three recover after a `304`
-  for the active `ETag` (`router/service/tests/snapshot_file.rs`)
+  for the active `ETag`; a file that is already too old at start is ignored and gone as well
+  (`router/service/tests/snapshot_file.rs`)
 
 #### Scenario: Rejected answers do not confirm
 

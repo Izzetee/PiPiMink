@@ -14,17 +14,18 @@ the `AGENTS.md` section "Dark Factory runs".
   numbered build task is one `implementer` iteration in one sandbox run (`base_task` = the coordinator task,
   `depends_on` the previous iteration with kind `done`), followed by a `reviewer` task; `security` runs once per
   milestone and for every iteration that touches authentication, tokens, the snapshot file, logging of request data,
-  dependencies or lockfiles, the fetched model file, scripts or Dockerfiles.
+  dependencies, lockfiles or `router/deny.toml`, the fetched model file or its pin, scripts or Dockerfiles.
 - Order: M0 `depends_on` `user-token-expiry` (kind `done`); M1 to M4 each on the milestone before. Inside M0, 2.8 (the
   owner gate for the ready-made model) starts right after 2.1 as a task of its own, and only 2.9 waits for it; 2.2a to
-  2.7 go on. 2.10 waits for 2.7 and for the end of 2.9.
+  2.7 go on. 2.9 waits for 2.6, 2.7, 2.8 and H5; 2.9b for 2.9; 2.10 for 2.7 and for the end of 2.9b.
 - Preconditions for M0: the owner has pinned the sandbox image with Rust and allowed `index.crates.io` and
   `static.crates.io` (Handoff H1). First command of M0: `cargo --version` prints `1.101.0` or the newer pin; otherwise
   stop and ask the owner.
 - Before the merge of M0: the owner's licence and advisory check on its head is `ok` (H2a), because crates run code at
   build time and CI does not check them yet.
 - Preconditions for M1: M0 ended with a recorded classifier choice, and the owner's workflow part for Rust is merged
-  (H2b), so `ci-ok` covers the router.
+  (H2b), so `ci-ok` covers the router. If b2 or c2 was chosen, the CI log also shows that the job fetched its file
+  (D17).
 - Sandbox: 2 CPUs, 2.25 GiB memory, `linux/amd64`, no Docker. Run `cargo clean --manifest-path router/Cargo.toml` at the
   end of a run. arm64, the image, fuzzing and advisories are checked outside the sandbox only (H2a, H2b). A step of H2b
   that depends on a file is skipped until the file exists; the coordinator checks in the CI log that it ran in the
@@ -44,6 +45,8 @@ the `AGENTS.md` section "Dark Factory runs".
   validate --all --strict` and markdownlint pass, `scripts/safety-check.sh --base origin/main` prints only `ok`
 - [x] 1.3 Plan review round 2 and the owner's answers O1 to O8 folded in (design "Owner decisions"); check: `openspec
   validate --all --strict` and markdownlint pass, `scripts/safety-check.sh --base origin/main` prints only `ok`
+- [x] 1.4 Correction after the second review: every result of the M0 rule has an outcome, delivery of a ready-made model
+  is shown before the decision, own benchmark categories do not stop updates; check: as 1.3
 
 ## 2. M0 Spike and go/no-go
 
@@ -65,9 +68,10 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, rank rule, properties), then candidates, evidence, score
   and reason, the production scorer; check: the named tests pass
 - [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
-  bootstrap interval of a fixed case, the decision rule of D17 as a table, `--final` and the SHA-256), then `router-eval
-  accuracy`, `quality` and `report` over `models.json`, in process (D17, D18); check: the named tests pass and the
-  report on the tuning part has the keyword row
+  bootstrap interval of a fixed case, a negative quality difference counted as 0, every row of the decision table of
+  D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, `--final` and the SHA-256), then
+  `router-eval accuracy`, `quality` and `report` over `models.json`, in process (D17, D18); check: the named tests pass
+  and the report on the tuning part has the keyword row
 - [ ] 2.5b `router-eval latency` and `memory`, in process (M0 rows of D8), called by `scripts/router-check.sh --eval`;
   check: it prints p50, p95, maximum and peak memory and no `FAIL` for keywords
 - [ ] 2.6 `train.jsonl`, written by another task than 2.2a to 2.2c and without reading their files; check: `evalset.rs`
@@ -76,19 +80,29 @@ the `AGENTS.md` section "Dark Factory runs".
   check: training twice gives byte-equal weights and the tuning report has the rows (a), (b1) and (c1)
 - [ ] 2.8 Owner gate for model b2 (D17, owner decision O4): a sheet with one or more candidates and the six facts for
   each, all marked unconfirmed, then `ask_question` in which the owner confirms or sends the facts, names another
-  candidate or goes on without b2; nothing is downloaded; check: the owner's answer with the complete facts of one
-  candidate, or the reason for *not measured*, is in `RESULT.md`
-- [ ] 2.9 Only after approval in 2.8 and H5: fetch the approved file to a place outside the worktree, compare its
-  SHA-256 before anything reads it, train its layer on `train.jsonl`, add it behind the trait; check: a test with one
-  changed byte is refused before parsing, the tuning report has the rows (b2) and (c2), `git status` shows no model
-  file; otherwise the task ends as *not measured* with the reason in `RESULT.md`
-- [ ] 2.10 One final measurement of all available variants in one run (`router-eval report --final`; b2's file is
-  fetched and checked as in 2.9) and the decision by the rule of D17; check: `RESULT.md` has every row of D17, the
-  decision and the measured commit, the named command repeats it, and the table is in the coordinator's summary; when no
-  variant reaches the floor, `ask_question` and stop
-- [ ] 2.11 Keep the chosen classifier, delete code and weights of the others, keep all prompt files and the report; for
-  b2 or c2 first `ask_question` how the file reaches the image (D17); check: `scripts/router-check.sh --eval` passes,
-  and for b1 or c1 a fresh training gives the committed weights
+  candidate or goes on without b2, and names the place of delivery (D17; proposed: the project's own container
+  registry); nothing is downloaded; check: the owner's answer with the complete facts of one candidate and the place, or
+  the reason for *not measured* or *not shippable*, is in `RESULT.md`
+- [ ] 2.9 Only after approval in 2.8 and H5, and after 2.6 and 2.7: fetch the approved file to a place outside the
+  worktree, compare its SHA-256 before anything reads it, train its layer on `train.jsonl`, add it behind the trait;
+  check: a test with one changed byte is refused before parsing, the tuning report has the rows (b2) and (c2), `git
+  status` shows no model file; otherwise the task ends as *not measured* with the reason in `RESULT.md`
+- [ ] 2.9b Proof of delivery (D17), in a fresh sandbox run without a copy of the file: `router/model.json` and
+  `scripts/router-check.sh --fetch-model <dir>`; check: the command gets the file from the owner's place with the right
+  SHA-256 and the measurement on the tuning part starts with it, a wrong SHA-256 in a test copy of the pin ends with
+  `FAIL` and no file, `--eval` without the file is `FAIL` and with `--without-model` prints `note: model not checked`;
+  otherwise b2 and c2 are recorded as *not shippable* with the reason
+- [ ] 2.10 First one commit that fixes keywords, weights, settings, fixture and rule (D18); then one final measurement
+  of all available variants in one run (`router-eval report --final`; b2's file by `--fetch-model`, or as in 2.9 when it
+  is *not shippable*) and the decision by the rule of D17; check: `RESULT.md` has every row of D17, the decision and the
+  fixing commit, which is the measured one, `git diff` from it to the head shows no change of what it fixed, the named
+  command repeats the result, and the table is in the coordinator's summary; when no variant may ship, `ask_question`
+  with the table and stop before M1
+- [ ] 2.11 Keep the chosen classifier, and **always** the keyword code and its tables (D5: failed model start and
+  `ROUTER_CLASSIFIER=keywords`), also when b1 or b2 won alone; delete code and weights of the other variants, keep all
+  prompt files and the report; check: `scripts/router-check.sh --eval` passes with the chosen classifier in use (b2 or
+  c2: after `--fetch-model`), the table test of D5 still passes, and for b1 or c1 a fresh training gives the committed
+  weights
 
 ## 3. M1 Router service
 
@@ -117,9 +131,10 @@ the `AGENTS.md` section "Dark Factory runs".
   names (D3); check: the named tests pass
 - [ ] 4.3 Test first: `internal/database/router_evidence_live_test.go` and a `sqlmock` test, then the evidence query of
   D14 (equal times by row id); check: both pass under `scripts/df-check.sh --db`
-- [ ] 4.4 Test first: `internal/routersync/snapshot_test.go` (bytes, field list, 10000 tags, wrong score, size), then
-  the builder; check: its output is byte-equal to `router/testdata/contract/snapshot-v1.json` and the Rust test of 2.4a
-  still passes
+- [ ] 4.4 Test first: `internal/routersync/snapshot_test.go` (bytes, field list, 10000 tags, wrong score, a result in
+  category `my-own`, size), then the builder; check: its output is byte-equal to
+  `router/testdata/contract/snapshot-v1.json`, the Rust test of 2.4a still passes, and the test prints the build time of
+  a document just below 16 MiB for 6.5
 - [ ] 4.5 Test first: `cmd/server/router_sync_test.go` (both credential scenarios of the snapshot, both chat settings,
   no token configured, `ETag`, `304`, `503`), then the exact-path branch in `authMiddleware` and `GET /router/snapshot`
   (D14, D15) with Swagger; check: the named tests pass and `go test -short ./cmd/server/...` passes with no existing
@@ -135,8 +150,8 @@ the `AGENTS.md` section "Dark Factory runs".
   (D14); check: the named tests pass, including the file mode
 - [ ] 5.4 Rotation of both tokens (D15); check: the previous-token scenarios of `auth.rs`, `snapshot_file.rs` and
   `cmd/server/router_sync_test.go` pass
-- [ ] 5.5 Maximum age and `/readyz` with a test clock (D14); check: scenarios "Too old" and "Rejected answers do not
-  confirm" pass, the latter with the file unchanged and no new confirmation time
+- [ ] 5.5 Maximum age, also of a file found at start, and `/readyz` with a test clock (D14); check: scenarios "Too old"
+  and "Rejected answers do not confirm" pass, the latter with the file unchanged and no new confirmation time
 
 ## 6. M3 Decision records
 
@@ -151,6 +166,11 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 6.4 Test first: `router/service/tests/records.rs` and the record part of `privacy.rs`, then queue, sender, batch
   size, heartbeat and shutdown (D16); check: the named tests pass and the sent batch equals the contract file after
   fixed ids and times
+- [ ] 6.5 Peak memory of the release build once more with everything at once (M3 row of D8: refresh, old snapshot still
+  held, full record queue with a waiting batch), and the time from the start of a fetch of a document just below 16 MiB
+  to its activation; check: `scripts/router-check.sh --http` prints peak memory, answered and refused requests without a
+  `FAIL`, and `RESULT.md` holds them and the sum of build time (4.4), fetch and activation beside the 5 s of D14; a
+  missed value is reported to the owner
 
 ## 7. M4 Image and docs
 
@@ -180,20 +200,29 @@ Owner items that DF cannot push (guardrail or DF-protected paths) or cannot do:
   `docs/df/project.md` with the Rust commands of the check list.
 - **H2a on the finished M0 head, before its merge**: run `cargo deny --manifest-path router/Cargo.toml check` once on a
   machine with network and report `ok` or the findings. Without it no crate that runs code at build time enters `main`.
+  Repeat it when a `Cargo.toml`, `Cargo.lock` or `deny.toml` changed after the run.
 - **H2b after the merge of M0, before M1**: `.github/workflows/ci.yml`: a job `Router` in `ci-ok` that runs
   `scripts/router-check.sh --ci` and `cargo deny check`, builds both static targets with one pinned toolchain, starts
   both binaries, measures arm64 latency and runs the panic test with the `dist` profile. Two steps run only when their
   path exists: a short run of the fuzz targets (`router/fuzz`, from M1, with a pinned nightly; a long one weekly) and
   the build, scan, SBOM check and read-only start of the image (`router/Dockerfile`, from M4). Actions pinned to full
-  SHAs, least permissions, no secret.
+  SHAs, least permissions, no secret. **If b2 or c2 was chosen:** the job runs `scripts/router-check.sh --fetch-model`
+  before the checks and before the image build, from the place pinned in `router/model.json`; the place is readable
+  without a login, so the job needs no secret. The first run is the proof for CI (D17).
 - **H3 before the release**: `.github/workflows/release.yml` builds, scans, pushes and signs `pipimink-router` for both
   platforms from the same tag as the present image; each job has only the permissions it needs, actions are pinned to
-  full SHAs, no build cache is used, the SBOM names `serde`; the new package is set to public once.
+  full SHAs, no build cache is used, the SBOM names `serde`; the new package is set to public once. If b2 or c2 was
+  chosen, the workflow fetches the file with `--fetch-model` like CI, never from the model host.
 - **H4 after M0**: `scripts/df-check.sh` calls `scripts/router-check.sh` when `router/` exists; `renovate.json` covers
   Cargo and the router's base images; `docs/df/personas.md` names the Rust checks for `implementer` and `reviewer`.
 - **H5 inside M0, after the owner's approval in task 2.8**: allow exactly the two hosts of the approved sheet (page host
-  and file host), each by its full name and without a wildcard, for tasks 2.9 and 2.10, and remove both after 2.10. Not
+  and file host), each by its full name and without a wildcard, for tasks 2.9 to 2.10, and remove both after 2.10. Not
   needed when the owner goes on without b2. None of these hosts is known yet.
+  **Delivery, before 2.9b:** upload the approved file to the place named in 2.8 (proposed: the project's own container
+  registry), compare its SHA-256, make it readable without a login, and send its digest. Then allow in the DF project
+  the host of that place and, if it redirects downloads, its file host, each by its full name; which hosts these are is
+  read off the real download, not assumed. This access stays as long as b2 or c2 ships, otherwise it is removed after
+  2.10. Access of CI: H2b. Without the upload or the access b2 and c2 cannot win; the rest of M0 goes on.
 - **H6** `AGENTS.md`: "What NOT to assume" and "How routing works" say that model selection is done by an LLM (true only
   for proxy mode without a router); key files, API table, test commands. Joins the consolidated update of
   `release-2-0`.

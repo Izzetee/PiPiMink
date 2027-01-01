@@ -342,9 +342,10 @@ answer is `503 {"error":"no_safe_default"}`, at once. An empty candidate set alw
 | answer over HTTP | M1 | 2 KiB and 16 KiB, 20 candidates | 2000 sequential each | the same p95 limits, first body byte to end of answer |
 | large body over HTTP | M1 | 1 MiB | 200 sequential | p95 < 300 ms |
 | whole process | M1 | 32 parallel of 10 MiB, escaped text in `system` and `user`; 16 MiB snapshot | 10 rounds | peak < 512 MiB, answers only `200` or `503 busy` |
+| whole process, everything at once | M3 | the M1 load while a new 16 MiB snapshot is fetched and activated every 5 s, running decisions still hold the old one, and the record queue is full with a batch waiting for its retry | 10 rounds | the same; the numbers of answered and refused requests are printed |
 
-`router-eval` measures them against the release build, `scripts/router-check.sh --eval` runs the M0 rows and `--http`
-the M1 rows (D17, D19).
+The 504 MiB are an allocation target; only the last row tests it. `router-eval` measures against the release build,
+`scripts/router-check.sh --eval` runs the M0 rows and `--http` the M1 and, once built, the M3 row (D17, D19).
 
 ### D9 Decision log (decided; storage form approved as Q6)
 
@@ -478,9 +479,10 @@ counts and numbers.
 - **Withdrawing access at once.** A change in PiPiMink reaches a running router within 15 seconds, but a router without
   Management keeps the old rights for up to 72 hours, and the gateway does not prevent it. At once works only: a
   client: delete its gateway key; a model: remove it from the gateway's `llm.models`; one client's right to one model:
-  restart the router without its snapshot file, or delete the client's key. The gateway's decision cache (`ttl: 10m`)
-  adds its own time to every change made in PiPiMink; who needs changes within the 15 seconds leaves the `cache` block
-  out.
+  restart the router without its snapshot file, or delete the client's key. That restart does not empty the gateway's
+  decision cache, so a cached answer still counts until its `ttl` (here 10 minutes) ends, unless the operator turns the
+  cache off or empties it. The same time is added to every change made in PiPiMink; who needs changes within the 15
+  seconds (conditions: D14) leaves the `cache` block out.
 - **Also said there:** prompts and tokens cross the network between gateway, router and Management in clear text unless
   the operator puts TLS in front; disabling a model that is a profile's default ends that profile's default answers
   (`no_safe_default`).
@@ -525,12 +527,15 @@ Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0; another one
 ### D14 Snapshot from Management to the router (decided; the maximum age is owner decision O2)
 
 **Fetch, not push.** The router calls `GET /router/snapshot` at start and every 5 seconds with `If-None-Match`. So
-Management needs no router address, any number of routers works, and a router that starts late needs no special case. A
-change is active in the router within 15 seconds while both run without errors: at most 5 s builder cache, 5 s poll and
-a target of 5 s for build and transfer (measured with the largest test document). That target does not hold after a
-failure: a failed fetch waits 5, 10, 20, 40, then 60 seconds, so recovery takes up to 60 seconds more. Connect timeout 2
-s, total 10 s, body at most 16 MiB, redirects are not followed, proxy variables of the environment are ignored (also for
-D16).
+Management needs no router address, any number of routers works, and a router that starts late needs no special case.
+
+A change is active in the router **within 15 seconds under two conditions**: no fetch fails, and building, sending and
+activating the document together take at most 5 s. The sum is 5 s builder cache, 5 s poll and those 5 s; tasks 4.4 and
+6.5 measure them with the largest document. A slower fetch that still succeeds within its 10 s timeout makes it up to
+20 seconds. After a failure the router waits 5, 10, 20, 40, then 60 seconds, so recovery takes up to 60 seconds more.
+
+Connect timeout 2 s, total 10 s, body at most 16 MiB, redirects are not followed, proxy variables of the environment are
+ignored (also for D16).
 
 **Document**, schema 1 (`Content-Type: application/json`, deterministic bytes: fixed field order, sorted keys, no
 build time; `ETag` = quoted SHA-256 of the body):
@@ -560,10 +565,11 @@ data. Builder `internal/routersync/snapshot.go`; source is the database (models 
 so every Management replica gives the same bytes; a result is reused for 5 seconds. A database error → `503`.
 
 **Untrusted values.** Tags and scores come from models and judges, so one bad value must not stop all updates, client
-removals included. The builder keeps at most 64 strings per tag list, each at most 64 characters, and drops the rest. It
-leaves out a model with an unusable value (score outside 0 to 1, tags of a wrong shape) and logs the model's name. Then
-it checks its own result with the limits below, the 16 MiB included; a result that fails is not served: `503` and one
-error line with the cause.
+removals included. The builder keeps at most 64 strings per tag list, each at most 64 characters, and drops the rest.
+It leaves out results of categories other than the seven (PiPiMink allows own categories for benchmark tasks); the
+model stays, and its latency still counts all its results. It leaves out a model with an unusable value (score outside
+0 to 1, tags of a wrong shape) and logs the model's name. Then it checks its own result with the limits below, the 16
+MiB included; a result that fails is not served: `503` and one error line with the cause.
 
 ```sql
 SELECT model_name, source, category, AVG(score), COUNT(*), MAX(run_at), AVG(latency_ms)
@@ -597,8 +603,9 @@ not its `ETag` is invalid. The router sends `If-None-Match` only with the `ETag`
 rename; the directory is expected with `0700`. At start the file must be a regular file of at most 16 MiB + 256 bytes
 (no symbolic link), have a valid HMAC (current or previous sync token), a confirmation time not more than 5 minutes in
 the future, and pass the validation; otherwise it is ignored with one log line that names the cause (`missing`,
-`unreadable`, `bad_mac`, `in_future`, `invalid`, `too_old`) and the router waits for Management. An unwritable
-directory never stops decisions: one log line and `snapshot_store_errors_total`.
+`unreadable`, `bad_mac`, `in_future`, `invalid`, `too_old`) and the router waits for Management. A file found `too_old`
+at start is also deleted, like one that gets too old while the router runs. An unwritable directory never stops
+decisions: one log line and `snapshot_store_errors_total`.
 
 **Staleness.** Only two answers confirm: a `200` whose document was fully validated and activated, and a `304` to a
 request that carried the `ETag` of the active snapshot. A rejected document changes neither the confirmation time nor
@@ -686,7 +693,7 @@ monotonic clock.
   | `records` | array of 0 to 500 |
 
   Unknown fields and unknown reasons are ignored and not stored, so a later router may add one without a new number
-  (`routing-profiles` adds `not_allowed`, `user` and `cost_tier`).
+  (`routing-profiles` adds only the counter `not_allowed`; a record never holds the request's `user`).
 - **Records** (`internal/routersync/decisions.go`, handler in `cmd/server/router_sync_handlers.go`): each is checked
   (UUID, time not older than 7 days and not more than 5 minutes ahead, the identity rule of D4, names matching their
   patterns, `reason` ≤ 200 printable ASCII characters, known cause). Bad ones are skipped. The answer is
@@ -726,20 +733,47 @@ The sandbox reaches no model host, so the builder cannot look these facts up. He
 takes none from memory as a fact. The gate asks the owner to read the missing ones from the model's page in his own
 browser (the second host shows in the address of the finished download) and to send them. If a fact cannot be had, the
 candidate is out unless the owner answers how to go on. Possible answers: approve candidate X with these values, name
-another, or go on without b2. Only the approval leads to H5 (both hosts opened for tasks 2.9 and 2.10, closed after
-them).
+another, or go on without b2. Only the approval leads to H5 (both hosts opened for tasks 2.9 to 2.10, closed after
+them). The same question asks for the place of delivery (below).
 
 **Rules for the file.** Only a data format that cannot run code: safetensors, or ONNX without custom operators; never
 pickle. The downloaded file must have the SHA-256 of the gate before anything parses it, otherwise it is deleted and the
 owner is asked; the same check runs in the spike, in CI and at each start of the router. The file stays outside the
-worktree, is never committed to Git and never downloaded at run time. The inference crate's native libraries are named
-in `RESULT.md`. Before a "go" for b2 or c2 the owner decides how the file reaches the image. Proposed: he uploads it
-once as an artifact of the project's own container registry, and image build and CI fetch it by digest. A release build
-that downloads from the model host is excluded.
+worktree, is never committed to Git and never downloaded at run time; only the small layer trained on it is committed.
+The inference crate's native libraries are named in `RESULT.md`.
 
-**b2 never blocks the rest.** Only the final measurement waits for the owner's answer. No fitting candidate, a refusal,
+**Delivery of the file, shown before the decision.** The model hosts are closed after 2.10, so b2 and c2 can win only
+when another pinned way was shown to work first.
+
+- *Place:* the owner names it. Proposed: he uploads the approved file once as an artifact of the project's own container
+  registry, readable without a login, so that neither sandbox nor CI needs a secret. A build that downloads from the
+  model host is excluded.
+- *Pin:* `router/model.json` in Git holds place, digest, size and SHA-256. `scripts/router-check.sh --fetch-model <dir>`
+  is the only command that fetches the file; it compares the SHA-256 before anything parses it and deletes a wrong file.
+- *Proof (task 2.9b):* in a fresh sandbox run that has no copy, this command gets the file from the place and the
+  measurement starts with it. Without a proof before task 2.10 b2 and c2 are **not shippable**: they may still be
+  measured for the report with the file from the model host, but they cannot win.
+- *CI* cannot run the command before H2b. Its first run there repeats the proof, before M1 starts. If it fails and the
+  owner cannot repair the access, b2 and c2 become not shippable afterwards and the decision rule is applied again to
+  the numbers in `RESULT.md`, with the code of the measured commit.
+
+If b2 or c2 ships, each later check that needs the file gets it this way:
+
+| Check | Runs in | File |
+| --- | --- | --- |
+| final measurement (2.10) | sandbox | `--fetch-model` |
+| `scripts/router-check.sh --eval` and `--http` (2.11, 3.6, 6.5, section 8, later changes) | sandbox and CI job `Router` | `--fetch-model` first |
+| `dist` build and image (7.1, H2b, H3) | sandbox (build only), CI, release workflow | `--fetch-model` before the build, then copied in |
+| `cargo test` | sandbox and CI | none: a small synthetic test file; no check of b2 or c2 |
+
+`--eval` and `--http` are `FAIL` when the file cannot be had or when the classifier in use is not the chosen one: a
+silent change to keywords never passes. Only `--without-model` runs them on keywords; it then prints
+`note: model not checked` and never counts as a check of b2 or c2.
+
+**b2 never blocks the rest.** Only the final measurement waits for the owner's answers. No fitting candidate, a refusal,
 a wrong checksum, no crate that builds statically, or a load that does not fit 2 CPUs, 2.25 GiB and the small volume:
-the spike goes on with the other variants and `RESULT.md` reports b2 and c2 as *not measured*, with the reason.
+the spike goes on with the other variants and `RESULT.md` reports b2 and c2 as *not measured*, with the reason; without
+a proven delivery as *not shippable*.
 
 **Result** in `router/eval/RESULT.md`, written by `router-eval report`, per variant: correct-category share overall, per
 category and language; quality lost; difference to keywords with its interval; p50, p95, maximum for 2 KiB and 16 KiB
@@ -749,14 +783,33 @@ variants that lose are deleted afterwards; the report and all prompt files stay.
 
 **Decision rule**, on the final test part (D18), in this order:
 
-1. *Floor.* A variant qualifies only with 80 % correct overall and 65 % in every category and in every language. If none
-   does, keywords included, the spike stops before M1 and asks the owner with the table (owner decision O6).
-2. *Gain.* A variant with a local model qualifies only when it also has at least 5 percentage points more correct
+1. *Floor.* A variant may ship only with 80 % correct overall and 65 % in every category and in every language (owner
+   decision O6). For keywords this is the only condition; a missed latency or memory gate goes to the owner by D8.
+2. *Gain.* A variant with a local model may ship only when it also has at least 5 percentage points more correct
    categories than keywords, the 95 % interval of that difference lies above 0, no language is more than 2 points
-   worse, mean quality lost is not higher, and it meets the M0 gates of D8, D13's licences and the file rules above.
-3. *Winner.* The qualified variant with the highest share. All within 1 percentage point of it count as equal; then the
-   first of b1, c1, b2, c2 wins (no outside file before an outside file, one classifier before two).
-4. No local variant qualifies → keywords, if they reach the floor. Otherwise the stop of step 1 applies.
+   worse, mean quality lost is not higher, and it meets the M0 gates of D8, D13's licences and the file rules above; b2
+   and c2 also need the proven delivery.
+3. *Winner.* Of the local variants that may ship, the one with the highest share. All within 1 percentage point of it
+   count as equal; then the first of b1, c1, b2, c2 wins (no outside file before an outside file, one classifier before
+   two). If no local variant may ship, keywords win if they may.
+4. *Stop.* **No variant may ship, for whatever reason** → M0 stops before M1 and asks the owner with the table. This
+   covers the case that a local variant reaches the floor but misses step 2 while keywords miss the floor.
+
+The test of the rule (task 2.5a) has at least these rows; "floor" means overall and every slice:
+
+| Keywords | Local variants | Result |
+| --- | --- | --- |
+| 84 %, floor met | b1 86 % | keywords |
+| 84 %, floor met | b1 90 %, all of step 2 met | b1 |
+| 79 %, every slice above 65 % | b1 82 %, every slice above 65 %, gain 3 points | stop and ask |
+| 79 %, every slice above 65 % | b1 85 %, all of step 2 met | b1 |
+| 85 %, one slice 60 % | b1 79 % | stop and ask |
+| 84 %, floor met | b2 93 %, all of step 2 met except the delivery; b1 90 %, all met | b1 |
+| 79 %, every slice above 65 % | b2 93 %, all of step 2 met except the delivery; no other | stop and ask |
+| 84 %, floor met | b2 and c2 not measured; b1 and c1 miss the gain | keywords |
+
+Keywords and their tables always stay in the router, also when b1 or b2 wins alone: D5 needs them when the model cannot
+start and for `ROUTER_CLASSIFIER=keywords`.
 
 The sandbox measures `linux/amd64` on 2 CPUs; arm64 numbers come from CI (Handoff). Shared hardware: a failed latency
 run is repeated once before it counts.
@@ -779,14 +832,19 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
 - **Frozen.** The test part is committed before keywords or models are tuned. `router-eval` reads it only with
   `--final`; the report then holds its SHA-256, and a later change of a prompt or label makes the result invalid. After
   M0 the same call is only a regression check of the shipped variant.
+- **Fixed before the final run.** One commit fixes keywords, weights, settings and thresholds of all variants, the
+  fixture `models.json` and the decision rule; `RESULT.md` names it, and `--final` runs on it. Afterwards nothing is
+  tuned on the same test part. Repeating the run without a change is allowed (D17, latency); a new round of tuning
+  needs a freshly written test part.
 - `models.json`: a synthetic snapshot of 6 models with different strengths per category, one of them without results.
 - **Paired comparison.** All variants answer the same prompts. The difference to keywords is reported with a 95 %
   interval from 10000 paired bootstrap samples with a fixed seed. A gain of 5 points on 320 prompts can still be chance;
   the interval shows it.
 - **Quality lost** per prompt = `B` of the best allowed model for the true category minus `B` of the chosen model for
   the true category (0 to 1; `general`: the overall mean); reported as mean and p95. A default answer counts like any
-  other choice. A chosen model without `B` for that category counts with its overall mean, without that with 0. A prompt
-  for which no allowed model has `B` is left out and counted in its own column.
+  other choice. A chosen model without `B` for that category counts with its overall mean, without that with 0. The
+  loss is never negative: a difference below 0 counts as 0. A prompt for which no allowed model has `B` is left out and
+  counted in its own column.
 
 ### D19 Build, checks, image, release (decided; the separate image is owner decision O5)
 
@@ -797,10 +855,11 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
   `cargo test --locked`, `cargo build --locked --release`, a check that `Cargo.lock` is unchanged, that no dependency
   has another source and that every licence expression of `cargo metadata` is satisfied by the list of D13; prints `ok`
   or `FAIL` per step. `--eval` adds the M0 gates of D8, `--http` (from M1) its HTTP gates, `--ci` everything that exists
-  at that commit, so the workflow calls one command from the start.
+  at that commit, so the workflow calls one command from the start. `--fetch-model` and `--without-model`: D17.
 - **Crate check before `main`.** Crates run code at build time, and the sandbox has no advisory data. So M0 is merged
-  only after the owner has run `cargo deny --manifest-path router/Cargo.toml check` once on the M0 head with `ok` (H2a).
-  From M1 on CI runs it on every pull request.
+  only after the owner has run `cargo deny --manifest-path router/Cargo.toml check` on the M0 head with `ok` (H2a), and
+  again when a `Cargo.toml`, `Cargo.lock` or `deny.toml` changed after that. From M1 on CI runs it on every pull
+  request.
 - `panic = "unwind"` in every profile, `dist` included, because D8 catches panics; CI runs the panic test with `dist`.
 - **Sandbox fit** (2 CPUs, 2.25 GiB, no swap, small volume, `linux/amd64`): two build jobs, `debug = 0` for dev and test
   profiles, thin or no link-time optimisation in the default release profile, `cargo clean` at the end of a run. Peak
@@ -836,6 +895,7 @@ outside the profile.
 | `router/core/tests/score.rs` | D6 table, `decided`, weakness tag, latency, reason format, 500 random snapshots: winner is a candidate, is never level 0, never a lower level than another candidate; near-equal chain |
 | `router/core/tests/request.rs` | content parts, malformed bodies, repeated fields, depth, property test |
 | `router/core/tests/snapshot.rs` | contract file loads, invalid table, schema rule, unknown field, property test |
+| `router/eval/tests/report.rs` | shares, interval, quality lost never below 0, decision table of D17, frozen test part, `FAIL` without the chosen model |
 | `router/core/tests/evalset.rs` | counts per label and language, lengths, no equal text in two of the three files |
 | `router/service/tests/auth.rs` | token matrix, previous token, empty bearer, check before body, other paths and methods, operations listener |
 | `router/service/tests/limits.rs` | stalled header, idle and 257th connection, permits with a blocked classifier, rejection log rate |
@@ -847,7 +907,7 @@ outside the profile.
 | `router/service/tests/privacy.rs`, `metrics.rs`, `config.rs` | marker, metric names and values, start errors without the value |
 | `router/service/tests/gateway_example.rs` | example YAML against request fields, model names against `router-profiles.example.json`, `SETUP.md` holds it verbatim |
 | `internal/config/router_profiles_test.go`, `router_config_test.go` | profiles file table, sync token rules, reserved names |
-| `internal/routersync/snapshot_test.go`, `decisions_test.go` | byte-equal contract file, deterministic bytes, allowlist of fields, 10000 tags, wrong score, 16 MiB; record and envelope checks |
+| `internal/routersync/snapshot_test.go`, `decisions_test.go` | byte-equal contract file, deterministic bytes, allowlist of fields, 10000 tags, wrong score, own category, 16 MiB; record and envelope checks |
 | `internal/database/router_evidence_live_test.go` | latest per task, count, age, latency (PostgreSQL) |
 | `cmd/server/router_sync_test.go` | credential matrix, `ETag` and `304`, `503`, batch intake, heartbeat limits |
 | `internal/database/analytics_live_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` | proxy-only aggregates, new fields, migration 2, repeated batch |
@@ -890,6 +950,8 @@ listeners, two tokens, 180 days and factor 0.9, two results as minimum, workspac
 - [Evaluation prompts are synthetic and few] → a 5 point gain on 320 prompts can be chance, so the paired interval must
   lie above 0 as well; no real prompts.
 - [No candidate for b2 meets the rules] → the spike goes on without it and says so (D17).
+- [b2 or c2 wins, but later runs cannot get its file] → the delivery is shown before the decision, and a check without
+  the file fails or says that it does not count (D17).
 - [A switched-off default model ends the default answers of its profile] → deliberate (D8): an error instead of a model
   nobody may use; the log warns when the snapshot becomes active.
 - [Crates, musl and arm64 cross-build unverified] → first spike task; a C dependency that breaks the static build is

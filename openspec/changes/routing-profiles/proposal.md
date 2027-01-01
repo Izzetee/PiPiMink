@@ -26,16 +26,16 @@ Implementation is a later, separately run autonomous build project from this spe
 - **Resolution** for `POST /v1/route`: a `requested` name that is a profile wins (the gateway has already checked that
   the key may request it), subject to the subject's allowed profiles; otherwise the user's or client's default profile;
   otherwise the global default. Without a subject and without a default profile the answer is `403 unknown_client`,
-  whatever is requested (owner decision O8). A requested profile outside the subject's allowed profiles is answered from
-  the subject's default profile and counted, never rejected (a rejection would make the gateway serve that virtual
-  model's fallback). The request accepts an optional `user` field, used only when user subjects exist.
+  whatever a gateway client requests (owner decision O8). A requested profile outside the subject's allowed profiles is
+  answered from the subject's default profile and counted, never rejected (a rejection would make the gateway serve
+  that virtual model's fallback). The request accepts an optional `user` field, used only when user subjects exist.
 - **Candidates**: the available models among the profile's `models` (on the callout with a gateway provider only those
   of the gateway source), restricted by a category override; within one evidence level `tags` rank first. Never a model
   outside `models`, and an error instead of a default model that is not available.
 - **Storage moves to the database**: migration 4 adds `routing_profiles`, `routing_subjects`, `routing_model_costs`.
   The P1 file (`ROUTER_PROFILES_FILE`, version 1, or the new version 2) seeds an empty store once and stays the
   import format; import and export over the API (replace or merge, atomic); writes are serialised across replicas by a
-  database lock. The router gets a change with its next snapshot (schema 2), within 15 seconds while both run.
+  database lock. The router gets a change with its next snapshot (schema 2), within 15 seconds (conditions: P1 D14).
 - **Preview** `POST /admin/routing/preview`: "what would be chosen" for a sample prompt, with per-candidate scores and
   evidence, computed by the router; no LLM call, no log row, prompt never logged.
 - **Gateway snippet generator** `GET /admin/routing/gateway-snippet`: generic agentgateway v1.8.1 YAML for

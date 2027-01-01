@@ -248,7 +248,8 @@ the same model; `default_profile` replaces the default only when non-empty. Audi
   mode `0600`, never in a log line, a metric or a record, deleted when the file is too old (P1 D14); SETUP says that the
   router's volume then holds names that are often email addresses. The router reads schema 1 and 2 (1 maps as a version
   1 file; every model has `callout` true); contract files `snapshot-v1.json` (kept) and `snapshot-v2.json`. A write
-  reaches every router within 15 seconds while both sides run without errors (P1 D14; slower after a failure).
+  reaches every router within 15 seconds under the two conditions of P1 D14 (no failed fetch, at most 5 s for building,
+  sending and activating).
 - The start-up line of P1 reports profile and subject counts of the state.
 - P2 integration: `s.catalogExclusions` returns `cfg.GatewayCatalogExclude` plus every profile name of the state; issues
   (P2 D9) read its profiles and add `fallback_model_not_in_catalog` for an explicit `fallback_model` and
@@ -448,8 +449,8 @@ the subject may use (its `allowed_profiles`, or every profile when that list is 
 - `fallback_not_allowed`: when `F` is in no profile's `models`, one issue with `subject` `""`; otherwise one per subject
   whose non-empty `allowed_profiles` contains `p` and for which `F` is not allowed, with `subject` `<kind>:<name>`.
 - `fallback_reachable_by_denied`: one per profile, with the number of `subjects` whose non-empty `allowed_profiles`
-  lacks `p` and for which `F` is not allowed. They get `F` when their gateway key can request `p` and the router is
-  down.
+  lacks `p` and for which `F` is not allowed. They get `F` when their gateway key can request `p` and the router refuses
+  or does not answer.
 
 PiPiMink cannot see keys of unlisted clients, so the operator still has to check those (SETUP, P1 D12).
 
@@ -496,8 +497,9 @@ gateway key metadata `user` (the snippet then keys the cache per user), the API 
 and export, the seed rule, the 30-second propagation and the database lock that serialises writes across replicas, the
 15 seconds until a healthy router has a change and the gateway cache that comes on top, deleting a client (gateway key
 first), the names in the router's snapshot file, preview, the snippet generator and its parameters, `ROUTER_URL` and
-proxy mode behaviour with and without a router. `docs/examples/routing-profiles.example.json` (D3). Swagger annotations
-on every new handler, regenerated `docs/`. `CHANGELOG.md` under `[Unreleased]`.
+proxy mode behaviour with and without a router; `allowed_profiles` does not apply in proxy mode, where every caller who
+may chat can name any profile, as he can name any registry model today. `docs/examples/routing-profiles.example.json`
+(D3). Swagger annotations on every new handler, regenerated `docs/`. `CHANGELOG.md` under `[Unreleased]`.
 
 ## Test plan (for the builder)
 

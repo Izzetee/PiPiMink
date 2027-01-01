@@ -156,11 +156,11 @@ the start.
 
 ### Requirement: Profile resolution
 
-For a decision the service SHALL take the subject of `user` (when non-empty and a user subject exists) else of `client`.
-Without a subject and without a default profile it SHALL answer `403 unknown_client`, whatever is requested. If
-`requested` names a profile it SHALL use it, or, when the subject's allowed profiles lack it, the subject's default
-profile, and count `pipimink_router_not_allowed_total`. Otherwise it SHALL use the subject's default, else the global
-default.
+The subject SHALL be that of `user` (when non-empty and a user subject exists), else of `client`. Without a subject and
+a default profile a gateway request (`403`) or preview SHALL be rejected as `unknown_client` whatever it requests; only
+mode `proxy` takes the profile in `requested` directly. A requested profile SHALL be used, or, when the subject's
+allowed profiles lack it, the subject's default, counted in `pipimink_router_not_allowed_total`; otherwise the
+subject's, else the global default.
 
 #### Scenario: Resolution table
 
@@ -412,9 +412,9 @@ Otherwise the existing selector SHALL run unchanged. With `ROUTER_URL`, `GET /v1
 
 ### Requirement: Changes take effect without a restart
 
-A successful write SHALL be used by every running router within 15 seconds while both sides work without errors, and by
-the lists and the proxy of other Management instances within 30 seconds. Writes SHALL be serialised across instances, so
-no write is lost. A write whose snapshot would pass 16 MiB SHALL be refused.
+A successful write SHALL be used by every running router within 15 seconds while no fetch fails or takes over 5 seconds
+(`router-decision-api` D14), and by the lists and the proxy of other Management instances within 30 seconds. Writes
+SHALL be serialised across instances, so no write is lost. A write whose snapshot would pass 16 MiB SHALL be refused.
 
 #### Scenario: Change reaches the router
 

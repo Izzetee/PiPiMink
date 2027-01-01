@@ -13,8 +13,8 @@ reads the body. Every other request SHALL get `401 {"error":"unauthorized"}`. Ot
 #### Scenario: Valid router token
 
 - **WHEN** a valid body is posted with the current token, and again with the previous token
-- **THEN** both answers are `200`; with the current and the previous sync token they are `200` as well
-  (`router/service/tests/auth.rs`)
+- **THEN** both answers are `200`; with the current and the previous sync token and `mode` `proxy` or `preview` they are
+  `200` as well (`router/service/tests/auth.rs`)
 
 #### Scenario: Other credentials
 
@@ -236,9 +236,11 @@ time; that token SHALL open no other path.
 
 #### Scenario: One bad model does not stop updates
 
-- **WHEN** one model has 10000 strengths, another a stored score of 7, and a client is removed
+- **WHEN** one model has 10000 strengths, another a stored score of 7, a third a result in category `my-own` beside one
+  in `coding`, and a client is removed
 - **THEN** the document is served without that client, the first model has 64 strengths, the second is missing and named
-  in the log, and the router accepts the document (`internal/routersync/snapshot_test.go`)
+  in the log, the third is there with `coding` and without `my-own`, and the router accepts the document
+  (`internal/routersync/snapshot_test.go`)
 
 #### Scenario: Latest result per task
 
