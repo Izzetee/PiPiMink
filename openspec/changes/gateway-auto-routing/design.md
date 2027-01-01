@@ -42,12 +42,11 @@ least exposure; strings safe to hand to a configuration renderer.
 - **D5 Freshness window** (decided). `BENCHMARK_EXPORT_MAX_AGE` default `168h` (a weekly benchmark schedule plus slack).
   `stale` per category and per model, `max_age` in the document; PiPiMink does not hide stale data, the consumer
   decides.
-- **D6 Query and judge provenance** (decided). One read-only query: `SELECT model_name, source, category, AVG(score),
-  COUNT(*), array_agg(DISTINCT judge_model ORDER BY judge_model), MAX(run_at) ... GROUP BY model_name, source,
-  category`, joined in Go with `GetAllModels()` for `enabled`; same averaging as the leaderboard and routing, so all
-  three agree. `judges` per category lists every judge behind that average (R11); a consumer that trusts only one judge
-  can ignore categories with others. The former single top-level `judge` field (the configured judge) was dropped,
-  because it did not describe historical results.
+- **D6 Source and judge provenance** (decided; changed by `benchmark-v2`). The export reads the evidence the router reads
+  (`benchmark-v2` D9), joined in Go with `GetAllModels()` for `enabled`: complete categories of one yardstick each, own
+  ones included, never results of the old benchmark. So it may differ from the leaderboard until everything is measured
+  anew. `results` is the number of tasks; `judges` per category lists the judges of that yardstick (R11). The former
+  single top-level `judge` field was dropped, because it did not describe historical results.
 - **D7 Schema file, constraints and validation** (decided). `docs/schemas/benchmark-export.v1.json` (JSON Schema
   2020-12) is hand-written and reviewed (it is a contract, not generated). Constraints (S12): `source` and category
   names `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`; `model` and judge names `^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$`; `id` is
@@ -67,7 +66,7 @@ least exposure; strings safe to hand to a configuration renderer.
 - [Benchmark quality becomes a routing contract] → runner and scorer tests first (M1); `judges` per category tells
   consumers which judges produced the scores.
 - [Provider rename breaks `id`] → documented; renaming a provider is already a disruptive change in PiPiMink.
-- [Averages over all history hide regressions] → same semantics as today; a per-run or windowed score is a later
+- [Averages over all history hide regressions] → solved by `benchmark-v2`; formerly: same semantics as today; a per-run or windowed score is a later
   `schema_version` if needed.
 - [Gateway and PiPiMink disagree on categories] → `categories` lists PiPiMink's names; the mapping is explicit in the
   sync job.

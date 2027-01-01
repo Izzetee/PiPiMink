@@ -204,7 +204,7 @@ scores, and import (replace or merge) and export the routing document.
 ### Requirement: Gateway-backed models view
 
 The Models page SHALL show each model's source, a status in words (active, removed upstream with its date, disabled,
-untagged), benchmark coverage as categories with scores out of all categories, and the cost tier, editable through
+untagged), benchmark coverage as categories with scores out of all active categories, and the cost tier, editable through
 `PUT /admin/routing/model-costs`.
 
 #### Scenario: Removed model

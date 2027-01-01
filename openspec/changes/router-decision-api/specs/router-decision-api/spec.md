@@ -222,13 +222,20 @@ While it answers, the router SHALL open no network connection and wait for none:
 ### Requirement: Category detection
 
 The router SHALL map the decision input (text of all `system` messages and of the last `user` message, joined by
-newlines, cut to 16384 bytes on a UTF-8 boundary) to one benchmark category or `general`, for German and English, with
-the classifier chosen in milestone M0. A missing or damaged model file SHALL switch it to keywords, never stop it.
+newlines, cut to 16384 bytes on a UTF-8 boundary) to one benchmark category or `general`, for German and English: first
+to an own category of the operator by its confirmed words (design D5), else with the classifier chosen in milestone M0. A missing or damaged model file SHALL switch it to keywords, never stop it.
 
 #### Scenario: Classification table
 
 - **WHEN** the keyword classifier gets the German and English inputs of design D5
 - **THEN** each yields the listed category (`router/core/tests/classify.rs`)
+
+#### Scenario: Own category
+
+- **WHEN** the snapshot holds the categories and terms of the table in `benchmark-v2` design D10 and its inputs are
+  classified
+- **THEN** each yields the listed category, and the rows without one yield that of the classifier
+  (`router/core/tests/classify.rs`)
 
 #### Scenario: Only the last user message counts
 
@@ -282,10 +289,10 @@ test part SHALL not be used for tuning. None SHALL be a real user prompt.
 
 ### Requirement: Deterministic scoring
 
-The answer SHALL be a pure function of decision input, snapshot and time, by design D6: candidates rank by evidence
-level (results for the category, results for at least four categories, none), then by `0.6·B + 0.3·T + 0.1·L`, then, for
-scores within `1e-9` of the best remaining one, by name. A candidate without evidence SHALL never win a scored decision.
-The `reason` SHALL show the evidence level, the three parts and what decided.
+The answer SHALL be a pure function of decision input, snapshot and time, by design D6. Evidence level ranks first, then
+the benchmark score; among models equal to the best within the interval of D6 speed SHALL decide, then tags, then name. A
+candidate without evidence SHALL never win a scored decision. The `reason` SHALL show level, score, margin, latency and
+what decided.
 
 #### Scenario: Scoring table
 
@@ -294,8 +301,13 @@ The `reason` SHALL show the evidence level, the three parts and what decided.
 
 #### Scenario: Chain of near-equal scores
 
-- **WHEN** `m-c` scores 0.7, `m-b` 0.7 − 0.8e-9 and `m-a` 0.7 − 1.6e-9, in every input order
-- **THEN** the rank is `m-b`, `m-c`, `m-a` each time (`router/core/tests/score.rs`)
+- **WHEN** the two chains of design D6 are ranked in every input order
+- **THEN** the rank is the listed one each time (`router/core/tests/score.rs`)
+
+#### Scenario: Tags never beat a clearly better benchmark
+
+- **WHEN** 500 random snapshots are decided once as they are and once with random tags
+- **THEN** in both the winner's score is at most 0.10 below the best one of its level (`router/core/tests/score.rs`)
 
 #### Scenario: Unmeasured model does not win
 
@@ -305,7 +317,7 @@ The `reason` SHALL show the evidence level, the three parts and what decided.
 
 #### Scenario: Old results
 
-- **WHEN** `m-a` has 0.80 from 5 tasks 200 days ago and `m-b` 0.75 from 5 tasks 10 days ago, all else equal
+- **WHEN** `m-a` has 0.80 from 5 tasks 200 days ago and `m-b` 0.75 from 5 tasks 10 days ago, margins 0.01, all else equal
 - **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a`; with one of the five tasks of `m-a` (0.80) repeated 10
   days ago it is `m-a`, because the newest result sets the age (`router/core/tests/score.rs`)
 
@@ -401,22 +413,22 @@ as digests in constant time; that token SHALL open no other path.
 
 #### Scenario: One bad model does not stop updates
 
-- **WHEN** one model has 10000 strengths, another a stored score of 7, a third a result in category `my-own` beside one
-  in `coding`, and a client is removed
+- **WHEN** one model has 10000 strengths, another a stored score of 7, a third a result in the inactive category `my-own`
+  beside one in `coding`, and a client is removed
 - **THEN** the document is served without that client, the first model has 64 strengths, the second is missing and named
   in the log, the third is there with `coding` and without `my-own`, and the router accepts the document
   (`internal/routersync/snapshot_test.go`)
 
-#### Scenario: Latest result per task
+#### Scenario: Evidence of the benchmark
 
-- **WHEN** a model has two results for task `t1` (0.2, then 0.8 later) and one for `t2` (0.6) in `coding`
-- **THEN** the snapshot has score 0.7, `results` 2 and the later `last_run_at`; of two results of `t1` with the same
-  time the one with the higher row id counts
-  (`internal/database/router_evidence_live_test.go`, PostgreSQL)
+- **WHEN** a model has a complete `coding` result of `benchmark-v2` with score 0.7, margin 0.05 and 5 tasks, an own active
+  category with terms, and results of the old benchmark in `reasoning`
+- **THEN** the document has `coding` with these values and the latency of that category, the own category with its terms,
+  and nothing for `reasoning` (`internal/database/router_evidence_live_test.go`, PostgreSQL)
 
 #### Scenario: Nothing private in the document
 
-- **WHEN** the document is built for providers with base URLs and keys and for rows with prompts
+- **WHEN** the document is built for providers with base URLs and keys and for rows with prompts and example prompts of a category
 - **THEN** its field names equal the fixed list of the test and no URL, key or prompt occurs in it
   (`internal/routersync/snapshot_test.go`)
 

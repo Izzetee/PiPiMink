@@ -61,7 +61,7 @@ One change, five pull requests, each one review cycle and independently mergeabl
 | M0 | spike with go/no-go: workspace, evaluation sets, the pure scorer (D6), keywords, local models, measurement in process (D17, D18) | Rust | measured decision, no service |
 | M1 | the router service deciding from a fixture snapshot (D2 to D5, D8, D10, D11, D14 validation), measured over HTTP | Rust | runnable binary with a fixture snapshot |
 | M2 | snapshot endpoint and profiles file in Management; fetch and persistence in the router (D3, D14, D15) | Go, Rust | decisions on live data |
-| M3 | decision records: migration 2, intake, analytics, router queue (D9, D16) | Go, Rust | decision log |
+| M3 | decision records: migration 3, intake, analytics, router queue (D9, D16) | Go, Rust | decision log |
 | M4 | router image, example, docs (D12, D19) | Docker, docs | deployable router |
 
 M0 is kept code, not a throwaway: M1 continues with its crate, its production scorer, the evaluation sets and the tool.
@@ -175,14 +175,15 @@ Example exchange (fixture `router/testdata/contract/callout-request.json`):
 ```
 
 ```json
-{"model":"backend/model-b","reason":"category=coding evidence=category candidates=3 score=0.81 b=0.80 t=1.00 l=0.30 decided=benchmark","decision_id":"2f1c6a3e-8a4b-4c1d-9e2f-0a1b2c3d4e5f"}
+{"model":"backend/model-b","reason":"category=coding evidence=category candidates=3 score=0.80 margin=0.04 ms=840 decided=benchmark","decision_id":"2f1c6a3e-8a4b-4c1d-9e2f-0a1b2c3d4e5f"}
 ```
 
 ### D5 Category detection (normative start; M0 measures the final choice)
 
 The prompt decides the category and nothing else. Crate `pipimink-router-core` has one trait,
 `Classifier::classify(&self, input: &str) -> Category`, where `Category` is one of the seven benchmark categories or
-`general`. Five variants are measured in M0 (D17): **(a)** keywords in English and German, **(b1)** a small
+`general`. The operator's own categories come before it (below). Five variants are measured in M0 (D17): **(a)** keywords
+in English and German, **(b1)** a small
 self-trained model and **(b2)** a ready-made multilingual model, each inside the router on the CPU, **(c1)** and
 **(c2)** keywords with b1 or b2: the keyword result when its count leads the second category by at least 2, else the
 model's.
@@ -225,6 +226,13 @@ Table test (`router/core/tests/classify.rs`):
 | `Was ist die Hauptstadt von Australien?` | `factual-qa` |
 | `Hello there`, `Guten Morgen`, empty input | `general` |
 
+**Own categories** (`benchmark-v2` D10). Before the classifier runs, the snapshot's own categories are matched by the
+words the operator confirmed: fold as above; a term matches where it starts at the beginning of a word; each counts
+once, one with a space counts 2; the category with most points wins when it has at least 2, equal points by name (byte
+order). Without such a winner the classifier decides. So the result type is a built-in category, `general` or an own
+name; the classifier, its training and the M0 measurement know only the first two. Table test: the one of
+`benchmark-v2` D10, in `classify.rs`.
+
 M0 may change keywords only with a higher measured share on the tuning set (D18); the table test stays green or its
 changed rows are named in the M0 result.
 
@@ -233,31 +241,30 @@ never downloaded at run time; its SHA-256 is checked before it is parsed. `ROUTE
 missing, wrong (SHA-256 compiled in) or failing model never stops the router: it logs one line, sets
 `pipimink_router_classifier_info{kind="keywords"}` to 1 and decides with keywords.
 
-### D6 Scoring and missing evidence (normative; owner decision O1)
+### D6 Scoring and missing evidence (normative; owner decisions O1 and, in `benchmark-v2`, B2 and B4)
 
-Candidates = the profile's `models` that the snapshot lists as available with parsed tags. For category `c` and the
-decision time `now`:
+Candidates = the profile's `models` that the snapshot lists as available. For category `c` and the decision time `now`:
 
-**Evidence.** The snapshot holds per model and category `score` (mean of the **latest** result per benchmark task),
-`results` (number of distinct tasks) and `last_run_at` (the newest of them). A category counts as *measured* when
-`results ≥ 2`. **Age is the age of the category's newest result**: a benchmark run normally repeats a whole category,
-and an age per task would leave a category old for ever once a task is removed. Known limit: one repeated task makes the
-category count as fresh.
+**Evidence.** The snapshot holds per model and category `score`, `margin` (half the 95 % interval), `results` (number of
+distinct tasks), `latency_ms` and `last_run_at`, all from the yardstick that counts (`benchmark-v2` D8). A category
+counts as *measured* when `results ≥ 2`. **Age is the age of the category's newest result.**
 
-| Level | Condition | B |
+| Level | Condition | B and its margin h |
 | --- | --- | --- |
-| 2 `category` | `c` is measured | `score(c)`, times 0.9 when `last_run_at` is older than 180 days |
-| 1 `overall` | `c` is not measured (or is `general`) and at least 4 of the 7 categories are | mean of the measured categories' values, each with the same age factor |
+| 2 `category` | `c` is measured | `score(c)` and `margin(c)`, both times 0.9 when `last_run_at` is older than 180 days |
+| 1 `overall` | `c` is not measured (or is `general`) and more than half of the active categories are (4 of the built-in 7) | mean of the `n` measured categories' values, each with the same age factor; `h = sqrt(Σ h²) / n` |
 | 0 `none` | neither | no B; the model cannot win |
 
-`general` has no benchmarks of its own, so level 2 cannot occur for it; named categories and `general` may both use
-level 1 before the default answers. Candidates are ranked by **level first**, then by score. So a model without results
-for a category never beats one that has them, whatever its self-assessed tags say. When every candidate has level 0 the
-answer is the profile's `default_model` with cause `no_evidence`: the operator's own choice, not chance. A future
-`last_run_at` counts as `now`.
+Active categories are those of the snapshot field `categories`. `general` has no benchmarks of its own, so level 2
+cannot occur for it; named categories and `general` may both use level 1 before the default answers. Candidates are
+ranked by **level first**. So a model without results for a category never beats one that has them, whatever its
+self-assessed tags say. When every candidate has level 0 the answer is the profile's `default_model` with cause
+`no_evidence`: the operator's own choice, not chance. A future `last_run_at` counts as `now`.
+
+**Latency**: level 2 `latency_ms` of `c`, level 1 the mean of the known ones of the measured categories, else unknown.
 
 **T** (tags): lower-case each string of `strengths` and `weaknesses`. `1.0` if a strength contains a term of `c`; else
-`0.0` if a weakness contains one; else `0.5`. `general` → `0.5`.
+`0.0` if a weakness contains one; else `0.5`. `general` and own categories → `0.5`.
 
 | Category | Tag terms |
 | --- | --- |
@@ -269,23 +276,27 @@ answer is the profile's `default_model` with cause `no_evidence`: the operator's
 | `creative-writing` | `creative`, `story`, `poetry`, `fiction`, `narrative` |
 | `factual-qa` | `fact`, `knowledge`, `trivia`, `question-answer` |
 
-**L** (latency): over candidates with a `latency_ms`, `1 − (l − min) / (max − min)`; `0.5` when unknown, when fewer than
-two are known or when `max == min`.
+**Rank.** Repeat on the remaining models until none is left:
 
-**S** = `0.6·B + 0.3·T + 0.1·L` (start values). Benchmarks to tags stay 2:1; `routing-profiles` lets a profile weigh
-this quality part against latency and cost (owner decision O7). No cost term here.
+1. Take the highest level present; `best` = its model with the highest `B` (equal `B`: the smaller `h`, then the name).
+2. **Equal to the best** is every model `m` of that level with
+   `B(best) − B(m) ≤ min(0.10, sqrt(h(best)² + h(m)²)) + 1e-9`. The others are out of this round.
+3. **Speed**: of these keep the ones with a latency up to 1.2 times the lowest known one; when none is known, keep all.
+4. **Tags**: keep those with the highest `T`.
+5. The first by name (byte order) gets this rank.
 
-**Rank.** Take the highest level present and its best score `m`. All models of that level with `S ≥ m − 1e-9` are equal
-to the best one, and the first by name (byte order) wins. The next ranks repeat this on the remaining models. This is a
-total order; comparing pairs within `1e-9` is not and must not be used in a sort.
+Every comparison is against the best or the fastest of the round, never between neighbours, so the result is a total
+order that does not depend on the input order. "Equal" for pairs is not transitive and must not be used in a sort. The
+cap 0.10 (one point of the judge's scale) keeps a badly measured model from being equal to everything. No cost term
+here; `routing-profiles` adds it between speed and tags.
 
-**Reason** (at most 200 ASCII characters): `category=<c> evidence=<level> candidates=<n> score=<S> b=<B> t=<T> l=<L>
-decided=<d>`, two decimals each. `<d>` says what decided against the runner-up: `only` (one candidate), `evidence`
-(runner-up has a lower level), `name` (equal scores), else the part with the largest weighted lead, `benchmark`, `tags`
-or `latency` (equal leads in this order). It names the largest contribution, not the only cause: other parts may speak
-for the runner-up. Default answers: `default=<cause>`.
+**Reason** (at most 200 ASCII characters): `category=<c> evidence=<level> candidates=<n> score=<B> margin=<h> ms=<latency
+or none> decided=<d>`, two decimals for `score` and `margin`. `<d>` says what decided against the runner-up (rank 2):
+`only` (one candidate), `evidence` (it has a lower level), `benchmark` (it was not equal to the best of round 1), `latency`
+(it fell out in step 3), `tags` (step 4), `name`. Default answers: `default=<cause>`.
 
-Test cases (`router/core/tests/score.rs`; `m-a`, `m-b`, equal tags and latency unless stated, category `coding`):
+Test cases (`router/core/tests/score.rs`; `m-a`, `m-b`, no tags, latency 1000 ms, margin 0.04 per category unless
+stated, category `coding`, seven active categories):
 
 | Case | `m-a` | `m-b` | Winner, `decided` |
 | --- | --- | --- | --- |
@@ -293,19 +304,27 @@ Test cases (`router/core/tests/score.rs`; `m-a`, `m-b`, equal tags and latency u
 | unmeasured with best tags | 0.4 (5), no tag | none at all, strength `code-generation` | `m-a`, `evidence` |
 | unmeasured with good other categories | 0.4 (5) | four others at 0.95 | `m-a`, `evidence` |
 | single lucky result | 0.6 (5) | 1.0 (1) | `m-a`, `evidence` |
-| both only `overall` | four others at 0.7 (5 each) | four others at 0.8 (5 each) | `m-b`, `benchmark` |
-| old result discounted | 0.80 (5), 200 days old | 0.75 (5), 10 days old | `m-b`, `benchmark` (0.72 vs 0.75) |
+| both only `overall` | four others at 0.7 (5 each) | four others at 0.8 (5 each) | `m-b`, `benchmark` (interval 0.028) |
+| old result discounted | 0.80 (5), 200 days old, margin 0.01 | 0.75 (5), 10 days old, margin 0.01 | `m-b`, `benchmark` (0.72 vs 0.75) |
 | old but clearly better | 0.95 (5), 200 days old | 0.60 (5), 10 days old | `m-a`, `benchmark` (0.855 vs 0.60) |
-| mixed ages | 0.80 (5), newest 10 days, others 200 | 0.75 (5), 10 days old | `m-a`, `benchmark` (no factor) |
+| mixed ages | 0.80 (5), newest 10 days, others 200, margin 0.01 | 0.75 (5), 10 days old, margin 0.01 | `m-a`, `benchmark` (no factor) |
+| equal, one faster | 0.80, 1500 ms | 0.77, margin 0.03, 600 ms | `m-b`, `latency` (interval 0.05) |
+| equal, same speed | 0.80, 1000 ms | 0.77, 1100 ms, strength `code-generation` | `m-b`, `tags` |
+| equal, latency unknown | 0.80, unknown | 0.78, 900 ms | `m-b`, `latency` |
+| cap of the interval | 0.90, margin 0.43 | 0.75, margin 0.02, 100 ms | `m-a`, `benchmark` (0.15 > 0.10) |
 | weakness tag | 0.7 (5), weakness `code-generation` | 0.7 (5), no tag | `m-b`, `tags` |
-| parts disagree | 0.9 (5), weakness `code-generation` | 0.6 (5), strength `code-generation` | `m-b`, `tags` (0.59 vs 0.71) |
+| tags against benchmark | 0.9 (5), weakness `code-generation` | 0.6 (5), strength `code-generation` | `m-a`, `benchmark` |
 | nobody measured | none | none | `default_model`, `no_evidence` |
 | `general`, overall | 0.8, 0.7, 0.6, 0.5 in four (5 each) | three others at 0.99 (5 each) | `m-a`, `evidence` |
 | `general`, nobody | three at 0.99 (5 each) | none | `default_model`, `no_evidence` |
 | equal in everything | 0.7 (5) | 0.7 (5) | `m-a`, `name` |
 
-A further test ranks the scores `m-c` 0.7, `m-b` 0.7 − 0.8e-9, `m-a` 0.7 − 1.6e-9: `m-b` wins, and every input order
-gives the same rank list.
+Two chains, each with every input order:
+
+| `m-a` | `m-b` | `m-c` | Rank |
+| --- | --- | --- | --- |
+| 0.80, 1500 ms | 0.76, 1000 ms | 0.72, 500 ms (interval between any two 0.057) | `m-b`, `m-a`, `m-c` (by pairs `m-c` would beat `m-b`, `m-b` `m-a` and `m-a` `m-c`) |
+| 0.7 − 1.6e-9 | 0.7 − 0.8e-9 | 0.7, all with margin 0 | `m-b`, `m-c`, `m-a` |
 
 ### D7 No LLM in the decision (decided by the owner)
 
@@ -349,7 +368,7 @@ The 504 MiB are an allocation target; only the last row tests it. `router-eval` 
 
 ### D9 Decision log (decided; storage form approved as Q6)
 
-Migration `internal/database/migrations/sql/00002_routing_decision_source.sql`:
+Migration `internal/database/migrations/sql/00003_routing_decision_source.sql`:
 
 ```sql
 -- +goose Up
@@ -552,36 +571,31 @@ build time; `ETag` = quoted SHA-256 of the body):
     "backend/model-a": {
       "strengths": ["code-generation"],
       "weaknesses": [],
-      "latency_ms": 840,
-      "benchmarks": {"coding": {"score": 0.91, "results": 20, "last_run_at": "2026-12-01T08:00:00Z"}}
+      "benchmarks": {
+        "coding": {"score": 0.91, "margin": 0.03, "results": 20, "latency_ms": 840, "last_run_at": "2026-12-01T08:00:00Z"}
+      }
     }
-  }
+  },
+  "categories": {"coding": [], "tax-letters": ["einspruch", "steuer"]}
 }
 ```
 
-`models` holds only available models that a profile names and whose tags parse as an object; `latency_ms` may be
-`null`; the order of `models` in a profile is kept. It holds no prompt, benchmark answer, provider address, key or user
-data. Builder `internal/routersync/snapshot.go`; source is the database (models and the query below) plus the profiles,
+`models` holds only available models that a profile names; unreadable tags become empty lists; `latency_ms` may be
+`null`; the order of `models` in a profile is kept. `categories` holds every active category (`benchmark-v2` D10) with
+the words the operator confirmed for it, empty for built-in ones. `margin`, the latency per category and `categories`
+were added to schema 1 before anything was built, so the number stays 1. It holds no prompt, also no example prompt of a
+category, no benchmark answer, provider address, key or user
+data. Builder `internal/routersync/snapshot.go`; source is the database (models and the evidence below) plus the profiles,
 so every Management replica gives the same bytes; a result is reused for 5 seconds. A database error → `503`.
 
 **Untrusted values.** Tags and scores come from models and judges, so one bad value must not stop all updates, client
 removals included. The builder keeps at most 64 strings per tag list, each at most 64 characters, and drops the rest.
-It leaves out results of categories other than the seven (PiPiMink allows own categories for benchmark tasks); the
-model stays, and its latency still counts all its results. It leaves out a model with an unusable value (score outside
-0 to 1, tags of a wrong shape) and logs the model's name. Then it checks its own result with the limits below, the 16
+It leaves out results of categories that are not active; the model stays. It leaves out a model with an unusable value
+(score or margin outside 0 to 1) and logs the model's name. Then it checks its own result with the limits below, the 16
 MiB included; a result that fails is not served: `503` and one error line with the cause.
 
-```sql
-SELECT model_name, source, category, AVG(score), COUNT(*), MAX(run_at), AVG(latency_ms)
-FROM (SELECT DISTINCT ON (model_name, source, category, task_id)
-             model_name, source, category, score, run_at, latency_ms
-      FROM benchmark_results
-      ORDER BY model_name, source, category, task_id, run_at DESC, id DESC) latest
-GROUP BY model_name, source, category
-```
-
-Model latency = the mean over all its latest results. The present functions stay as they are for the console and the
-proxy selector.
+**Evidence** comes from `EvidenceForRouter()` of `benchmark-v2` D9: complete categories of one yardstick per category,
+never results of the old benchmark. There is no query of its own here.
 
 **Versions.** `schema` is an integer. Management emits exactly one; a router accepts its own and the previous one. A new
 field that would change a decision when ignored needs a new number; other unknown fields are ignored. Upgrade the router
@@ -590,8 +604,10 @@ breaks the former dependency cycle: **schema 1 carries the profiles of the file*
 `routing-profiles`; that change later raises the schema to 2 (weights, tags, overrides, subjects, cost tiers) and feeds
 it from the database.
 
-**Validation** in `core`, the same for network and disk: the limits of D3, scores finite in 0 to 1, `results` 0 to
-1000000, RFC 3339 times, known categories only, the tag limits above, `default_model` in `models` of its profile, at
+**Validation** in `core`, the same for network and disk: the limits of D3, scores and margins finite in 0 to 1, `results` 0
+to 1000000, RFC 3339 times, at most 57 categories whose names are built-in or match `^[a-z0-9][a-z0-9_-]{0,39}$` and are
+not `general`, at most 40 terms of 3 to 64 characters without control characters each and none for a built-in one,
+`benchmarks` only for listed categories, the tag limits above, `default_model` in `models` of its profile, at
 most 20000 models. An invalid snapshot is rejected as a whole; the last good one stays active. A body whose SHA-256 is
 not its `ETag` is invalid. The router sends `If-None-Match` only with the `ETag` of the active, validated snapshot; a
 `304` to a request without it counts as `invalid`.
@@ -674,7 +690,7 @@ monotonic clock.
   "counters": {"served": 12, "defaults": 1, "rejected": {"unauthorized": 0}, "records_dropped": 0},
   "records": [
     {"decision_id": "2f1c6a3e-8a4b-4c1d-9e2f-0a1b2c3d4e5f", "decided_at": "2026-12-01T08:09:58.120Z", "client": "chat-ui",
-     "profile": "standard", "requested": "auto", "model": "backend/model-b", "reason": "category=coding evidence=category candidates=3 score=0.81 b=0.80 t=1.00 l=0.30 decided=benchmark",
+     "profile": "standard", "requested": "auto", "model": "backend/model-b", "reason": "category=coding evidence=category candidates=3 score=0.80 margin=0.04 ms=840 decided=benchmark",
      "fallback_reason": "", "duration_us": 840}
   ]
 }
@@ -836,7 +852,8 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
   fixture `models.json` and the decision rule; `RESULT.md` names it, and `--final` runs on it. Afterwards nothing is
   tuned on the same test part. Repeating the run without a change is allowed (D17, latency); a new round of tuning
   needs a freshly written test part.
-- `models.json`: a synthetic snapshot of 6 models with different strengths per category, one of them without results.
+- `models.json`: a synthetic snapshot of 6 models with different scores, margins and latencies per category, one of them
+  without results, and no own category.
 - **Paired comparison.** All variants answer the same prompts. The difference to keywords is reported with a 95 %
   interval from 10000 paired bootstrap samples with a fixed seed. A gain of 5 points on 320 prompts can still be chance;
   the interval shows it.
@@ -891,8 +908,8 @@ outside the profile.
 
 | File | Covers |
 | --- | --- |
-| `router/core/tests/classify.rs` | D5 table, folding, 16 KiB cut on a UTF-8 boundary, category names equal the contract file |
-| `router/core/tests/score.rs` | D6 table, `decided`, weakness tag, latency, reason format, 500 random snapshots: winner is a candidate, is never level 0, never a lower level than another candidate; near-equal chain |
+| `router/core/tests/classify.rs` | D5 table, own categories, folding, 16 KiB cut on a UTF-8 boundary, category names equal the contract file |
+| `router/core/tests/score.rs` | D6 table, both chains, `decided`, reason format, 500 random snapshots: winner is a candidate, is never level 0, never a lower level than another candidate, never more than 0.10 below the best |
 | `router/core/tests/request.rs` | content parts, malformed bodies, repeated fields, depth, property test |
 | `router/core/tests/snapshot.rs` | contract file loads, invalid table, schema rule, unknown field, property test |
 | `router/eval/tests/report.rs` | shares, interval, quality lost never below 0, decision table of D17, frozen test part, `FAIL` without the chosen model |
@@ -908,9 +925,9 @@ outside the profile.
 | `router/service/tests/gateway_example.rs` | example YAML against request fields, model names against `router-profiles.example.json`, `SETUP.md` holds it verbatim |
 | `internal/config/router_profiles_test.go`, `router_config_test.go` | profiles file table, sync token rules, reserved names |
 | `internal/routersync/snapshot_test.go`, `decisions_test.go` | byte-equal contract file, deterministic bytes, allowlist of fields, 10000 tags, wrong score, own category, 16 MiB; record and envelope checks |
-| `internal/database/router_evidence_live_test.go` | latest per task, count, age, latency (PostgreSQL) |
+| `internal/database/router_evidence_live_test.go` | evidence of `benchmark-v2` reaches the document, old results do not (PostgreSQL) |
 | `cmd/server/router_sync_test.go` | credential matrix, `ETag` and `304`, `503`, batch intake, heartbeat limits |
-| `internal/database/analytics_live_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` | proxy-only aggregates, new fields, migration 2, repeated batch |
+| `internal/database/analytics_live_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` | proxy-only aggregates, new fields, migration 3, repeated batch |
 
 ## Owner decisions (plan gate)
 
@@ -928,15 +945,19 @@ the planning pull request. The German text is in the artifact `decisions.md` of 
 | O7 | weights of a profile | One quality weight per profile; benchmarks to tags stay 2:1. | D6; `routing-profiles` D3 |
 | O8 | unlisted client | Without a default profile it is always refused, whatever it requests. This applies to gateway clients only: in mode `proxy` the profile named by the request applies, also without a default profile (confirmed by the owner on 2027-01-01). | D4; `routing-profiles` D6, D7a |
 
+**Changed later by `benchmark-v2`** (its table "Owner decisions" holds the owner's answers B1 to B6): O7's ratio of
+benchmarks to tags (B2: tags only break ties), the meaning of "equal" (B4) and own categories in the router (B3). O1
+stays; "4 of 7" reads "more than half of the active categories".
+
 Decided without a question (reversible): fetch instead of push and its 5 seconds, HMAC on the file, queue sizes, two
 listeners, two tokens, 180 days and factor 0.9, two results as minimum, workspace paths, crates, milestones.
 
 ## Conflicts with neighbouring changes
 
 - `gateway-catalog`, `routing-profiles`, `console-2`, `release-2-0`: their Go routing assumptions are changed in the
-  same pull request as this plan. Migration numbers stay 2, 3, 4.
-- `gateway-auto-routing` exports `AVG(score)` over all history; the router uses the latest result per task. Both are
-  documented; the numbers may differ for a model with repeated runs. No change there.
+  same pull request as this plan. Migration numbers are 3, 4 and 5, because `benchmark-v2` M1
+  merges first with 2.
+- `benchmark-v2` supplies the evidence; M2 here waits for its M3. `gateway-auto-routing` exports the same evidence.
 - `user-token-expiry` also edits `internal/config/config.go` (one place); it is merged first.
 
 ## Risks / Trade-offs
@@ -946,7 +967,7 @@ listeners, two tokens, 180 days and factor 0.9, two results as minimum, workspac
   `no_evidence` and SETUP say what to do.
 - [A weak but measured model beats an unmeasured strong one] → deliberate: the profile names only models the operator
   allows; the cure is a benchmark run.
-- [Judges differ between runs] → scores of different judge models are not normalised; known limit, as today.
+- [Judges differ between runs] → `benchmark-v2` D5 and D8: one yardstick per category, severity of each judge allowed for.
 - [Evaluation prompts are synthetic and few] → a 5 point gain on 320 prompts can be chance, so the paired interval must
   lie above 0 as well; no real prompts.
 - [No candidate for b2 meets the rules] → the spike goes on without it and says so (D17).
@@ -979,7 +1000,7 @@ model (now `503`, D8). The owner answered O1 to O8; his merge of the planning pu
 
 ## Migration Plan
 
-1. Deploy the new Management image: migration 2 runs at start (or `pipimink migrate` first when
+1. Deploy the new Management image: migration 3 runs at start (or `pipimink migrate` first when
    `DATABASE_MIGRATE_ON_START=false`). Without `ROUTER_SYNC_TOKEN` nothing else changes.
 2. Benchmark the allowed models, write the profiles file, set `ROUTER_SYNC_TOKEN`, restart Management.
 3. Start the router, wait for `/readyz`, then add the virtual model to the gateway.
@@ -990,5 +1011,5 @@ new columns stay and are ignored.
 ## PR text
 
 The text of the planning pull request is kept in the pull request itself. Each build milestone states: database schema
-(M3: migration 2; else none), HTTP API (M2, M3: two `/router/` paths; M3: fields of the decision list), environment
+(M3: migration 3; else none), HTTP API (M2, M3: two `/router/` paths; M3: fields of the decision list), environment
 variable names (D3), `providers.json` fields (none), Docker image (M4: new router image; Go image unchanged).

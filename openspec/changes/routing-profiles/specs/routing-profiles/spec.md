@@ -13,7 +13,7 @@ and how proxy mode uses the same profiles.
 A profile SHALL have a name matching `^[a-z0-9][a-z0-9_-]{0,63}$`, 1 to 200 unique `models` matching the model name
 pattern of `gateway-catalog`, a `default_model` among them, and optional `description` (≤ 200 characters), `tags`
 (≤ 20), `fallback_model`, `reasoning_effort`, `weights` and `category_overrides`, validated as design D3 lists. Defaults:
-weights `quality` 0.9, `latency` 0.1, `cost` 0; fallback = default model.
+weights `quality` 1, `latency` 0, `cost` 0; fallback = default model.
 
 #### Scenario: Valid example document
 
@@ -23,7 +23,7 @@ weights `quality` 0.9, `latency` 0.1, `cost` 0; fallback = default model.
 #### Scenario: Invalid profiles
 
 - **WHEN** the validation table of design D3 is applied (bad name, no models, duplicate model, model with a space,
-  default outside models, a profile name as model or fallback, weight 1.5, all weights 0, unknown category override,
+  default outside models, a profile name as model or fallback, weight 1.5, all weights 0, malformed category override name,
   override model outside models, 21 tags, `reasoning_effort` `max`, unknown field)
 - **THEN** each answers `400` with `{"error":"invalid_profile","field":<path>,"message":<text>}` and the listed field
   path (`internal/routingdoc/profile_test.go`, `cmd/server/routing_handlers_test.go`)
@@ -120,7 +120,7 @@ validate the resulting state as a whole and apply it in one transaction, or chan
 #### Scenario: Version 1 import
 
 - **WHEN** `router-profiles.example.json` from P1 is imported
-- **THEN** each profile has weights 0.9/0.1/0, no tags, fallback equal to its default, and each client becomes a client
+- **THEN** each profile has weights 1/0/0, no tags, fallback equal to its default, and each client becomes a client
   subject without allowed profiles (`internal/routingdoc/document_test.go`)
 
 #### Scenario: Former P1 files
@@ -184,20 +184,27 @@ subject's, else the global default.
 
 ### Requirement: Weighted scoring
 
-Candidates SHALL rank by P1's evidence level first, whatever tags and weights say, then by the profile's tags, then by
-the score `wq·Q + wl·L + wc·C` with weights normalised to sum 1, `Q = (2·B + T)/3` and `B`, `T`, `L` as P1 defines them,
-and `C = (5 − tier)/4`, or 0.5 without a tier. With the default weights the score SHALL equal P1's score for every
-input.
+Candidates SHALL rank by P1's evidence level first, whatever tags and weights say, then by the score
+`wq·B + wl·L + wc·C` of design D7 with weights normalised to sum 1 and `C = (5 − tier)/4`, or 0.5 without a tier. Among
+candidates equal to the best remaining one within the interval of D7, speed SHALL decide, then the cost tier, then the
+profile's tags, then P1's tags, then the name.
 
 #### Scenario: Default weights
 
-- **WHEN** the effective weights of a profile with default weights are read for benchmarks, tags, latency and cost
-- **THEN** they are 0.6, 0.3, 0.1 and 0 within 1e-12 (`router/core/tests/score.rs`)
+- **WHEN** the effective weights of a profile with default weights are read for quality, latency and cost
+- **THEN** they are 1, 0 and 0 (`router/core/tests/score.rs`)
 
 #### Scenario: P1 equivalence
 
-- **WHEN** 500 generated snapshots are scored once with P1's formula and once with default weights
-- **THEN** every score differs by less than 1e-9 and every winner is the same (`router/core/tests/score.rs`)
+- **WHEN** 500 generated snapshots without cost tiers are ranked once by P1's rule and once with default weights and no
+  profile tags
+- **THEN** every rank list is the same (`router/core/tests/score.rs`)
+
+#### Scenario: Cost after speed
+
+- **WHEN** with default weights `m-a` (tier 4, 1000 ms) has 0.80 and `m-b` (tier 1, 1100 ms) 0.77, margins 0.04, and then
+  `m-b` needs 2000 ms
+- **THEN** the answers are `m-b` with `decided=cost` and `m-a` with `decided=latency` (`router/core/tests/score.rs`)
 
 #### Scenario: Cost weight decides
 
@@ -220,17 +227,29 @@ input.
 
 Candidates SHALL be the available models among the profile's `models` (for a gateway request only those marked
 `callout`), restricted to the override models when `category_overrides` has the classified category. This restriction
-SHALL hold also when none of them is available or measured; the default model then answers. Within one evidence level,
-candidates with a profile tag in their lower-cased strengths SHALL rank before the others. A model outside `models`
+SHALL hold also when none of them is available or measured; the default model then answers. A profile tag in a model's
+lower-cased strengths SHALL only break a tie that benchmark, speed and cost leave. A model outside `models`
 SHALL never be a candidate.
 
 #### Scenario: Tags on both paths
 
 - **WHEN** profile `auto-coding` lists `m-a`, `m-g` (both gateway source) and `m-d` (direct source) with tag `code`, all
-  measured for the category, `m-g` and `m-d` have strength `code-generation`, `m-a` has none and the best benchmarks,
-  and a gateway provider is enabled
+  measured for the category with equal scores, latency and tiers, `m-g` and `m-d` have strength `code-generation`, `m-a`
+  has none, and a gateway provider is enabled
 - **THEN** a gateway request gets `m-g` with `decided=profile_tags`, and the proxy gets `m-g` or `m-d`, never `m-a`
   (`router/core/tests/candidates.rs`)
+
+#### Scenario: Benchmark before profile tags
+
+- **WHEN** in the same profile `m-a` has 0.9 and `m-g` and `m-d` 0.7, margins 0.04
+- **THEN** both paths with `m-a` available get `m-a` with `decided=benchmark` (`router/core/tests/candidates.rs`)
+
+#### Scenario: Override for an own category
+
+- **WHEN** the override for the own category `tax-letters` names `m-b`, a prompt matches its terms, and then the category
+  is deleted
+- **THEN** the answer is `m-b`, and afterwards all candidates compete; a `PUT` of a profile with that override is then
+  `400 invalid_profile` (`router/core/tests/candidates.rs`, `cmd/server/routing_handlers_test.go`)
 
 #### Scenario: Evidence before tags
 

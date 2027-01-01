@@ -1,0 +1,125 @@
+# Tasks: benchmark-v2 (plan only)
+
+Section 1 is this planning change. Sections 2 to 6 are the build tasks (milestones M1 to M5, one PR each); they stay
+unticked here. "Test first" means the named test is written and seen failing before the code.
+
+## Dark Factory execution
+
+The build tasks run in the Dark Factory (DF) project `PPM` with the personas of `docs/df/personas.md` and the rules of
+the `AGENTS.md` section "Dark Factory runs".
+
+- Units: each milestone is one coordinator task and one pull request into `main`; the owner merges each. A numbered task
+  is one `implementer` iteration (`base_task` = the coordinator task, `depends_on` the previous iteration with kind
+  `done`), followed by a `reviewer` task. `security` runs once per milestone and for 2.3, 2.4, 3.1, 3.3, 4.3 and 5.1
+  (untrusted model text, patterns, data that leaves, admin paths). `a11y-reviewer` runs for every iteration of M5.
+- Order: M1 `depends_on` `user-token-expiry` (kind `done`) and may run beside `router-decision-api` M0 and M1, which touch
+  only `router/`. M2 to M4 each on the milestone before. `router-decision-api` M2 `depends_on` M3. So the router cannot
+  decide for real traffic before this benchmark works.
+- Migration: M1 merges before `router-decision-api` M3. First command of M1:
+  `git ls-tree --name-only origin/main internal/database/migrations/sql/`; when number 2 is taken, use the next free one
+  and tell the coordinator to have the open plans corrected (design D2).
+- M5 precondition: `git show origin/main:openspec/changes/console-2/design.md` or this change's design on `origin/main`
+  names the approved frames of design D15; else stop and ask the owner. It `depends_on` `console-2` M4.
+- No real model is called in a test: stub servers only. No provider key exists in the sandbox.
+- Final checks (section 7). Completion per role as in the `AGENTS.md` section.
+
+## 1. Plan (this change)
+
+- [x] 1.1 Proposal, design, spec, tasks and the edits of neighbouring changes; check: `openspec validate --all --strict`
+  and markdownlint pass
+- [x] 1.2 Owner's answers folded in (design "Owner decisions"); check: as 1.1
+
+## 2. M1 Storage, tasks, judges, categories
+
+- [ ] 2.1 Test first: `migrate_sqlmock_test.go` (latest version 2, no gap), `migrate_live_test.go` and
+  `internal/database/benchmark_v2_live_test.go` "Upgrade keeps edits" without the new tasks, then
+  `00002_benchmark_v2.sql` (D2); check: pass under `scripts/df-check.sh --db`
+- [ ] 2.2 Test first: `cmd/server/config_handlers_test.go` "Old form", then the task fields in `internal/benchmark/task.go`,
+  store and handler (D3); check: the scenario passes and no existing test is changed
+- [ ] 2.3 Test first: `internal/benchmark/checks_test.go`, then checks and the answer score (D3); check: scenarios
+  "Weighted score" and "Check table" pass
+- [ ] 2.4 Test first: `internal/benchmark/terms_test.go`, then name rules, suggestion and matching (D10); check: scenarios
+  "Suggestion" and "Matching table" pass
+- [ ] 2.5 Test first: `internal/benchmark/panel_test.go`, then family detection, panel rules and facts (D5, D9); check:
+  "Own family excluded" and "One judge" pass
+- [ ] 2.6 Test first: `cmd/server/benchmark_admin_handlers_test.go`, then the endpoints for judges, settings, categories,
+  suggestion and facts (D16), `facts` in `GET /models`, deletion with the model, Swagger; check: "Invalid categories",
+  "Family corrected by the operator", "Facts" and "Access" pass
+
+## 3. M2 Runs
+
+- [ ] 3.1 Test first: `internal/benchmark/judge_prompt_test.go`, then the request of D4; check: the five scenarios that
+  name this file pass
+- [ ] 3.2 Test first: `internal/benchmark/verdict_test.go` with a test clock and stub servers for the three provider
+  formats, then parsing, validity and retries; check: the named scenarios pass
+- [ ] 3.3 Test first: `internal/benchmark/run_test.go` and `imports_test.go`, then the run over panel and answers with
+  second pass and `judge_down` (D6), storing through an interface; check: "Judge down", "What leaves" (run part), "Logs"
+  and "No process start" pass
+- [ ] 3.4 Test first: run part of `benchmark_v2_live_test.go`, then run, answer and verdict store with index, heartbeat
+  and clean-up; check: "Two starts" and "Shutdown, crash and resume" (store part) pass under `scripts/df-check.sh --db`
+- [ ] 3.5 Test first: `internal/benchmark/estimate_test.go`, then estimate and call counter (D7); check: "Worked example"
+  passes
+- [ ] 3.6 Test first: `cmd/server/benchmark_runs_test.go`, then start, resume, limit, shutdown, scheduler and the present
+  endpoints on the new run (D6, D7, D16), old runner removed, Swagger; check: "Two starts", "Limit", "Edit during a run"
+  and "Shutdown, crash and resume" pass and `go test -short ./cmd/server/...` passes
+
+## 4. M3 Evaluation and evidence
+
+Merged only together with or right after M2: between them new runs are stored but not yet shown. No release in between.
+
+- [ ] 4.1 Test first: `internal/benchmark/severity_test.go`, then the fit (D5); check: "Severity table" and "Two families
+  without a link" (unit part) pass
+- [ ] 4.2 Test first: `internal/benchmark/evaluate_test.go` and `yardstick_test.go`, then score, margin and yardstick (D8);
+  check: "Interval table", "Order does not matter" and "Other categories untouched" pass
+- [ ] 4.3 Test first: evaluation part of `benchmark_v2_live_test.go`, then `benchmark_scores`, the counting yardstick and
+  `EvidenceForRouter()` (D8, D9); check: "One missing judgement", "Yardstick change", "Two families without a link" and
+  "What leaves" pass under `scripts/df-check.sh --db`
+- [ ] 4.4 Test first: "After the upgrade" and "New model", then the readers of D11, `benchmarkState` and the evidence
+  endpoint; check: both pass
+- [ ] 4.5 Test first: "Measured model without tags" in `cmd/server/models_test.go`, then `disableEmptyTagModels` (D9);
+  check: it passes
+- [ ] 4.6 Test first: `internal/benchmark/hints_test.go`, then hints and their endpoint (D17); check: "Hint table" passes
+
+## 5. M4 Review, new tasks, docs
+
+- [ ] 5.1 Test first: `internal/benchmark/agreement_test.go` and `cmd/server/benchmark_reviews_test.go`, then D12 with its
+  endpoints; check: "Blind" and "Agreement table" pass
+- [ ] 5.2 Seven harder English tasks (D14), each with expectation; check: a table test finds unique ids, one per category,
+  valid checks and a non-empty expectation
+- [ ] 5.3 Seven German tasks and the insert at start; check: as 5.2, and "Upgrade keeps edits" passes completely under
+  `scripts/df-check.sh --db`, and a fresh database has 61 enabled tasks
+- [ ] 5.4 "Runs, reviews and hints change no task" as one test over M1 to M4; check: it passes under
+  `scripts/df-check.sh --db`
+- [ ] 5.5 `SETUP.md` section "Benchmark": first rule, where task prompts go, what terms reveal, three judges, families,
+  estimate, trust in two answers and 30 reviews; `CHANGELOG.md`; `product/` data model; check: markdownlint and
+  `design-os.test.ts` pass
+
+## 6. M5 Console (only after the approved design)
+
+- [ ] 6.1 Task form with expectation, examples, weights, checks and the Markdown setting; check: a page test sends every
+  field of D3, and the accessibility test of the page passes
+- [ ] 6.2 Categories with example prompts, suggested terms and the text about what leaves; check: a page test shows that
+  only confirmed terms are sent
+- [ ] 6.3 Judges with family, severity and agreement, and the blind review; check: a page test finds no model name before
+  the choice
+- [ ] 6.4 Runs with estimate, limit, state, causes and resume, evidence with margin, and hints; check: "Incomplete run"
+  passes
+- [ ] 6.5 Models page: facts, state and "Measure"; check: "Not measured" passes
+- [ ] 6.6 `product/` section files of the changed pages; check: `design-os.test.ts` passes
+
+## 7. Final checks (each PR)
+
+- [ ] 7.1 `scripts/df-check.sh` (with `--db` in M1 to M4); `./scripts/generate-swagger.sh` leaves `docs/` unchanged; check:
+  `0 fail`
+- [ ] 7.2 `scripts/safety-check.sh --base origin/main` and `--only text --text <PR text file>`; check: only `ok` lines
+
+## Handoff
+
+- **B-H1 after M4, before real traffic**: the owner sets three judges, checks the detected families, writes expectations
+  for the tasks he cares about, reads the estimate and runs the benchmark once. Then he looks at severity, margins and
+  hints; DF has no provider keys and cannot do this. The start values 0.10, 1.2 and two answers are checked against that
+  run.
+- **B-H2** `AGENTS.md` (guardrail): "How routing works", the API table, key files and the benchmark defaults join the
+  consolidated update of `release-2-0`.
+- **B-H3** Frames for M5 in the `console-2` design session (design D15).
+- A separate runner for generated code is a possible later change (design D13).

@@ -55,14 +55,14 @@ own client key. Implementation is a later, separately run autonomous build proje
   new `internal/config/gateway.go` (validation), `internal/config/readonly.go` (reserved names),
   new `internal/llm/gateway_catalog.go`, `internal/llm/chat.go` (availability check), `internal/models/models.go`
   (`RemovedUpstreamAt`, `Available()`), `internal/database/database.go` (`GetAllModels` column) and new
-  `internal/database/gateway_catalog.go`, migration `internal/database/migrations/sql/00003_models_removed_upstream.sql`,
+  `internal/database/gateway_catalog.go`, migration `internal/database/migrations/sql/00004_models_removed_upstream.sql`,
   new `cmd/server/gateway_catalog.go` and `cmd/server/gateway_catalog_handlers.go`, `cmd/server/models.go`
   (discover, update, tag), `cmd/server/providers.go` (validation, test endpoint), `cmd/server/handlers.go`
   (`GET /models` fields), `cmd/server/server.go` (route, refresher start), the model filter of the P1
   snapshot builder in `internal/routersync/snapshot.go`, console `web/console/src/types/provider-management.ts` and
   `web/console/src/components/provider-management/ProviderModal.tsx` (one select option), `SETUP.md`, `.env.example`,
   `docs/examples/providers.agentgateway.json`, `docs/` (Swagger), `CHANGELOG.md`, tests next to each.
-- Database schema: additive migration 3 adds the nullable column `models.removed_upstream_at` (`TIMESTAMPTZ`, no
+- Database schema: additive migration 4 adds the nullable column `models.removed_upstream_at` (`TIMESTAMPTZ`, no
   default). Existing rows stay `NULL` (= available). The previous release ignores the column. With
   `DATABASE_MIGRATE_ON_START=false` run `pipimink migrate` before starting the new image.
 - HTTP API: new `GET /admin/gateway/catalog`; `GET /models` items gain `removedUpstream` and `removedUpstreamAt`;

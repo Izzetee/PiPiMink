@@ -15,7 +15,8 @@ the `AGENTS.md` section "Dark Factory runs".
   `depends_on` the previous iteration with kind `done`), followed by a `reviewer` task; `security` runs once per
   milestone and for every iteration that touches authentication, tokens, the snapshot file, logging of request data,
   dependencies, lockfiles or `router/deny.toml`, the fetched model file or its pin, scripts or Dockerfiles.
-- Order: M0 `depends_on` `user-token-expiry` (kind `done`); M1 to M4 each on the milestone before. Inside M0, 2.8 (the
+- Order: M0 `depends_on` `user-token-expiry` (kind `done`); M1 to M4 each on the milestone before; M2
+  also on `benchmark-v2` M3, which supplies its evidence (M0 and M1 may run beside that change). Inside M0, 2.8 (the
   owner gate for the ready-made model) starts right after 2.1 as a task of its own, and only 2.9 waits for it; 2.2a to
   2.7 go on. 2.9 waits for 2.6, 2.7, 2.8 and H5; 2.9b for 2.9; 2.10 for 2.7 and for the end of 2.9b.
 - Preconditions for M0: the owner has pinned the sandbox image with Rust and allowed `index.crates.io` and
@@ -65,8 +66,8 @@ the `AGENTS.md` section "Dark Factory runs".
   classifier and the decision input (D4, D5); check: `cargo test --locked -p pipimink-router-core` passes
 - [ ] 2.4a Test first: `router/core/tests/snapshot.rs`, then snapshot types and validation (D14) and the hand-written
   contract file `router/testdata/contract/snapshot-v1.json`; check: the named tests pass
-- [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, rank rule, properties), then candidates, evidence, score
-  and reason, the production scorer; check: the named tests pass
+- [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, both chains, properties), then candidates, evidence, rank
+  and reason, and own categories before the classifier (D5), the production scorer; check: the named tests pass
 - [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
   bootstrap interval of a fixed case, a negative quality difference counted as 0, every row of the decision table of
   D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, `--final` and the SHA-256), then
@@ -129,8 +130,8 @@ the `AGENTS.md` section "Dark Factory runs".
   passes
 - [ ] 4.2 Test first: `internal/config/router_config_test.go`, then the sync token fields, start rules and reserved
   names (D3); check: the named tests pass
-- [ ] 4.3 Test first: `internal/database/router_evidence_live_test.go` and a `sqlmock` test, then the evidence query of
-  D14 (equal times by row id); check: both pass under `scripts/df-check.sh --db`
+- [ ] 4.3 Test first: `internal/database/router_evidence_live_test.go` and a `sqlmock` test, then the
+  evidence of D14 from `EvidenceForRouter()` of `benchmark-v2`; check: both pass under `scripts/df-check.sh --db`
 - [ ] 4.4 Test first: `internal/routersync/snapshot_test.go` (bytes, field list, 10000 tags, wrong score, a result in
   category `my-own`, size), then the builder; check: its output is byte-equal to
   `router/testdata/contract/snapshot-v1.json`, the Rust test of 2.4a still passes, and the test prints the build time of
@@ -155,7 +156,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 6. M3 Decision records
 
-- [ ] 6.1 Migration `00002_routing_decision_source.sql` (D9), `migrate_sqlmock_test.go` (latest version 2),
+- [ ] 6.1 Migration `00003_routing_decision_source.sql` (D9), `migrate_sqlmock_test.go` (latest version 3),
   `migrate_live_test.go`; check: scenario "Migration and list" passes under `scripts/df-check.sh --db`
 - [ ] 6.2 Test first: `internal/database/analytics_live_test.go`, then row fields, insert with `ON CONFLICT DO NOTHING`,
   list queries and the proxy-only aggregates (D9); check: scenarios "Mixed rows", "Stored row" and "Repeated batch" pass

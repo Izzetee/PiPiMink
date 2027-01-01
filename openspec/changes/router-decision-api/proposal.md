@@ -18,9 +18,10 @@ allowlist and makes fallbacks visible. Implementation is a later, separately run
 - **Decision endpoint** `POST /v1/route` of the router: `messages`, `requested`, `client`, optional `session` and
   `hints`; answer `model`, optional `reasoning_effort`, `reason`, `decision_id`.
 - **No questions while answering**: no database, no Go service, no LLM. The LLM tie-breaker of the first plan is gone.
-- **Evidence decides**: PiPiMink's own benchmark score for the category weighs most, capability tags second, measured
-  latency third. A model without results for the category never beats one that has them; old results count less; when
-  nobody is measured the operator's default model answers. The `reason` shows the numbers and what decided.
+- **Evidence decides**: PiPiMink's own benchmark score for the category; only among models that are equal within its
+  margin (`benchmark-v2`) speed decides, then capability tags. A model without results for the category never beats one
+  that has them; old results count less; when nobody is measured the operator's default model answers. The `reason` shows
+  the numbers and what decided.
 - **Category detection by measurement**: a spike compares keywords in English and German, a small self-trained model, a
   ready-made multilingual model (after an owner gate; no candidate is verified yet) and the combinations. Settings are
   chosen on a tuning set, the decision falls on 320 separate synthetic prompts, with a go/no-go before the main work.
@@ -60,7 +61,7 @@ allowlist and makes fallbacks visible. Implementation is a later, separately run
   `internal/llm` is not touched.
 - Docs: `SETUP.md`, `.env.example`, `router-profiles.example.json`, `docs/examples/agentgateway-callout.yaml`, `docs/`
   (Swagger), `CHANGELOG.md`.
-- Database schema: additive migration 2: six columns with defaults on `routing_decisions` and a partial unique index on
+- Database schema: additive migration 3: six columns with defaults on `routing_decisions` and a partial unique index on
   `decision_id`. The previous release keeps working on the migrated schema.
 - HTTP API: router: new `POST /v1/route`. Management: new `GET /router/snapshot` and `POST /router/decisions` (sync
   token only); `GET /admin/analytics/routing-decisions` rows gain six fields. Aggregates exclude callout rows.

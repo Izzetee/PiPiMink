@@ -31,12 +31,13 @@ the latest `last_run_at`.
 
 #### Scenario: Scores match stored results
 
-- **WHEN** `benchmark_results` holds scores 0.6 and 0.8 for model `m` of source `p` in category `coding`, run at T1 and T2
+- **WHEN** model `m` of source `p` has a complete `coding` result with score 0.7 from 2 tasks at T2, and older rows in
+  `benchmark_results`
 - **THEN** the entry `p/m` has `categories.coding.score` 0.7, `results` 2 and `last_run_at` T2
 
 #### Scenario: Mixed judges
 
-- **WHEN** the two `coding` results of `p/m` were scored by judges `judge-b` and `judge-a`
+- **WHEN** the yardstick of the `coding` result of `p/m` has the judges `judge-b` and `judge-a`
 - **THEN** `categories.coding.judges` is `["judge-a","judge-b"]`
 
 ### Requirement: Constrained strings

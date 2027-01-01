@@ -62,7 +62,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 4. M1 Database
 
-- [ ] 4.1 Migration `00003_models_removed_upstream.sql` (D5), `GetAllModels` column, updates of
+- [ ] 4.1 Migration `00004_models_removed_upstream.sql` (D5), `GetAllModels` column, updates of
   `database_sqlmock_test.go` and `migrate_sqlmock_test.go`, extension of `migrate_live_test.go`; check: spec
   "Migration" passes (`scripts/df-check.sh --db`, or `go test ./internal/database/...` with PostgreSQL through the
   `DATABASE_URL` that `--db` exports; the `-short` part also runs without)
