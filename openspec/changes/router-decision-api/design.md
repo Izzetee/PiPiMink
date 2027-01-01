@@ -926,7 +926,7 @@ the planning pull request. The German text is in the artifact `decisions.md` of 
 | O5 | delivery | An own image `pipimink-router`. | D19 |
 | O6 | bar for a local model | At least 5 percentage points more correct categories than keywords only. The floor (80 % overall, 65 % per category and language) applies on its own; if no variant reaches it, the spike stops and asks him. | D17 |
 | O7 | weights of a profile | One quality weight per profile; benchmarks to tags stay 2:1. | D6; `routing-profiles` D3 |
-| O8 | unlisted client | Without a default profile it is always refused, whatever it requests. | D4; `routing-profiles` D6 |
+| O8 | unlisted client | Without a default profile it is always refused, whatever it requests. This applies to gateway clients only: in mode `proxy` the profile named by the request applies, also without a default profile (confirmed by the owner on 2027-01-01). | D4; `routing-profiles` D6, D7a |
 
 Decided without a question (reversible): fetch instead of push and its 5 seconds, HMAC on the file, queue sizes, two
 listeners, two tokens, 180 days and factor 0.9, two results as minimum, workspace paths, crates, milestones.

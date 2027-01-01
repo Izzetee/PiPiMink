@@ -540,6 +540,8 @@ re-plan, the table is in `router-decision-api`.
   re-plan the first part needs a configured router; that refinement is O3 of `router-decision-api`.
 - **O7 Weights** (owner, 2027-01-01): one quality weight per profile; benchmarks to tags stay 2:1 (D3, D7).
 - **O8 Unlisted client** (owner, 2027-01-01): without a default profile it is always refused, whatever it requests (D6).
+  It applies to gateway clients only: in mode `proxy` the profile named by the request applies, also without a default
+  profile (D7a; confirmed by the owner on 2027-01-01).
   This narrows Q3, which still holds for subjects and when a default profile is set.
 
 ## Risks / Trade-offs
