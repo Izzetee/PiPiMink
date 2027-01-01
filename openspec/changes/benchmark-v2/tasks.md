@@ -91,7 +91,8 @@ Merged only together with or right after M2: between them new runs are stored bu
 - [ ] 5.4 "Runs, reviews and hints change no task" as one test over M1 to M4; check: it passes under
   `scripts/df-check.sh --db`
 - [ ] 5.5 `SETUP.md` section "Benchmark": first rule, where task prompts go, what terms reveal, three judges, families,
-  estimate, trust in two answers and 30 reviews; `CHANGELOG.md`; `product/` data model; check: markdownlint and
+  estimate, more tasks before more
+  answers, what 30 reviews can and cannot show; `CHANGELOG.md`; `product/` data model; check: markdownlint and
   `design-os.test.ts` pass
 
 ## 6. M5 Console (only after the approved design)
@@ -101,7 +102,7 @@ Merged only together with or right after M2: between them new runs are stored bu
 - [ ] 6.2 Categories with example prompts, suggested terms and the text about what leaves; check: a page test shows that
   only confirmed terms are sent
 - [ ] 6.3 Judges with family, severity and agreement, and the blind review; check: a page test finds no model name before
-  the choice
+  the choice, and "Limits of the judge check" passes
 - [ ] 6.4 Runs with estimate, limit, state, causes and resume, evidence with margin, and hints; check: "Incomplete run"
   passes
 - [ ] 6.5 Models page: facts, state and "Measure"; check: "Not measured" passes

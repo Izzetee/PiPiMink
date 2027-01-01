@@ -35,16 +35,16 @@ See proposal.md. Verified in the code on 2027-01-01:
 
 Nobody uses the router yet, so its schema 1 and its scorer can still be corrected in the plan.
 
-**Research.** These were given with the task and count as *abstract only, as given in the task; full text not read*
-(`arxiv.org` and `aclanthology.org` are not reachable from the sandbox):
+**Research.** Source: *full text, extracted by the owner's assistant*; the papers themselves were not read here. Values
+of some tables were not readable. The limits stand beside the statements.
 
-| Source | Statement | Used for |
-| --- | --- | --- |
-| arXiv 2603.01865 | judge bias does not average out; rotating a fixed panel over the tasks cancels it at the cost of one judge | the comparison in D5 |
-| arXiv 2604.23178 | preference for formatted text is the largest bias; a mid-size judge with bias control can beat a larger one | prompt wording and the setting of D4 |
-| arXiv 2504.14716 | pairwise verdicts flipped in about 35 %, absolute ones in 9 % | absolute scores (D4) |
-| arXiv 2605.24299 | no sign that models know their strengths compared with others | tags decide last (D9) |
-| ACL Findings 2026.1881 | simple routers come near trained ones; a small complementary set of models matters | no trained detector for own categories (D10) |
+| Source | Statement | Limits | Used for |
+| --- | --- | --- | --- |
+| CyclicJudge, arXiv 2603.01865v2 | bias of judges falls only with their number, not with more tasks or repeats (3.2); with one judge the top model changed with every judge, and one ranked itself first (4.2); for the same number of judge calls cycling has the lowest variance, about 27 to 40 % below a random judge at 5 calls (3.3, 4.4); small benchmark: one answer, many tasks, judge `i mod K`, number of tasks divisible by `K` (appendix F) | 5 judges, which were also the 5 models; a judge that dislikes one kind of task is not covered | D5, D8 |
+| Judging the Judges, arXiv 2604.23178v2 | preference for Markdown +0.10 to +0.76, position at most 0.04 (4.1); people preferred it in 57 %, four of five judges in 73 to 97 % (appendix G); three judges prefer longer answers, two do not; reasons before the verdict are the safest choice for an unknown judge (5.4); some corrections made some judges worse (4.4) | pairs only; 400 pairs show differences of 4 to 5 points at best; the two people agreed in 53 % of 30 pairs | D4, D12 |
+| Pairwise or Pointwise, arXiv 2504.14716v2 | irrelevant features flipped about 35 % of pair verdicts and 9 % of absolute ones, with newer reasoning judges 29 to 44 against 17 to 26 %; equal answers were called equal in 85 to 93 % by absolute scores, in 2 to 7 % by pairs (table 3) | absolute scores can miss small differences | D4 |
+| No individuated metacognition, arXiv 2605.24299v2 | which of two models says it can solve an item says almost nothing about which one does: mean tau 0.019 to 0.082 (table A.2) | yes or no per question, not free lists of strengths: it supports D9, it does not prove it | D9 |
+| LLMRouterBench, ACL Findings 2026.1881 | grouping prompts by similarity without training reached 71.94, trained routers 70.3 to 71.9, the best single model 68.0, a perfect choice 91.6 (table 13); the embedding model matters little: 70.43 to 71.94 (table 6) | public data sets, not an operator's own categories | D10 |
 
 No number or default below rests on them alone: each has its own reason or names the measurement that settles it.
 
@@ -213,7 +213,10 @@ Example: criteria "Correct" weight 3 with 8 points and "Tone" weight 1 with 4 po
 ### D4 Judge prompt and verdict (normative)
 
 Absolute scores, not pairs: pairs grow with the square of the number of models and give no value a later model can be
-compared with. System message, fixed text with the present strictness sentence of the task at `{strictness}`:
+compared with, and irrelevant features sway them more (research above). The reasons come before the
+points, the safest order for an unknown judge; whether a given judge is good shows only D12.
+
+System message, fixed text with the present strictness sentence of the task at `{strictness}`:
 
 ```text
 You apply the yardstick of one person, the operator. You do not judge general quality.
@@ -296,20 +299,29 @@ missing, and where that is the same one for all models nothing needs a correctio
 | 2 families | a model of one family has one judge. Linked as soon as one model of a third family is measured; otherwise the results are `comparable = false` and do not reach the router |
 | 1 family (an upgraded instance) | all other models have the same judge, which is equal treatment. Models of that family get **no** result for judged tasks: state `no_judge`, hint `few_families`. Proxy mode goes on with their old scores (D11) |
 
-**Full panel or rotation.** Rotation gives each task one judge, the same for all models. Calls for the example of D7:
+**Full panel or cycle.** In the cycle judge `i mod 3` rates task `i`, for all models alike. Within a category it closes
+only when the number of judged tasks is divisible by 3; otherwise all judges rate each task of it. The built-in
+categories have 22 (`coding`), 4 (`creative-writing`), 3 and 3 judged tasks, own ones often 2 to 5. Calls for the example
+of D7:
 
-| | Full panel | Rotation |
-| --- | --- | --- |
-| calls of a full run | 2604 | 1580 |
-| calls for one new model | 286 | 158 |
-| judge's own family | left out and allowed for (above) | another judge must step in, whose severity cannot be told from the answer's quality |
-| one failed judge | two verdicts are still there to inspect | no verdict |
-| agreement per judge (D12) | on every answer | on a third of them |
-| noise of the judge part | mean of up to 3 | 1 |
+| | Full panel | Cycle as in the research | Cycle, only the left-over task by all three |
+| --- | --- | --- | --- |
+| categories that cycle | none | 2 of 4 | all |
+| calls of a full run | 2604 | 2412 | 1644 |
+| bias of the judges for models outside the panel's families | mean of 3, equal for all | equal for all | equal for all |
+| own family | one judge less, allowed for by `δ` | another judge steps in; its severity cannot be told from the answer's quality, because no answer has two verdicts | the same |
+| one failed judge | two verdicts are still there to inspect | none | none |
+| agreement per judge (D12) | on every answer | on a third in cycled categories | on about a third |
+| noise of the judge part | mean of up to 3 | 1 | 1 |
 
-Recommended and planned: the full panel. Research favours rotation on cost, but it does not combine with the rule that no
-judge rates its own family. `μ` and `δ` of the first full run show whether the judges differ at all; if every `|δ|` is
-below 0.02, a cheaper panel can be planned as its own change.
+*The conflict.* "No judge rates its own family" and "every model has the same judges on a task" cannot both hold for a
+model of a panel family. The first wins: self-preference is the error that cannot be seen afterwards, while a missing
+judge can be allowed for, **if** other answers carry two verdicts or more. Only the full panel gives those everywhere. So
+the cycle is the better use of a fixed number of calls when no judge's family is measured; here they usually are.
+
+Recommended and planned: the full panel; what it costs more is a matter for the owner (B1). `μ` and `δ` of the first
+full run show whether the judges differ at all; if every `|δ|` is below 0.02, a cycle can be planned as its own change.
+It would change the yardstick and so never mix with these results.
 
 ### D6 Runs (normative)
 
@@ -357,7 +369,7 @@ verdict 350.
 | | Calls | Input tokens | Output tokens |
 | --- | --- | --- | --- |
 | full run, panel: answers 940 + verdicts 64 · (6·3 + 4·2) = 1664 | 2604 | 3.02 million | 1.15 million |
-| full run, rotation: 940 + 640 | 1580 | 1.28 million | 0.79 million |
+| full run, plain rotation, one judge per task: 940 + 640 | 1580 | 1.28 million | 0.79 million |
 | one new model outside the panel: 94 + 192 | 286 | 345200 | 123600 |
 | one new model of a judge family: 94 + 128 | 222 | 236400 | 101200 |
 | one new model, rotation: 94 + 64 | 158 | 127600 | 78800 |
@@ -397,8 +409,24 @@ repetitions; two models compared by D9) shows what the rule can tell apart:
 | 5, 3 | 0.10 | 0.056 | 30 % | 4 % |
 | 10, 2 | 0.10 | 0.048 | 19 % | 4 % |
 
-So two answers are a floor, good for clear differences. More tasks help as much as more answers and cover more of what
-the operator wants. The hint `wide_margin` appears above 0.10. The real spread is measured in the first full run.
+So two answers are a floor, good for clear differences.
+
+**One answer and more tasks instead?** The research advises it for small benchmarks. For the same number of answers the
+noise is the same and more tasks cover more (true 95 % half width for a spread of 0.05, were the spread known):
+
+| Tasks, answers | Answers in all | Half width | Margin measurable from the answers |
+| --- | --- | --- | --- |
+| 5, 1 | 5 | 0.044 | no |
+| 5, 2 | 10 | 0.031 | yes |
+| 10, 1 | 10 | 0.031 | no |
+| 10, 2 | 20 | 0.022 | yes |
+
+Two stay the minimum, for one reason: with one answer a model's own variation cannot be told from the difficulty of the
+tasks, so there is no margin and "equal" (D9) has no meaning. Halving the cost (1302 instead of 2604 calls) would give up
+exactly that. Beyond two the research is followed: to get surer, **add tasks, not repeats**. Only the operator can write
+tasks that carry his expectation, so nothing adds them by itself; the hint `wide_margin` (above 0.10) says "add tasks to
+this category; more answers per task help when you have no more tasks". The real spread is measured in the
+first full run.
 
 **Yardstick.** SHA-256 over canonical JSON of method version (2), the judges (provider, model) and the category's enabled
 tasks with every field that affects a score, sorted by id; `answers_per_task` is not part of it. Each result carries
@@ -465,6 +493,18 @@ today and is a change of its own. Tags remain for display, for the last tie-brea
   come before the built-in ones, and the router's learned model and its M0 measurement stay untouched. Built-in
   categories take no terms.
 
+**Per variant of the router's M0.** The way to own categories must not depend on which classifier wins:
+
+| Winner | Own categories |
+| --- | --- |
+| keywords, b1, c1 | confirmed terms. None of them can compare meanings: b1 knows only the categories it was trained on |
+| b2, c2 | the same terms on the first day, so nothing waits for M0. Similarity to the example prompts then needs no training and no further model file, and the research supports it; it would also find paraphrases |
+
+Similarity is a follow-up change, not part of M1 to M5, and only possible when b2 or c2 ships. Its reason to be separate is
+privacy: only the router holds the model, so the example prompts would have to pass through it once to become vectors.
+That breaks "never" in the table below, so it needs the owner's word, a threshold measured on his examples and a security
+review. Its snapshot field would be additive.
+
 | Terms (`tax-letters`) | Input | Result |
 | --- | --- | --- |
 | `steuer`, `einspruch`, `tax return` | `Einspruch gegen die Steuererklärung` | `tax-letters` (2) |
@@ -523,8 +563,10 @@ What about 30 comparisons can show:
 | 27 of 30 | 90 % | 74 to 97 % |
 | 80 of 100 | 80 % | 71 to 87 % |
 
-30 tell a useful judge from a coin (from 21 on). They cannot rank two judges at 80 and 90 %, and they say nothing per
+30 show a clearly bad judge (a coin is ruled out from 21 on). They cannot rank two judges at 80 and 90 %, and they say nothing per
 category. The interval also assumes unrelated comparisons, so it is a little too narrow when few tasks repeat.
+In the research even two people agreed in only 53 % of 30 pairs, so 100 % is no target. The console says beside the
+figures: "About 30 comparisons show a clearly bad judge. They do not show which of two good judges is better."
 
 ### D13 Code tasks: nothing is executed (owner question B6)
 
@@ -622,4 +664,4 @@ Rollback: the previous image reads version 1 results and ignores the rest; expec
 ## Owner decisions (plan gate)
 
 The questions B1 to B6 are put to the owner; the specs are written for the recommended options. The answers come into this
-table before the review.
+table before the review. The research extract arrived after the questions; it changes reasons, not their meaning.

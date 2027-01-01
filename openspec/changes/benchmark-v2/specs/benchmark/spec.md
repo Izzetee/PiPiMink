@@ -297,7 +297,8 @@ The service SHALL report the hints of design D17 with code, category, task or mo
 #### Scenario: Hint table
 
 - **WHEN** each condition of D17 is met, and then just missed
-- **THEN** the hint is there, and then not (`internal/benchmark/hints_test.go`)
+- **THEN** the hint is there, and then not; `wide_margin` advises more tasks before more answers
+  (`internal/benchmark/hints_test.go`)
 
 ### Requirement: Protected and quiet
 
@@ -345,3 +346,9 @@ The console SHALL let the operator do what D3 to D12 and D17 offer, after its de
 - **WHEN** a run ended `incomplete`
 - **THEN** the page shows the state as text, the causes with their counts and "Resume"
   (`web/console/src/pages/benchmark-runs.test.tsx`)
+
+#### Scenario: Limits of the judge check
+
+- **WHEN** a judge has 30 comparisons
+- **THEN** beside its agreement and interval stands the sentence of design D12 that about 30 show a clearly bad judge and
+  not which of two good ones is better (`web/console/src/pages/benchmark-judges.test.tsx`)
