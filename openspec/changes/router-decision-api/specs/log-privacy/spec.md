@@ -6,8 +6,8 @@
 
 For `POST /v1/route`, no log line of the router or of Management, no decision record, no database row, no metric, no
 snapshot file and no error response SHALL contain message text, the `session` value or a `hints` value, on the decision,
-default, panic and rejection paths. Lines MAY carry byte lengths, counts, the client, the profile, the category, the
-chosen model, status codes and durations.
+default, panic and rejection paths. Lines MAY carry byte lengths, counts, the client (except when it is rejected as
+unknown), the profile, the category, the chosen model, status codes and durations.
 
 #### Scenario: Decision paths
 
@@ -18,8 +18,8 @@ chosen model, status codes and durations.
 
 #### Scenario: Rejection paths
 
-- **WHEN** a malformed body with the marker, an oversized body and a request of an unknown client with the marker are
-  rejected
+- **WHEN** a malformed body with the marker, an oversized body, a request whose unknown `client` is the marker and one
+  whose `requested` is the marker plus a newline are rejected
 - **THEN** neither the captured log nor the response bodies contain the marker (`router/service/tests/privacy.rs`)
 
 #### Scenario: Records in Management

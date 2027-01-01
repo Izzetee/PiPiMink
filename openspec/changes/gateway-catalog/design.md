@@ -171,11 +171,11 @@ records `lastError` `store_unavailable` and writes nothing. New tests use a mock
 - `handleOpenAIModels` (`GET /v1/models` of the proxy) lists only `Available()` models instead of `info.Enabled`.
 - P1's snapshot builder (`internal/routersync/snapshot.go`) lists a model only when it is `Available()` (it may read
   `Enabled` directly today; the build changes that condition) and, when `GatewayProvider` returns an enabled provider,
-  only when `Source ==` its name, so the router never scores a model the gateway does not serve; without a gateway
+  only when `Source ==` its name, so the router never answers a model the gateway does not serve; without a gateway
   provider the source is not checked (P1 behaviour). The schema number stays 1 and a change reaches the router with its
-  next fetch. A default answer (P1 D8) still names the profile's `default_model` even when it is unavailable or outside
-  the catalog: the gateway then cannot forward that name and serves its `failureMode.fallback` (spike T8); the router
-  counts the default answer and Management reports the issue `default_model_not_in_catalog` (D9).
+  next fetch. The same list decides about default answers (P1 D8): a `default_model` that is removed or comes from
+  another source is not listed, so the router answers `503 no_safe_default` instead of a name the gateway cannot
+  forward, and Management reports the issue `default_model_not_in_catalog` (D9).
 - `tagModels` skips a target whose registry entry is removed: log `tag: skipping <name> (<source>): removed upstream`,
   counted in `FailedModels`. `runBenchmarks` already takes `GetEnabledModels()`.
 - `handleListModels` adds `"removedUpstream": info.RemovedUpstreamAt != ""` and `"removedUpstreamAt":
@@ -367,6 +367,7 @@ The specs are written for the recommended option of each.
   (D3), model name pattern from P1 (D4).
 - Re-plan for the Rust router (`router-decision-api`): the candidate rule moved from a Go handler into the snapshot
   builder (D6, tasks 3.2); the answers Q1 to Q4 are unchanged.
+- Plan review round 2 folded in: a default model the gateway does not serve is never answered (D6).
 
 ## Migration Plan
 

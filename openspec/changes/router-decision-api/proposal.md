@@ -21,8 +21,9 @@ allowlist and makes fallbacks visible. Implementation is a later, separately run
 - **Evidence decides**: PiPiMink's own benchmark score for the category weighs most, capability tags second, measured
   latency third. A model without results for the category never beats one that has them; old results count less; when
   nobody is measured the operator's default model answers. The `reason` shows the numbers and what decided.
-- **Category detection by measurement**: a spike compares keywords in English and German, a small multilingual model
-  inside the router, and both, on 320 committed synthetic prompts, with a go/no-go before the main work.
+- **Category detection by measurement**: a spike compares keywords in English and German, a small self-trained model, a
+  ready-made multilingual model (after an owner gate; no candidate is verified yet) and the combinations. Settings are
+  chosen on a tuning set, the decision falls on 320 separate synthetic prompts, with a go/no-go before the main work.
 - **Snapshot**: the router fetches a versioned snapshot (profiles, clients, models, scores with age, tags, latency) from
   Management every 5 seconds and keeps the last good one in a protected file, so it starts and decides without
   Management.
@@ -30,8 +31,9 @@ allowlist and makes fallbacks visible. Implementation is a later, separately run
   Management stores them in the routing decision log with source `gateway-callout`.
 - **Two tokens with least privilege**: `ROUTER_TOKEN` (gateway to router) and `ROUTER_SYNC_TOKEN` (router to
   Management); neither is the admin key; both rotate without a gap.
-- **Budget**: default `700ms`; on exhaustion, no candidate, no evidence or an internal error the answer is `200` with
-  the profile's default model and a counted cause.
+- **Budget**: default `700ms`; on exhaustion, no evidence or an internal error the answer is `200` with the profile's
+  default model and a counted cause. Every answered model is allowed by the profile and available; if the default model
+  is not, the answer is an error (`503`), and the gateway then uses its own fallback.
 - **Own signed image** for amd64 and arm64, docs and a generic gateway example checked by a contract test.
 - **Proxy mode unchanged**: `/chat`, `/v1/chat/completions`, `/v1/models` and the Ollama API keep their LLM selector.
 
@@ -48,7 +50,8 @@ allowlist and makes fallbacks visible. Implementation is a later, separately run
 
 ## Impact
 
-- This change: planning artifacts only.
+- This change: planning artifacts only. The owner answered the open decisions O1 to O8 on 2027-01-01 (design "Owner
+  decisions").
 - Later build, Rust: new workspace `router/` (`core`, `service`, `eval`, `fuzz`, `testdata`, `Dockerfile`),
   `scripts/router-check.sh`, `docker-compose.router.yml`.
 - Later build, Go: new `internal/routersync` and `cmd/server/router_sync_handlers.go`, `cmd/server/auth_middleware.go`

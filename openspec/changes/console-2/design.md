@@ -100,7 +100,6 @@ New `cmd/server/gateway_health_handlers.go`, route `GET /admin/gateway/health` (
 ```sql
 SELECT COUNT(*),
        COUNT(*) FILTER (WHERE fallback_reason = 'budget'),
-       COUNT(*) FILTER (WHERE fallback_reason = 'no_candidates'),
        COUNT(*) FILTER (WHERE fallback_reason = 'error'),
        COUNT(*) FILTER (WHERE fallback_reason = 'no_evidence'),
        COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY evaluation_time_ms), 0),
@@ -118,12 +117,12 @@ Answer (rates and times rounded to 4 and 1 decimals; `lastDecisionAt` RFC 3339 o
   "router": {"instances": 1, "lastSeenAt": "2026-01-01T10:00:20Z", "snapshotCurrent": true},
   "gatewayConfigured": true,
   "decisions": 4,
-  "defaults": {"budget": 1, "no_candidates": 0, "no_evidence": 0, "error": 0},
+  "defaults": {"budget": 1, "no_evidence": 0, "error": 0},
   "defaultRate": 0.25,
   "decisionTimeMs": {"p50": 5, "p95": 85.9},
   "lastDecisionAt": "2026-01-01T10:00:00Z",
   "servedSinceStart": 4567,
-  "rejectedSinceStart": {"unauthorized": 0, "bad_request": 0, "too_large": 0, "unknown_client": 0, "busy": 0, "no_snapshot": 0},
+  "rejectedSinceStart": {"unauthorized": 0, "bad_request": 0, "too_large": 0, "unknown_client": 0, "busy": 0, "no_snapshot": 0, "no_safe_default": 0},
   "notAllowedSinceStart": 0,
   "noDecisionsInWindow": false
 }

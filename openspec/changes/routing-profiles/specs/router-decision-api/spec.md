@@ -18,8 +18,8 @@ reads the body. Every other request SHALL get `401 {"error":"unauthorized"}`. Ot
 
 #### Scenario: Other credentials
 
-- **WHEN** `/v1/route` is called without credentials, with a wrong bearer token, with an `X-API-Key` header and with a
-  `ppm_` token
+- **WHEN** `/v1/route` is called without credentials, with a wrong bearer token, with an `X-API-Key` header, with a
+  `ppm_` token, and with an empty bearer value while both previous tokens are unset
 - **THEN** each answers `401` without reading the body and `pipimink_router_rejected_total{reason="unauthorized"}` rises
   by one per request (`router/service/tests/auth.rs`)
 
@@ -32,16 +32,22 @@ reads the body. Every other request SHALL get `401 {"error":"unauthorized"}`. Ot
 ### Requirement: Management configuration for the router
 
 Management SHALL refuse to start, with an error that names the variable or file and never the token, when a sync token
-is shorter than 32 characters, `ROUTER_DECISION_BUDGET` is not a duration greater than 0 and below `10s`, `ROUTER_URL`
-is no `http` or `https` origin or is set without `ROUTER_SYNC_TOKEN`, `ROUTER_PROFILES_FILE` names a missing file, or an
-existing profiles file is invalid. A missing file at the default path SHALL be no error, with or without
-`ROUTER_SYNC_TOKEN`.
+is shorter than 32 characters, equals `ADMIN_API_KEY` or is only a previous one, `ROUTER_DECISION_BUDGET` is not a
+duration greater than 0 and below `10s`, `ROUTER_URL` is no `http` or `https` origin or is set without
+`ROUTER_SYNC_TOKEN`, `ROUTER_PROFILES_FILE` names a missing file, or an existing profiles file is invalid. A missing
+file at the default path SHALL be no error, with or without `ROUTER_SYNC_TOKEN`.
 
 #### Scenario: Short sync token
 
 - **WHEN** configuration is loaded with a 31-character `ROUTER_SYNC_TOKEN`
 - **THEN** loading fails with an error that contains `ROUTER_SYNC_TOKEN` and not the token
   (`internal/config/router_config_test.go`)
+
+#### Scenario: Unsafe sync tokens
+
+- **WHEN** configuration is loaded with `ROUTER_SYNC_TOKEN` equal to `ADMIN_API_KEY`, and with only
+  `ROUTER_SYNC_TOKEN_PREVIOUS`
+- **THEN** both fail with an error that names the variable and not the value (`internal/config/router_config_test.go`)
 
 #### Scenario: Missing explicit profiles file
 
@@ -52,7 +58,8 @@ existing profiles file is invalid. A missing file at the default path SHALL be n
 
 - **WHEN** `ROUTER_DECISION_BUDGET` is `0s`, `-1s`, `10s` or `abc`, or `ROUTER_URL` is `ftp://x`, has user information
   or is set without `ROUTER_SYNC_TOKEN`
-- **THEN** loading fails with an error that names the variable (`internal/config/router_config_test.go`)
+- **THEN** loading fails with an error that names the variable; `ROUTER_URL` with `http` loads and logs the clear-text
+  warning (`internal/config/router_config_test.go`)
 
 #### Scenario: Missing default file
 
@@ -80,19 +87,21 @@ import format.
 
 #### Scenario: Invalid files
 
-- **WHEN** a table test loads files with: `version` 3, no profiles, an unknown field, a bad profile name, empty
-  `models`, a duplicate model, a `default_model` outside `models`, `reasoning_effort` `max`, an empty client name, a
-  client mapped to a missing profile, a `default_profile` naming a missing profile, invalid JSON
-- **THEN** each fails with an error that names the offending JSON path, e.g. `profiles.std.default_model`
+- **WHEN** a table test loads files with: `version` 3, no profiles, 101 profiles, an unknown field, a bad profile name,
+  empty `models`, a duplicate model, a model name with a space, a model named like a profile, a `default_model` outside
+  `models`, `reasoning_effort` `max`, an empty client name, a client name with a newline, a client mapped to a missing
+  profile, a `default_profile` naming a missing profile, invalid JSON, a file of 4194305 bytes
+- **THEN** each fails with an error that names the offending JSON path, e.g. `profiles.std.default_model`, or `file too
+  large`
   (`internal/config/router_profiles_test.go`)
 
 ### Requirement: Decision request
 
-The body SHALL be a JSON object with `messages` (an array) and optional `requested`, `client`, `user`, `session` (each a
-string or null) and `hints` (an object or null). A message is an object with a string `role` and a `content` that is a
-string or an array of parts whose text parts have `type` `text` and a string `text`; other elements, parts and unknown
-top-level fields SHALL be ignored. `hints` and `session` SHALL not influence the decision; `user` SHALL only select a
-user subject.
+The body SHALL be a JSON object with `messages` (an array of objects with a string `role` and a `content` that is a
+string or an array of text parts) and optional `requested`, `client`, `user`, `session` (each a string or null) and
+`hints` (an object or null). Other elements, parts and top-level fields SHALL be ignored; `hints` and `session` SHALL
+not influence the decision. A `requested`, `client` or `user` with more than 128 characters or a control character SHALL
+be refused.
 
 #### Scenario: Gateway-shaped request
 
@@ -108,9 +117,16 @@ user subject.
 #### Scenario: Malformed body
 
 - **WHEN** the body is not JSON, is an array, lacks `messages`, has `messages` null or a string, has `client` or `user`
-  as a number, repeats `client`, or nests deeper than 128 levels
+  as a number, repeats `client`, nests deeper than 128 levels, or has a `client`, `user` or `requested` of 129
+  characters or with a newline
 - **THEN** each answers `400 {"error":"bad_request"}` and `pipimink_router_rejected_total{reason="bad_request"}` rises
   (`router/service/tests/route.rs`)
+
+#### Scenario: Longest identity values
+
+- **WHEN** `client` (listed), `user` and `requested` have exactly 128 characters, umlauts included
+- **THEN** the answer is `200` and the queued record holds `client` and `requested` unchanged
+  (`router/service/tests/records.rs`)
 
 #### Scenario: Any bytes
 
@@ -127,8 +143,9 @@ user subject.
 ### Requirement: Per-client candidate set
 
 The router SHALL resolve the profile as `routing-profiles` "Profile resolution" defines and take the candidates its
-"Candidate rules" define. The answered `model` SHALL always be one of those candidates or the resolved profile's
-`default_model`.
+"Candidate rules" define. Every answered `model`, scored or default, SHALL be one of the resolved profile's `models`
+**and** listed by the active snapshot, and for a gateway request have `callout` true; otherwise the answer SHALL be `503
+{"error":"no_safe_default"}`.
 
 #### Scenario: Better model outside the allowlist
 
@@ -139,28 +156,39 @@ The router SHALL resolve the profile as `routing-profiles` "Profile resolution" 
 
 - **WHEN** 500 decisions run over generated snapshots and profiles (with and without tags and overrides), including
   forced default answers
-- **THEN** every answered `model` is a candidate of the resolved profile or its default model
+- **THEN** every answered `model` is in the resolved profile's `models` and in the snapshot, for the gateway with
+  `callout` true
   (`router/core/tests/score.rs`, `router/service/tests/profiles.rs`)
+
+#### Scenario: Default model not served by the gateway
+
+- **WHEN** the `default_model` has `callout` false and no candidate has evidence
+- **THEN** a gateway request gets `503 {"error":"no_safe_default"}` and a proxy request the `default_model`
+  (`router/service/tests/profiles.rs`)
 
 #### Scenario: Unlisted client
 
-- **WHEN** `client` is `nobody` or missing and `requested` names no profile, once with default profile `std` and once
-  without
-- **THEN** the first answer comes from `std`; the second is `403` and counted as `unknown_client`
-  (`router/service/tests/profiles.rs`)
+- **WHEN** `client` is `nobody` or missing, once with default profile `std` and once without, each with `requested`
+  `auto-coding` (a profile) and `m-x` (none)
+- **THEN** the answers with `std` come from `auto-coding` and `std`; without it each is `403` and counted as
+  `unknown_client` (`router/service/tests/profiles.rs`)
 
 ### Requirement: Deterministic scoring
 
-The answer SHALL be a pure function of the decision input, the snapshot and the decision time, by the tables of
-`router-decision-api` design D6 and `routing-profiles` "Weighted scoring": candidates rank by evidence level (results
-for the category, results for at least four other categories, none), then by the weighted score, then by name. A
-candidate without evidence SHALL never be answered as a scored decision. The `reason` SHALL show the evidence level, the
-three parts and what decided.
+The answer SHALL be a pure function of decision input, snapshot and time, by design D6 of `router-decision-api` and
+`routing-profiles` "Weighted scoring": candidates rank by evidence level, then by profile tags, then by the weighted
+score, then, for scores within `1e-9` of the best remaining one, by name. A candidate without evidence SHALL never win a
+scored decision. The `reason` SHALL show the evidence level, the score parts and what decided.
 
 #### Scenario: Scoring table
 
 - **WHEN** the cases of `router-decision-api` design D6 are ranked with default weights
 - **THEN** each yields the listed winner and `decided` word (`router/core/tests/score.rs`)
+
+#### Scenario: Chain of near-equal scores
+
+- **WHEN** `m-c` scores 0.7, `m-b` 0.7 − 0.8e-9 and `m-a` 0.7 − 1.6e-9, in every input order
+- **THEN** the rank is `m-b`, `m-c`, `m-a` each time (`router/core/tests/score.rs`)
 
 #### Scenario: Unmeasured model does not win
 
@@ -170,8 +198,9 @@ three parts and what decided.
 
 #### Scenario: Old results
 
-- **WHEN** `m-a` has 0.80 from a run 200 days ago and `m-b` 0.75 from 10 days ago, all else equal
-- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a` (`router/core/tests/score.rs`)
+- **WHEN** `m-a` has 0.80 from 5 tasks 200 days ago and `m-b` 0.75 from 5 tasks 10 days ago, all else equal
+- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a`; with one of the five tasks of `m-a` (0.80) repeated 10
+  days ago it is `m-a`, because the newest result sets the age (`router/core/tests/score.rs`)
 
 #### Scenario: Stable result
 
@@ -181,7 +210,8 @@ three parts and what decided.
 ### Requirement: Snapshot endpoint
 
 `GET /router/snapshot` of Management SHALL answer the schema 2 document of `routing-profiles` design D5 with a strong
-`ETag`, `304` for a matching `If-None-Match` and `503` when the database fails. It and `POST /router/decisions` SHALL
+`ETag`, `304` for a matching `If-None-Match` and `503` when the database fails or the document
+breaks the limits of `router-decision-api` D14. It and `POST /router/decisions` SHALL
 accept only `Bearer` with `ROUTER_SYNC_TOKEN` or a set `ROUTER_SYNC_TOKEN_PREVIOUS`, compared as digests in constant
 time; that token SHALL open no other path.
 
@@ -192,16 +222,29 @@ time; that token SHALL open no other path.
   `snapshot-v1.json`
   (`internal/routersync/snapshot_test.go`, `router/core/tests/snapshot.rs`)
 
-#### Scenario: Credentials
+#### Scenario: Snapshot credentials
 
-- **WHEN** both paths are called without credentials, with the admin `X-API-Key`, an admin's `ppm_` token, a session
-  cookie and `ROUTER_TOKEN`, and `GET /admin/settings` with the sync token
+- **WHEN** `GET /router/snapshot` is called without credentials, with an empty bearer value, with the admin `X-API-Key`,
+  an admin's `ppm_` token, a session cookie and `ROUTER_TOKEN`, and once with no sync token configured
 - **THEN** each answers `401` (`cmd/server/router_sync_test.go`)
+
+#### Scenario: Sync token opens nothing else
+
+- **WHEN** `GET /admin/settings`, `POST /models/update` and `GET /auth/tokens` are called with the sync token, and
+  `POST /v1/chat/completions` with it while `REQUIRE_AUTH_FOR_CHAT` is `true`
+- **THEN** each answers `401`; with `false` the chat request is handled as anonymous (`cmd/server/router_sync_test.go`)
+
+#### Scenario: One bad model does not stop updates
+
+- **WHEN** one model has 10000 strengths, another a stored score of 7, and a client is removed
+- **THEN** the document is served without that client, the first model has 64 strengths, the second is missing and named
+  in the log, and the router accepts the document (`internal/routersync/snapshot_test.go`)
 
 #### Scenario: Latest result per task
 
 - **WHEN** a model has two results for task `t1` (0.2, then 0.8 later) and one for `t2` (0.6) in `coding`
-- **THEN** the snapshot has score 0.7, `results` 2 and the later `last_run_at`
+- **THEN** the snapshot has score 0.7, `results` 2 and the later `last_run_at`; of two results of `t1` with the same
+  time the one with the higher row id counts
   (`internal/database/router_evidence_live_test.go`, PostgreSQL)
 
 #### Scenario: Nothing private in the document
@@ -214,7 +257,7 @@ time; that token SHALL open no other path.
 
 The snapshot SHALL list a model only when it is enabled and not removed upstream, and SHALL mark it `callout` false when
 an `agentgateway` provider is enabled and the model comes from another source, so the router never answers the gateway a
-model it does not serve.
+model it does not serve, not even as default answer.
 
 #### Scenario: Snapshot omits a removed model
 

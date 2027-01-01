@@ -25,23 +25,25 @@ Implementation is a later, separately run autonomous build project from this spe
   quality-first unless a profile asks otherwise; cost weighting exists because issue #152 explicitly asks for it.
 - **Resolution** for `POST /v1/route`: a `requested` name that is a profile wins (the gateway has already checked that
   the key may request it), subject to the subject's allowed profiles; otherwise the user's or client's default profile;
-  otherwise the global default; otherwise `403 unknown_client` as in P1. A requested profile outside the subject's
-  allowed profiles is answered from the subject's default profile and counted, never rejected (a rejection would make
-  the gateway serve that virtual model's fallback). The request accepts an optional `user` field, used only when user
-  subjects exist.
+  otherwise the global default. Without a subject and without a default profile the answer is `403 unknown_client`,
+  whatever is requested (owner decision O8). A requested profile outside the subject's allowed profiles is answered from
+  the subject's default profile and counted, never rejected (a rejection would make the gateway serve that virtual
+  model's fallback). The request accepts an optional `user` field, used only when user subjects exist.
 - **Candidates**: the available models among the profile's `models` (on the callout with a gateway provider only those
-  of the gateway source), narrowed by `tags` and by a category override; never a model outside `models`.
+  of the gateway source), restricted by a category override; within one evidence level `tags` rank first. Never a model
+  outside `models`, and an error instead of a default model that is not available.
 - **Storage moves to the database**: migration 4 adds `routing_profiles`, `routing_subjects`, `routing_model_costs`.
   The P1 file (`ROUTER_PROFILES_FILE`, version 1, or the new version 2) seeds an empty store once and stays the
   import format; import and export over the API (replace or merge, atomic); writes are serialised across replicas by a
-  database lock. The router gets a change with its next snapshot (schema 2), at most 10 seconds later.
+  database lock. The router gets a change with its next snapshot (schema 2), within 15 seconds while both run.
 - **Preview** `POST /admin/routing/preview`: "what would be chosen" for a sample prompt, with per-candidate scores and
   evidence, computed by the router; no LLM call, no log row, prompt never logged.
 - **Gateway snippet generator** `GET /admin/routing/gateway-snippet`: generic agentgateway v1.8.1 YAML for
   `llm.virtualModels`, one callout entry per profile with `failureMode.fallback`, `backendAuth`, `requestTimeout`
   above the decision budget, quoted CEL, a cache key of `apiKey.client` (plus `apiKey.user` with per-user subjects) and
   the unguarded session header, optional `reasoning_effort` and `user` lines, and warnings (fallback outside the
-  catalog or outside a caller's allowed profiles); byte-identical to P1's example for the example profile.
+  catalog or outside what a caller may use, denied callers included); same parsed content as P1's example for the
+  example profile. `fallback=false` fails closed.
 - **Proxy mode uses the same profiles**: `/v1/chat/completions` with a profile name as `model`, and auto-routed requests
   of `/chat`, `/v1/chat/completions` and the Ollama API when a default profile is set, ask the same router
   (`ROUTER_URL`); without profiles or without a router the existing LLM selector stays unchanged. `GET /v1/models` lists
@@ -85,7 +87,7 @@ Implementation is a later, separately run autonomous build project from this spe
   export, preview, gateway snippet; `PUT` and `POST` need `Content-Type: application/json`); `POST /v1/route` accepts
   `user` and answers a not-allowed requested profile from the subject's default profile (new metric
   `pipimink_router_not_allowed_total`); `GET /v1/models` of the proxy also lists profile names; catalog issues gain
-  `fallback_model_not_in_catalog` and `fallback_not_allowed`.
+  `fallback_model_not_in_catalog`, `fallback_not_allowed` and `fallback_reachable_by_denied`.
 - Environment variable names: new `ROUTER_URL` (Management). `ROUTER_PROFILES_FILE` changes meaning: seed and import
   file (version 1 or 2), read whenever present (also without `ROUTER_SYNC_TOKEN`); a missing default file is no error, a
   missing explicitly set file still is. Management reads `ROUTER_DECISION_BUDGET` too.

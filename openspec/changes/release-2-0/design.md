@@ -86,8 +86,8 @@ apply. None of the lines names a value.
 
 ### D4 Both modes keep every endpoint (normative; owner decision Q1 B)
 
-The mode changes no route and no handler: `/chat`, `/v1/chat/completions`, `/v1/models`, the Ollama API, `POST
-/v1/route` and every admin endpoint behave the same in both modes, so PiPiMink's own routing (proxy chat with the
+The mode changes no route and no handler: `/chat`, `/v1/chat/completions`, `/v1/models`, the Ollama API, `GET
+/router/snapshot` and every admin endpoint behave the same in both modes, so PiPiMink's own routing (proxy chat with the
 legacy selector or profiles, P3) stays available next to the gateway path. The effective mode is read only by the
 start-up lines (D3), `GET /admin/status` (D5) and the console: its landing page and the wizard's preselected path
 (`console-2`). New `cmd/server/routing_mode.go` holds `resolveRoutingMode`, the state and the start-up lines; no request
@@ -143,7 +143,9 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
   no endpoint changes); `[Unreleased]` stays as an empty heading above it.
 - Version: `web/console/package.json` `"version": "2.0.0"` (lockfile through `npm install --package-lock-only`),
   `main.go` `// @version 2.0.0`, regenerated `docs/`; `router/Cargo.toml` and `Cargo.lock` `2.0.0` (one tag, two
-  images).
+  images). All in one commit, so the version test never sees a half-changed state. A `package.json` at the repository
+  root is a guardrail path: none exists today; if there is one by then, or the push check rejects the console manifest,
+  the owner changes that manifest and its lockfile first (Handoff).
 
 ### D8 Release checklist (owner; not part of the build)
 
@@ -153,7 +155,8 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
    shows the `default-existing` notice, proxy chat works; start 0.8.1 again on the migrated database: it serves.
 3. Gateway end-to-end check with agentgateway v1.8.1 (as in the P0 spike, with the generated snippet): `auto` answered
    by the chosen model, fallback with the router stopped, `auto` still answered with only the Go service stopped, the
-   Gateway page shows the decisions, no prompt text in the log.
+   Gateway page shows the decisions, no prompt text in the log. With two virtual models a cached decision of one is not
+   reused for the other (mandatory, `routing-profiles` Handoff). A removed default model gives the fallback or an error.
 4. Manual accessibility checks of `console-2` (its Handoff) done, findings fixed.
 5. Tag `v2.0.0` on the merge commit (owner); the release workflow builds PiPiMink and the router for `linux/amd64` and
    `linux/arm64` (its router part is Handoff H3 of P1 and must be merged before).
@@ -167,7 +170,7 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 | --- | --- |
 | `auto` answered by the model PiPiMink's router chose | P1 route tests; D8 step 3 (owner) |
 | Fallback within the gateway timeout when the router is down or slow | P1 budget tests; spike T7 to T10; D8 step 3 |
-| Decision p95 documented and below the budget | `router-eval latency` (P1 D8 and task 3.7), values in `SETUP.md` |
+| Decision p95 documented and below the budget | `scripts/router-check.sh --http` (P1 D8 and task 3.6), values in `SETUP.md` |
 | No prompt text in logs or database for callouts | P1 and P3 log-privacy tests |
 | Model list equals the gateway's `/v1/models` plus removed status | P2 sync and status tests |
 | Proxy mode passes its existing tests unchanged | P1 to P3 and this change's unchanged-test checks |
@@ -178,7 +181,7 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 | File | Covers |
 | --- | --- |
 | `internal/config/routing_mode_test.go` (new) | values, load error, registry entry, reserved name |
-| `cmd/server/routing_mode_test.go` (new) | D2 table incl. gateway-source models, D3 lines, five chat endpoints and `POST /v1/route` equal in both modes, runtime switch with `-race` |
+| `cmd/server/routing_mode_test.go` (new) | D2 table incl. gateway-source models, D3 lines, five chat endpoints and `GET /router/snapshot` equal in both modes, runtime switch with `-race` |
 | `cmd/server/status_handler_routing_test.go` (new) | four status fields |
 | `cmd/server/docs_consistency_test.go` (new) | `SETUP.md` sections and version constant |
 | `cmd/server/version_consistency_test.go` (new) | version numbers and drift fixture |
@@ -217,6 +220,8 @@ The specs are written for the owner's answers (see "Approval"): Q1 B, Q2 A, Q3 A
   (D4), latency evidence from the P1 latency test (D9).
 - Re-plan for the Rust router (`router-decision-api`): the answers stay; changed are the variable names, the router
   image in the release, the router's version number, the upgrade order and the evidence rows of D9.
+- Plan review round 2 folded in: version order and owner step (D7), the router's endpoint out of the Go mode test, the
+  cache check mandatory (D8).
 
 ## Migration Plan
 

@@ -85,9 +85,10 @@ the `AGENTS.md` section "Dark Factory runs".
 ## 7. M2 Version and changelog
 
 - [ ] 7.1 Test first: `cmd/server/version_consistency_test.go` with the drift fixture (spec "Drift"), then the version
-  2.0.0 in `package.json`, lockfile, `main.go`, `router/Cargo.toml` and `Cargo.lock`, `./scripts/generate-swagger.sh`,
-  and the `CHANGELOG.md` section of D7; check: spec "Version 2.0.0" and `scripts/router-check.sh` pass; `cd web/console
-  && npm ci && npm run build` passes
+  2.0.0 in `web/console/package.json` and its lockfile, `main.go`, `router/Cargo.toml` and `Cargo.lock`,
+  `./scripts/generate-swagger.sh`, and the `CHANGELOG.md` section of D7, all in one commit; a `package.json` at the root
+  is never touched (owner step "version manifest" in the Handoff); check: spec "Version 2.0.0" and
+  `scripts/router-check.sh` pass; `cd web/console && npm ci && npm run build` passes
 
 ## 8. Final checks (each PR)
 
@@ -112,6 +113,11 @@ the `AGENTS.md` section "Dark Factory runs".
   benchmark scores without an LLM and that the LLM selector remains for proxy mode without a router; key files and test
   commands gain `router/` and `scripts/router-check.sh`; `.gitignore` gains `router-profiles.json`. The sub-items
   collected from the other changes' Handoffs are covered here.
+- Owner, step "version manifest", before task 7.1: a `package.json` at the repository root is a guardrail path that DF
+  cannot push. Today none exists and `web/console/package.json` is not one. Before M2 the owner confirms with the test
+  push of `docs/df/project.md` that the console manifest is accepted. If it is rejected, or if a root manifest exists by
+  then, he merges the version 2.0.0 of that manifest with its lockfile as a small PR of his own **before** 7.1. No check
+  fails in between, because the version test arrives only with 7.1, which then changes the remaining files.
 - Owner: the release checklist of design D8 (upgrade check on a copy of a 0.8.x database, gateway end-to-end check with
   agentgateway v1.8.1, manual accessibility checks of `console-2`), then the tag `v2.0.0` on the merge commit of M2.
 - Owner, before the tag: the router part of `release.yml` (`router-decision-api` Handoff H3) is merged.

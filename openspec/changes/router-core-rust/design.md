@@ -26,7 +26,7 @@ plan.
 | --- | --- | --- | --- |
 | M0 | seam, judge interface, golden fixtures, re-validation | kept in part, moved in part, rest dropped | kept: the `*llm.Client` assertion (task 1.1). Moved: the check that an answered model is allowed, to the router (`router-decision-api` "Per-client candidate set") and to Management for proxy requests (`routing-profiles` D10). Dropped: `benchmark.Judge`, golden exchanges of LLM calls, prompt fingerprints |
 | M1 | architecture spike: service, cgo or WASM | dropped, decided | the owner chose a separate service. Its spike is now about category detection (`router-decision-api` M0). The sandbox toolchain part (former task 2.0) is done in `df/sandbox/Dockerfile`; digest pin and the two hosts are its Handoff H1 |
-| M2 | Rust workspace and CI | moved | `router-decision-api` task 2.1 and Handoff H2 |
+| M2 | Rust workspace and CI | moved | `router-decision-api` task 2.1 and Handoff H2b |
 | M3 | selection and cache parity | dropped | the router decides by its own rules without an LLM and has no decision cache; the LLM selector stays Go |
 | M4 | provider adapters in Rust | dropped | the router calls no provider; the gateway or Go does |
 | M5 | tagging and judge in Rust | dropped | both stay in Management (Go) |

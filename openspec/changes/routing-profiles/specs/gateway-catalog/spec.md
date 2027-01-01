@@ -37,9 +37,9 @@ of a routing profile → excluded; otherwise concrete. Duplicates SHALL count on
 
 Once a refresh has succeeded, the status SHALL list, sorted by kind, profile and model: each stored profile's model,
 default and fallback not in the catalog (`profile_model_not_in_catalog`, `default_model_not_in_catalog`,
-`fallback_model_not_in_catalog`), each `fallback_not_allowed` of `routing-profiles`, and the selection or judge model
-whose provider is the gateway when not in the catalog. A name is in the catalog when listed from the gateway source and
-not removed upstream, enabled or not.
+`fallback_model_not_in_catalog`), each `fallback_not_allowed` and `fallback_reachable_by_denied` of `routing-profiles`,
+and the selection or judge model whose provider is the gateway when not in the catalog. A name is in the catalog when
+listed from the gateway source and not removed upstream, enabled or not.
 
 #### Scenario: Profile validation
 

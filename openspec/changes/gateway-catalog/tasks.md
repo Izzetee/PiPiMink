@@ -56,8 +56,9 @@ the `AGENTS.md` section "Dark Factory runs".
   `internal/llm` test file modified
 - [ ] 3.2 Test first: `internal/models/available_test.go`, then `RemovedUpstreamAt`, `Available()`, the three filters
   and `FromDatabaseMap` (D6), the `ChatWithModelContext` check and the model filter of P1's snapshot builder with the
-  gateway-source rule; check: spec "Collection filters", "Snapshot omits a removed model" and "Direct-source model
-  omitted" (`internal/routersync/gateway_source_test.go`) pass and the contract file of P1 is unchanged
+  gateway-source rule; check: spec "Collection filters", "Snapshot omits a removed model", "Direct-source model
+  omitted" and "Default model removed or direct only" pass (`internal/routersync/gateway_source_test.go`; the last one
+  also with a test-only case in `router/service/tests/route.rs`) and the contract file of P1 is unchanged
 
 ## 4. M1 Database
 

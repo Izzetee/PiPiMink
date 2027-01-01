@@ -22,7 +22,7 @@ Every other request SHALL get `401 {"error":"unauthorized"}`. Other paths of thi
 #### Scenario: Other credentials
 
 - **WHEN** `/v1/route` is called without credentials, with a wrong bearer token, with the sync token, with an
-  `X-API-Key` header and with a `ppm_` token
+  `X-API-Key` header, with a `ppm_` token, and with an empty bearer value while `ROUTER_TOKEN_PREVIOUS` is unset
 - **THEN** each answers `401` without reading the body and `pipimink_router_rejected_total{reason="unauthorized"}` rises
   by one per request (`router/service/tests/auth.rs`)
 
@@ -32,30 +32,57 @@ Every other request SHALL get `401 {"error":"unauthorized"}`. Other paths of thi
   listener with the router token
 - **THEN** the first answers `405`, the others `404` (`router/service/tests/auth.rs`)
 
+### Requirement: Limits before authentication
+
+Each listener of the router SHALL close a connection whose request headers take longer than 5 seconds or that is idle
+for 60 seconds, and SHALL serve at most 256 connections at once. Rejections SHALL write at most one log line per second
+and cause, with the count of the rejections since the last line.
+
+#### Scenario: Stalled and surplus connections
+
+- **WHEN** a client sends half a header and stops, and 256 idle connections are open while another one arrives
+- **THEN** the first is closed after 5 to 6 seconds, and the further one is served only after one of the 256 has closed
+  (`router/service/tests/limits.rs`)
+
+#### Scenario: Flood of rejections
+
+- **WHEN** 1000 unauthorized requests arrive within one second
+- **THEN** each answers `401`, the counter rises by 1000 and at most 2 log lines are written
+  (`router/service/tests/limits.rs`)
+
 ### Requirement: Router configuration at start
 
 The router SHALL refuse to start, with an error that names the variable and never its value, when a required variable is
-missing or a value breaks the rules of design D3.
+missing or a value breaks the rules of design D3. No gateway token, current or previous, may equal a sync token, current
+or previous.
 
 #### Scenario: Bad values
 
 - **WHEN** the router starts with a 31-character `ROUTER_TOKEN`, without `ROUTER_SYNC_TOKEN`, with both tokens equal,
-  with `ROUTER_MANAGEMENT_URL` `ftp://x` or one with user information, with `ROUTER_DECISION_BUDGET` `0s`, `10s` or
-  `abc`, and with `ROUTER_SNAPSHOT_MAX_AGE` `30m`
+  with `ROUTER_TOKEN_PREVIOUS` equal to `ROUTER_SYNC_TOKEN`, with a previous token but not its current one, with
+  `ROUTER_MANAGEMENT_URL` `ftp://x` or one with user information, with `ROUTER_DECISION_BUDGET` `0s`, `10s` or `abc`,
+  with `ROUTER_MAX_REQUEST_SIZE` `33554433`, and with `ROUTER_SNAPSHOT_MAX_AGE` `30m`
 - **THEN** each start fails with a message that contains the variable name and not the value
   (`router/service/tests/config.rs`)
 
 ### Requirement: Management configuration for the router
 
 Management SHALL read the profiles file only when `ROUTER_SYNC_TOKEN` is set, and SHALL then refuse to start with an
-error naming the variable or file, never the token, when a sync token is shorter than 32 characters or the file is
-missing or invalid. Without `ROUTER_SYNC_TOKEN` it SHALL start as before.
+error naming the variable or file, never the token, when a sync token is shorter than 32 characters or equals
+`ADMIN_API_KEY`, when only the previous one is set, or when the file is missing or invalid. Without `ROUTER_SYNC_TOKEN`
+it SHALL start as before.
 
 #### Scenario: Short sync token
 
 - **WHEN** configuration is loaded with a 31-character `ROUTER_SYNC_TOKEN`
 - **THEN** loading fails with an error that contains `ROUTER_SYNC_TOKEN` and not the token
   (`internal/config/router_config_test.go`)
+
+#### Scenario: Unsafe sync tokens
+
+- **WHEN** configuration is loaded with `ROUTER_SYNC_TOKEN` equal to `ADMIN_API_KEY`, and with only
+  `ROUTER_SYNC_TOKEN_PREVIOUS`
+- **THEN** both fail with an error that names the variable and not the value (`internal/config/router_config_test.go`)
 
 #### Scenario: Missing profiles file
 
@@ -101,10 +128,10 @@ reject it with `400`.
 
 ### Requirement: Decision request
 
-The body SHALL be a JSON object with `messages` (an array) and optional `requested`, `client`, `session` (each a string
-or null) and `hints` (an object or null). A message is an object with a string `role` and a `content` that is a string
-or an array of parts whose text parts have `type` `text` and a string `text`; other elements, parts and unknown
-top-level fields SHALL be ignored. `hints` and `session` SHALL not influence the decision.
+The body SHALL be a JSON object with `messages` (an array of objects with a string `role` and a `content` that is a
+string or an array of text parts) and optional `requested`, `client`, `session` (each a string or null) and `hints` (an
+object or null). Other elements, parts and top-level fields SHALL be ignored; `hints` and `session` SHALL not influence
+the decision. A `requested` or `client` with more than 128 characters or with a control character SHALL be refused.
 
 #### Scenario: Gateway-shaped request
 
@@ -114,15 +141,22 @@ top-level fields SHALL be ignored. `hints` and `session` SHALL not influence the
 
 #### Scenario: Content parts
 
-- **WHEN** the last user message has `content` `[{"type":"text","text":"refactor this golang function"},{"type":"image_url","image_url":{"url":"data:,x"}}]`
+- **WHEN** the last user message has `content` `[{"type":"text","text":"refactor this golang
+  function"},{"type":"image_url","image_url":{"url":"data:,x"}}]`
 - **THEN** the decision uses category `coding` (`router/core/tests/request.rs`)
 
 #### Scenario: Malformed body
 
 - **WHEN** the body is not JSON, is an array, lacks `messages`, has `messages` null or a string, has `client` as a
-  number, repeats `client`, or nests deeper than 128 levels
+  number, repeats `client`, nests deeper than 128 levels, or has a `client` or `requested` of 129 characters or with a
+  newline
 - **THEN** each answers `400 {"error":"bad_request"}` and `pipimink_router_rejected_total{reason="bad_request"}` rises
   (`router/service/tests/route.rs`)
+
+#### Scenario: Longest identity values
+
+- **WHEN** `client` (listed) and `requested` have exactly 128 characters, umlauts included
+- **THEN** the answer is `200` and the queued record holds both unchanged (`router/service/tests/records.rs`)
 
 #### Scenario: Any bytes
 
@@ -152,8 +186,9 @@ characters built only from fixed words, the category, counts and numbers), `deci
 ### Requirement: Per-client candidate set
 
 The router SHALL resolve the profile from `client`: a listed client uses its profile; an empty, missing or unlisted
-client uses `default_profile` when set and otherwise gets `403 {"error":"unknown_client"}`. Candidates SHALL be the
-profile's `models` that the snapshot lists. The answered `model` SHALL always be one of the profile's `models`.
+client uses `default_profile` when set and otherwise gets `403 {"error":"unknown_client"}`, whatever it requests.
+Candidates SHALL be the profile's `models` that the snapshot lists. Every answered `model`, scored or default, SHALL be
+one of the profile's `models` **and** listed by the active snapshot.
 
 #### Scenario: Better model outside the allowlist
 
@@ -163,13 +198,15 @@ profile's `models` that the snapshot lists. The answered `model` SHALL always be
 #### Scenario: Never outside the allowlist
 
 - **WHEN** 500 decisions run over generated snapshots, including forced default answers
-- **THEN** every answered `model` is in the client's profile `models` (`router/core/tests/score.rs`)
+- **THEN** every answered `model` is in the client's profile `models` and in the snapshot's `models`
+  (`router/core/tests/score.rs`)
 
 #### Scenario: Unlisted client
 
-- **WHEN** `client` is `nobody` or missing, once with `default_profile` `std` and once without
-- **THEN** the first answer comes from `std`; the second is `403` and counted as `unknown_client`
-  (`router/service/tests/route.rs`)
+- **WHEN** `client` is `nobody` or missing, once with `default_profile` `std` and once without, each with `requested`
+  `auto` and with the name of a profile
+- **THEN** the answers with `std` come from `std`; the others are `403`, counted as `unknown_client`, and the log does
+  not contain `nobody` (`router/service/tests/route.rs`)
 
 ### Requirement: No outside call while answering
 
@@ -206,33 +243,46 @@ the classifier chosen in milestone M0. A missing or damaged model file SHALL swi
 
 #### Scenario: Measured choice
 
-- **WHEN** `router-eval report` runs on the committed evaluation set
-- **THEN** `router/eval/RESULT.md` lists for every compared classifier the correct-category share overall, per category
-  and per language, the quality lost, latency and memory, and the go or no-go by the rule of design D17
-  (`scripts/router-check.sh --eval`)
+- **WHEN** `router-eval report --final` runs at the commit that `RESULT.md` names
+- **THEN** it reproduces `router/eval/RESULT.md` except times and memory: for every measured variant the
+  correct-category share overall, per category and per language, the quality lost, the difference to keywords with its
+  95 % interval, latency and memory, the variants not measured with their reason, and the decision by the rule of design
+  D17 (`router/eval/tests/report.rs` for the rule and the interval, the named command for the numbers)
 
-### Requirement: Evaluation set
+### Requirement: Evaluation sets
 
-The repository SHALL hold at least 200 synthetic prompts with expected category, at least 10 per label and language, in
-German and English, separate from any training prompts, none of them a real user prompt.
+The repository SHALL hold synthetic prompts with expected category in German and English in three separate parts:
+training, tuning (at least 10 per label and language) and final test (at least 20 per label and language). The final
+test part SHALL not be used for tuning. None SHALL be a real user prompt.
 
-#### Scenario: Set is balanced and separate
+#### Scenario: Sets are balanced and separate
 
-- **WHEN** the set test reads `prompts.jsonl` and `train.jsonl`
-- **THEN** it counts 320 prompts, 20 per label and language, none longer than 600 characters, and no normalised text in
-  both files (`router/core/tests/evalset.rs`)
+- **WHEN** the set test reads `train.jsonl`, `tune.jsonl` and `prompts.jsonl`
+- **THEN** it counts 160 tuning prompts (10 per label and language) and 320 test prompts (20 per label and language),
+  none longer than 600 characters, and no normalised text in two files (`router/core/tests/evalset.rs`)
+
+#### Scenario: Test part is frozen
+
+- **WHEN** `router-eval` runs without `--final`, and the report is checked after a test prompt was changed
+- **THEN** the first does not open `prompts.jsonl`, and the second fails because its SHA-256 is not the one in
+  `RESULT.md` (`router/eval/tests/report.rs`)
 
 ### Requirement: Deterministic scoring
 
-The answer SHALL be a pure function of the decision input, the snapshot and the decision time, by the tables and formula
-of design D6: candidates rank by evidence level (results for the category, results for at least four other categories,
-none), then by `0.6·B + 0.3·T + 0.1·L`, then by name. A candidate without evidence SHALL never be answered as a scored
-decision. The `reason` SHALL show the evidence level, the three parts and what decided.
+The answer SHALL be a pure function of decision input, snapshot and time, by design D6: candidates rank by evidence
+level (results for the category, results for at least four categories, none), then by `0.6·B + 0.3·T + 0.1·L`, then, for
+scores within `1e-9` of the best remaining one, by name. A candidate without evidence SHALL never win a scored decision.
+The `reason` SHALL show the evidence level, the three parts and what decided.
 
 #### Scenario: Scoring table
 
 - **WHEN** the cases of design D6 are ranked
 - **THEN** each yields the listed winner and `decided` word (`router/core/tests/score.rs`)
+
+#### Scenario: Chain of near-equal scores
+
+- **WHEN** `m-c` scores 0.7, `m-b` 0.7 − 0.8e-9 and `m-a` 0.7 − 1.6e-9, in every input order
+- **THEN** the rank is `m-b`, `m-c`, `m-a` each time (`router/core/tests/score.rs`)
 
 #### Scenario: Unmeasured model does not win
 
@@ -242,8 +292,9 @@ decision. The `reason` SHALL show the evidence level, the three parts and what d
 
 #### Scenario: Old results
 
-- **WHEN** `m-a` has 0.80 from a run 200 days ago and `m-b` 0.75 from 10 days ago, all else equal
-- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a` (`router/core/tests/score.rs`)
+- **WHEN** `m-a` has 0.80 from 5 tasks 200 days ago and `m-b` 0.75 from 5 tasks 10 days ago, all else equal
+- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a`; with one of the five tasks of `m-a` (0.80) repeated 10
+  days ago it is `m-a`, because the newest result sets the age (`router/core/tests/score.rs`)
 
 #### Scenario: Stable result
 
@@ -253,14 +304,28 @@ decision. The `reason` SHALL show the evidence level, the three parts and what d
 ### Requirement: Budget and default answers
 
 After parsing, the router SHALL answer within `ROUTER_DECISION_BUDGET` (default `700ms`). When the decision is not
-ready, no candidate exists, no candidate has evidence, or it fails internally, it SHALL answer `200` with the profile's
-`default_model`, reason `default=<cause>` (`budget`, `no_candidates`, `no_evidence`, `error`) and count the cause.
+ready, no candidate has evidence, or it fails internally, it SHALL answer `200` with the profile's `default_model`,
+reason `default=<cause>` (`budget`, `no_evidence`, `error`) and count the cause. When the snapshot does not list that
+model, it SHALL answer `503 {"error":"no_safe_default"}` at once instead.
 
 #### Scenario: Causes
 
-- **WHEN** no profile model is available, no candidate has evidence, and the decision step panics
-- **THEN** the answers are `200` with the `default_model` and the reasons `default=no_candidates`,
-  `default=no_evidence` and `default=error`, and the router keeps serving (`router/service/tests/route.rs`)
+- **WHEN** no candidate has evidence, and the decision step panics
+- **THEN** the answers are `200` with the `default_model` and the reasons `default=no_evidence` and `default=error`, and
+  the router keeps serving (`router/service/tests/route.rs`; the panic case also with the `dist` profile in CI)
+
+#### Scenario: No safe default
+
+- **WHEN** the snapshot does not list the `default_model`, once with no listed profile model at all, once without
+  evidence, once with a blocked decision step (budget `100ms`)
+- **THEN** each answers `503 {"error":"no_safe_default"}`, the last within `300ms`, no answer names the model, and the
+  counter rises; activating that snapshot wrote one warning with the profile (`router/service/tests/route.rs`)
+
+#### Scenario: Blocked classifier under load
+
+- **WHEN** the classification step is blocked and 1000 requests arrive
+- **THEN** at most 32 jobs exist at any time, the others answer `503 {"error":"busy"}`, and after the release jobs whose
+  budget has passed return without classifying and new requests get scored answers (`router/service/tests/limits.rs`)
 
 #### Scenario: Budget exhausted
 
@@ -270,23 +335,31 @@ ready, no candidate exists, no candidate has evidence, or it fails internally, i
 
 ### Requirement: Latency and memory targets
 
-With 20 candidates and prompts up to 16 KiB, the 95th percentile of the answer time of the release build SHALL be below
-5 ms with keywords only and below 30 ms with a local model, and the process SHALL stay below 512 MiB, or the measured
-value and the owner's decision about it SHALL be recorded in `router/eval/RESULT.md`.
+The release build SHALL meet the gates of design D8: the 95th percentile with 20 candidates and prompts up to 16 KiB
+below 5 ms with keywords only and below 30 ms with a local model, below 300 ms for a 1 MiB body, and less than 512 MiB
+memory at the supported load, or the measured value and the owner's decision about it SHALL be recorded in
+`router/eval/RESULT.md`.
 
-#### Scenario: Measured against the release build
+#### Scenario: Measured in process
 
-- **WHEN** `router-eval latency` sends 2000 sequential requests each of 2 KiB and 16 KiB over loopback and
-  `router-eval memory` sends 32 parallel requests of 10 MiB
-- **THEN** p50, p95, maximum and peak memory are printed and compared with the targets
-  (`scripts/router-check.sh --eval`)
+- **WHEN** `router-eval latency` and `router-eval memory` run the M0 rows of design D8 (2000 sequential decisions each
+  with 2 KiB and 16 KiB)
+- **THEN** p50, p95, maximum and peak memory are printed and compared with the limits (`scripts/router-check.sh --eval`)
+
+#### Scenario: Measured over HTTP
+
+- **WHEN** the M1 rows run against the release build over loopback: 2000 sequential requests each of 2 KiB and 16 KiB,
+  200 of 1 MiB, and 10 rounds of 32 parallel bodies of 10 MiB with escaped text in `system` and `user` beside a 16 MiB
+  snapshot
+- **THEN** the same values are printed and compared, and every parallel answer is `200` or `503 busy`
+  (`scripts/router-check.sh --http`)
 
 ### Requirement: Snapshot endpoint
 
 `GET /router/snapshot` of Management SHALL answer the schema 1 document of design D14 with a strong `ETag`, `304` for a
-matching `If-None-Match` and `503` when the database fails. It and `POST /router/decisions` SHALL accept only `Bearer`
-with `ROUTER_SYNC_TOKEN` or a set `ROUTER_SYNC_TOKEN_PREVIOUS`, compared as digests in constant time; that token SHALL
-open no other path.
+matching `If-None-Match` and `503` when the database fails or the document breaks the limits of D14. It and `POST
+/router/decisions` SHALL accept only `Bearer` with `ROUTER_SYNC_TOKEN` or a set `ROUTER_SYNC_TOKEN_PREVIOUS`, compared
+as digests in constant time; that token SHALL open no other path.
 
 #### Scenario: Contract file
 
@@ -294,16 +367,29 @@ open no other path.
 - **THEN** both are byte-equal to `router/testdata/contract/snapshot-v1.json`, which the Rust loader accepts
   (`internal/routersync/snapshot_test.go`, `router/core/tests/snapshot.rs`)
 
-#### Scenario: Credentials
+#### Scenario: Snapshot credentials
 
-- **WHEN** both paths are called without credentials, with the admin `X-API-Key`, an admin's `ppm_` token, a session
-  cookie and `ROUTER_TOKEN`, and `GET /admin/settings` with the sync token
+- **WHEN** `GET /router/snapshot` is called without credentials, with an empty bearer value, with the admin `X-API-Key`,
+  an admin's `ppm_` token, a session cookie and `ROUTER_TOKEN`, and once with no sync token configured
 - **THEN** each answers `401` (`cmd/server/router_sync_test.go`)
+
+#### Scenario: Sync token opens nothing else
+
+- **WHEN** `GET /admin/settings`, `POST /models/update` and `GET /auth/tokens` are called with the sync token, and
+  `POST /v1/chat/completions` with it while `REQUIRE_AUTH_FOR_CHAT` is `true`
+- **THEN** each answers `401`; with `false` the chat request is handled as anonymous (`cmd/server/router_sync_test.go`)
+
+#### Scenario: One bad model does not stop updates
+
+- **WHEN** one model has 10000 strengths, another a stored score of 7, and a client is removed
+- **THEN** the document is served without that client, the first model has 64 strengths, the second is missing and named
+  in the log, and the router accepts the document (`internal/routersync/snapshot_test.go`)
 
 #### Scenario: Latest result per task
 
 - **WHEN** a model has two results for task `t1` (0.2, then 0.8 later) and one for `t2` (0.6) in `coding`
-- **THEN** the snapshot has score 0.7, `results` 2 and the later `last_run_at`
+- **THEN** the snapshot has score 0.7, `results` 2 and the later `last_run_at`; of two results of `t1` with the same
+  time the one with the higher row id counts
   (`internal/database/router_evidence_live_test.go`, PostgreSQL)
 
 #### Scenario: Nothing private in the document
@@ -315,25 +401,32 @@ open no other path.
 ### Requirement: Snapshot refresh
 
 The router SHALL fetch the snapshot at start and every 5 seconds, activate a valid change as a whole, and keep the last
-good snapshot when the fetch fails or the document is invalid or has an unsupported schema.
+good snapshot when the fetch fails or the document is invalid, does not match its `ETag` or has an unsupported schema.
+It SHALL ignore proxy variables of the environment.
 
 #### Scenario: Change arrives
 
 - **WHEN** a client is moved to another profile in the stub Management
-- **THEN** a decision at most 10 seconds later uses the new profile (`router/service/tests/snapshot_sync.rs`)
+- **THEN** a decision within 15 seconds uses the new profile (`router/service/tests/snapshot_sync.rs`)
 
 #### Scenario: Bad answers
 
-- **WHEN** the stub answers `401`, `500`, a redirect, an invalid document, schema 99, or more than 16 MiB
+- **WHEN** the stub answers `401`, `500`, a redirect, an invalid document, a document with another `ETag`, a list of 65
+  strengths, schema 99, more than 16 MiB, or `304` to a request without `If-None-Match`
 - **THEN** decisions go on with the last good snapshot and the matching `pipimink_router_snapshot_fetch_total` result
   rises (`router/service/tests/snapshot_sync.rs`)
 
+#### Scenario: Environment proxy
+
+- **WHEN** the router starts with `HTTP_PROXY` and `HTTPS_PROXY` naming a second stub
+- **THEN** the second stub gets no connection (`router/service/tests/snapshot_sync.rs`)
+
 ### Requirement: Last good snapshot
 
-The router SHALL keep the last good snapshot in `ROUTER_SNAPSHOT_FILE` with mode `0600`, replaced atomically and
-protected by an HMAC, and SHALL start and decide from it without Management. It SHALL ignore a file that is not regular,
-has a wrong HMAC, is invalid or comes from the future. Without a confirmation by Management for
-`ROUTER_SNAPSHOT_MAX_AGE` it SHALL answer `503 {"error":"no_snapshot"}`.
+The router SHALL keep the last good snapshot in `ROUTER_SNAPSHOT_FILE` as design D14 describes (mode `0600`, atomic,
+HMAC) and SHALL start and decide from it without Management; a broken file is ignored. Only an activated `200` and a
+`304` for the `ETag` of the active snapshot SHALL confirm it. Without a confirmation for `ROUTER_SNAPSHOT_MAX_AGE` the
+router SHALL answer `503 {"error":"no_snapshot"}` and delete the file.
 
 #### Scenario: Start without Management
 
@@ -349,8 +442,16 @@ has a wrong HMAC, is invalid or comes from the future. Without a confirmation by
 #### Scenario: Too old
 
 - **WHEN** the test clock moves past the maximum age without a confirmation
-- **THEN** answers change from `200` to `503`, `/readyz` is `503`, and both recover after a `304`
-  (`router/service/tests/snapshot_file.rs`)
+- **THEN** answers change from `200` to `503`, `/readyz` is `503`, the file is gone, and all three recover after a `304`
+  for the active `ETag` (`router/service/tests/snapshot_file.rs`)
+
+#### Scenario: Rejected answers do not confirm
+
+- **WHEN** after a good snapshot the stub answers only `200` with schema 99, then only `200` with an invalid document,
+  until the test clock is past the maximum age
+- **THEN** every request still carries the `ETag` of the good snapshot, the file keeps its bytes until then, and the
+  answer becomes `503 {"error":"no_snapshot"}` (`router/service/tests/snapshot_sync.rs`,
+  `router/service/tests/snapshot_file.rs`)
 
 #### Scenario: Directory not writable
 
@@ -363,23 +464,49 @@ has a wrong HMAC, is invalid or comes from the future. Without a confirmation by
 The router SHALL send a record of every `200` answer to a gateway request to `POST /router/decisions` in the background,
 from a bounded queue, and SHALL never delay, change or fail an answer because of it. Management SHALL check every
 record, store valid ones once per `decision_id`, set source `gateway-callout` itself, and answer the accepted and
-rejected counts.
+rejected counts. The endpoint SHALL accept only the sync token, like `GET /router/snapshot`.
 
 #### Scenario: Management down and queue full
 
-- **WHEN** Management is down and 10050 decisions are answered
+- **WHEN** Management is down and 10050 decisions are answered (the batch waiting for its retry counts toward the 10000)
 - **THEN** all are `200`, 50 records are counted as `queue_full`, and the others arrive after Management returns
   (`router/service/tests/records.rs`)
+
+#### Scenario: Batch size
+
+- **WHEN** 2000 records with the longest allowed values wait
+- **THEN** every batch has at most 500 records and 1000000 bytes, and all records arrive
+  (`router/service/tests/records.rs`)
+
+#### Scenario: Records credentials
+
+- **WHEN** `POST /router/decisions` is called with the credentials of scenario "Snapshot credentials"
+- **THEN** each answers `401` and nothing is stored (`cmd/server/router_sync_test.go`)
+
+#### Scenario: Heartbeat envelope
+
+- **WHEN** heartbeats arrive with `snapshot` `null`, with an unknown `rejected` reason and with an unknown field, then
+  ones with a bad `instance`, a `version` with a space, `counters.served` -1, 501 records and schema 99; then valid ones
+  from 33 instances
+- **THEN** the first three answer `200` and the store holds only known fields, each of the others `400` and stores
+  nothing, and after the 33rd instance the one heard longest ago is gone (`cmd/server/router_sync_test.go`)
+
+#### Scenario: Stored row
+
+- **WHEN** the contract file `router/testdata/contract/decisions-v1.json` is posted
+- **THEN** the row holds the value that design D9 names for every column of `routing_decisions`
+  (`internal/database/analytics_live_test.go`, PostgreSQL)
 
 #### Scenario: Repeated batch
 
 - **WHEN** the same batch is posted twice
-- **THEN** both answers are `200` and each decision has one row (`internal/database/analytics_live_test.go`, PostgreSQL)
+- **THEN** both answers are `200` with the same counts and each decision has one row
+  (`internal/database/analytics_live_test.go`, PostgreSQL)
 
 #### Scenario: Bad records
 
 - **WHEN** a batch holds a valid record and ones with a bad UUID, a time 8 days old, a 201-character reason, a reason
-  with a newline, and a `source` field `proxy`
+  with `…`, and a `source` field `proxy`
 - **THEN** the answer is `{"accepted":2,"rejected":4}` and both stored rows have source `gateway-callout`
   (`cmd/server/router_sync_test.go`)
 
@@ -416,26 +543,31 @@ or prompt value.
 ### Requirement: Gateway example contract
 
 The repository SHALL ship `docs/examples/agentgateway-callout.yaml`, also verbatim in `SETUP.md`, whose callout body
-sends exactly `messages`, `requested`, `client` and `session`, which reads `model` from `callout.body.model`, sets
+sends exactly `messages`, `requested`, `client` and `session`, reads `model` from `callout.body.model`, sets
 `failureMode.fallback`, a `requestTimeout` above the default budget, `backendAuth`, and keys its cache on
-`apiKey.client` and the quoted session header expression.
+`apiKey.client` and the quoted session header. Its fallback and the models of `router-profiles.example.json` SHALL be
+entries of its `llm.models`.
 
 #### Scenario: Example matches the contract
 
-- **WHEN** the contract test reads the example, `SETUP.md` and the request fixture
-- **THEN** the field names are equal, the required keys are present, the timeout is above `700ms`, and `SETUP.md`
-  contains the file verbatim (`router/service/tests/gateway_example.rs`)
+- **WHEN** the contract test parses the example, `router-profiles.example.json`, `SETUP.md` and the request fixture
+- **THEN** the field names are equal, every profile model, `default_model` and the fallback is a name in `llm.models`,
+  the required keys are present, the timeout is above `700ms`, and `SETUP.md` contains the file verbatim
+  (`router/service/tests/gateway_example.rs`)
 
 ### Requirement: Locked and permissive dependencies
 
 The router SHALL build only from a committed `Cargo.lock` with dependencies from crates.io under the licences of design
-D13, and its release image SHALL be built for amd64 and arm64 and signed like the present image.
+D13, checked against `router/deny.toml` before the first merge into `main` and on every later pull request. Its release
+image SHALL be built for amd64 and arm64 and signed like the present image, with an SBOM that names its crates.
 
 #### Scenario: Locked build
 
 - **WHEN** `scripts/router-check.sh` runs
-- **THEN** every cargo command uses `--locked`, `git diff --exit-code router/Cargo.lock` succeeds, `cargo metadata`
-  shows no source other than crates.io and no other licence, and the script prints no `FAIL`
+- **THEN** every cargo command that resolves dependencies uses `--locked`, `git diff --exit-code router/Cargo.lock`
+  succeeds, `cargo metadata` shows no source other than crates.io, every licence expression is satisfied by the list of
+  D13, and the script prints no `FAIL`; a test copy of the metadata with a crate under `GPL-3.0-only` makes the licence
+  step print `FAIL`
 
 ### Requirement: Proxy mode unchanged
 
