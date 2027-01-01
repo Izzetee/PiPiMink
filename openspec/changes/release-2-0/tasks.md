@@ -66,15 +66,15 @@ the `AGENTS.md` section "Dark Factory runs".
 
 - [ ] 5.1 Test first with fixtures: `internal/database/migrations/forward_only_test.go` (spec "Destructive fixture
   fails"), then run it on the real migrations; check: spec "Current migrations pass"
-- [ ] 5.2 `internal/routing/version.go` constant used by the snippet generator (D6); check: `go test
-  ./internal/routing/...` passes with the P3 snippet tests unmodified
+- [ ] 5.2 `internal/routingdoc/version.go` constant used by the snippet generator (D6); check: `go test
+  ./internal/routingdoc/...` passes with the P3 snippet tests unmodified
 
 ## 6. M2 Documentation
 
 - [ ] 6.1a Test first: `cmd/server/docs_consistency_test.go` with the version assertion only (spec "Sections and
   version", version part: the section "Supported agentgateway versions" of `SETUP.md` contains `agentgateway v1.8.1`,
-  equal to `routing.AgentgatewayReferenceVersion`), seen failing against the current `SETUP.md`, then that section (D6);
-  check: the test passes and `go test -short ./cmd/server/...` passes
+  equal to `routingdoc.AgentgatewayReferenceVersion`), seen failing against the current `SETUP.md`, then that section
+  (D6); check: the test passes and `go test -short ./cmd/server/...` passes
 - [ ] 6.1b Add the section-heading assertions of spec "Sections and version" ("Choose a mode", "Gateway mode
   (recommended)", "Supported agentgateway versions", "Upgrading to 2.0", "Proxy mode") to the test, seen failing, then
   the `SETUP.md` restructuring and the new sections (D7); check: the full scenario passes and `npx markdownlint-cli2
@@ -85,8 +85,9 @@ the `AGENTS.md` section "Dark Factory runs".
 ## 7. M2 Version and changelog
 
 - [ ] 7.1 Test first: `cmd/server/version_consistency_test.go` with the drift fixture (spec "Drift"), then the version
-  2.0.0 in `package.json`, lockfile and `main.go`, `./scripts/generate-swagger.sh`, and the `CHANGELOG.md` section of
-  D7; check: spec "Version 2.0.0" passes; `cd web/console && npm ci && npm run build` passes
+  2.0.0 in `package.json`, lockfile, `main.go`, `router/Cargo.toml` and `Cargo.lock`, `./scripts/generate-swagger.sh`,
+  and the `CHANGELOG.md` section of D7; check: spec "Version 2.0.0" and `scripts/router-check.sh` pass; `cd web/console
+  && npm ci && npm run build` passes
 
 ## 8. Final checks (each PR)
 
@@ -100,16 +101,22 @@ the `AGENTS.md` section "Dark Factory runs".
 ## Handoff
 
 - Owner, before the 2.0 tag: the consolidated `AGENTS.md` update, "`AGENTS.md` API surface, configuration defaults and
-  provider types for 2.0" (a guardrail edit DF cannot push, a PR of his own): the API table gains `POST /v1/route`, the
+  provider types for 2.0" (a guardrail edit DF cannot push, a PR of his own): the API table gains `GET
+  /router/snapshot`, `POST /router/decisions` and, as the router's own endpoint, `POST /v1/route`, the
   `/admin/routing/*` rows, `GET /admin/gateway/catalog`, `GET /admin/gateway/health` and the routing fields of `GET
-  /admin/status`; the defaults table gains `ROUTING_MODE`, `ROUTER_TOKEN`, `ROUTER_PROFILES_FILE`,
-  `ROUTER_DECISION_BUDGET`, `ROUTER_LLM_TIEBREAK`, `GATEWAY_CATALOG_REFRESH_INTERVAL`, `GATEWAY_CATALOG_EXCLUDE`,
-  `USER_TOKEN_DEFAULT_TTL` and `USER_TOKEN_MAX_TTL`; the `type` row of the providers table gains `agentgateway`;
-  `.gitignore` gains `router-profiles.json`. The sub-items collected from the other changes' Handoffs are covered here.
+  /admin/status`; the defaults table gains `ROUTING_MODE`, `ROUTER_SYNC_TOKEN`, `ROUTER_SYNC_TOKEN_PREVIOUS`,
+  `ROUTER_PROFILES_FILE`, `ROUTER_DECISION_BUDGET`, `ROUTER_URL` and the router's own variables (`ROUTER_TOKEN`,
+  `ROUTER_MANAGEMENT_URL` and the rest of `router-decision-api` D3), `GATEWAY_CATALOG_REFRESH_INTERVAL`,
+  `GATEWAY_CATALOG_EXCLUDE`, `USER_TOKEN_DEFAULT_TTL` and `USER_TOKEN_MAX_TTL`; the `type` row of the providers table
+  gains `agentgateway`; the sections "How routing works" and "What NOT to assume" say that the router decides by
+  benchmark scores without an LLM and that the LLM selector remains for proxy mode without a router; key files and test
+  commands gain `router/` and `scripts/router-check.sh`; `.gitignore` gains `router-profiles.json`. The sub-items
+  collected from the other changes' Handoffs are covered here.
 - Owner: the release checklist of design D8 (upgrade check on a copy of a 0.8.x database, gateway end-to-end check with
   agentgateway v1.8.1, manual accessibility checks of `console-2`), then the tag `v2.0.0` on the merge commit of M2.
-- Owner, after the tag: verify the release image with `cosign verify` (identity of `release.yml`) and `docker buildx
+- Owner, before the tag: the router part of `release.yml` (`router-decision-api` Handoff H3) is merged.
+- Owner, after the tag: verify both release images with `cosign verify` (identity of `release.yml`) and `docker buildx
   imagetools inspect` (SBOM and provenance for `linux/amd64` and `linux/arm64`), and that the GitHub release notes equal
   the `## [2.0.0]` section.
-- Operators upgrading from 0.8.x set `ROUTING_MODE` explicitly; values for `ROUTER_TOKEN` and the gateway keys come from
-  their own secret stores and never enter this repository.
+- Operators upgrading from 0.8.x set `ROUTING_MODE` explicitly; values for `ROUTER_TOKEN`, `ROUTER_SYNC_TOKEN` and the
+  gateway keys come from their own secret stores and never enter this repository.

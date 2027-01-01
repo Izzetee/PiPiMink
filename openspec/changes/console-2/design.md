@@ -39,7 +39,7 @@ proposal).
 
 | Milestone | Content | Needs |
 | --- | --- | --- |
-| M0 | backend: health endpoint (D3), `source` filter (D4), in-process counters | P1 to P3 |
+| M0 | backend: health endpoint (D3) with the router's heartbeat, `source` filter (D4) | P1 M3 |
 | M1 | shell with the new navigation and logo slots, Gateway page (catalog, health, snippet), Design OS `gateway` | M0, approval |
 | M2 | Routing page (profiles, defaults, subjects, costs, preview, import, export), Design OS `routing-profiles` | M1 |
 | M3 | Models and Routing decisions views, Analytics adaptation | M1 |
@@ -78,7 +78,7 @@ the bar:
 | `routing/preview` | scored, default, rejected |
 | `models` | catalog with the four statuses, detail panel with cost tier |
 | `analytics/decisions` | mixed sources, filtered, empty |
-| `setup` | mode, gateway connect, catalog result, router token, tagging progress, first profile, snippet, proxy path |
+| `setup` | mode, gateway connect, catalog result, router tokens, tagging progress, first profile, snippet, proxy path |
 | `providers`, `config`, `settings`, `users`, `login` | current content in the new look |
 
 **Library grant**: the design plan lists the new and changed components and any new colour role; the planner then
@@ -102,7 +102,7 @@ SELECT COUNT(*),
        COUNT(*) FILTER (WHERE fallback_reason = 'budget'),
        COUNT(*) FILTER (WHERE fallback_reason = 'no_candidates'),
        COUNT(*) FILTER (WHERE fallback_reason = 'error'),
-       COUNT(*) FILTER (WHERE cache_hit),
+       COUNT(*) FILTER (WHERE fallback_reason = 'no_evidence'),
        COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY evaluation_time_ms), 0),
        COALESCE(percentile_cont(0.95) WITHIN GROUP (ORDER BY evaluation_time_ms), 0)
 FROM routing_decisions WHERE source = 'gateway-callout' AND timestamp >= $1;
@@ -115,25 +115,28 @@ Answer (rates and times rounded to 4 and 1 decimals; `lastDecisionAt` RFC 3339 o
 {
   "window": "1h",
   "routerConfigured": true,
+  "router": {"instances": 1, "lastSeenAt": "2026-01-01T10:00:20Z", "snapshotCurrent": true},
   "gatewayConfigured": true,
   "decisions": 4,
-  "defaults": {"budget": 1, "no_candidates": 0, "error": 0},
+  "defaults": {"budget": 1, "no_candidates": 0, "no_evidence": 0, "error": 0},
   "defaultRate": 0.25,
-  "cacheHitRate": 0.25,
   "decisionTimeMs": {"p50": 5, "p95": 85.9},
   "lastDecisionAt": "2026-01-01T10:00:00Z",
   "servedSinceStart": 4567,
-  "rejectedSinceStart": {"unauthorized": 0, "bad_request": 0, "too_large": 0, "unknown_client": 0},
+  "rejectedSinceStart": {"unauthorized": 0, "bad_request": 0, "too_large": 0, "unknown_client": 0, "busy": 0, "no_snapshot": 0},
   "notAllowedSinceStart": 0,
   "noDecisionsInWindow": false
 }
 ```
 
-`servedSinceStart`, `rejectedSinceStart` and `notAllowedSinceStart` come from `atomic.Int64` counters that
-`handleRoute` and the router auth branch increment next to the Prometheus counters (no metric scraping;
-`notAllowedSinceStart` counts requests answered from the subject's default profile, P3 D6). `routerConfigured` =
-`ROUTER_TOKEN` set; `gatewayConfigured` = an enabled `agentgateway` provider; `noDecisionsInWindow` =
-`routerConfigured && decisions == 0`.
+`router`, `servedSinceStart`, `rejectedSinceStart` and `notAllowedSinceStart` come from the heartbeats that the routers
+send with their decision records (P1 D16, kept in memory per router instance; the values are summed over the instances,
+`lastSeenAt` is the newest, `snapshotCurrent` is false when one of them uses an older snapshot than Management's own).
+No router is called and no metric scraped. Without a heartbeat in the last 10 minutes `instances` is 0 and the counters
+are 0: "not connected" in the UI. Known limit: with several Management replicas each shows only the heartbeats it
+received itself; the row-based values are complete. `notAllowedSinceStart` counts requests answered from the subject's
+default profile (P3 D6; 0 before P3). `routerConfigured` = `ROUTER_SYNC_TOKEN` set; `gatewayConfigured` = an enabled
+`agentgateway` provider; `noDecisionsInWindow` = `routerConfigured && decisions == 0`.
 
 ### D4 Source filter (normative)
 
@@ -164,7 +167,8 @@ the handler uses it only when `source` is given. Other values → `400 {"error":
   its virtual models, compare pipimink_router_decisions_total with the gateway's requests where
   agw.ai.original_model is the virtual model; the gateway logs callout failures only at debug level."); Setup
   checklist (shown while a part is missing; parts and sources: gateway provider `configured`, catalog models
-  `counts.active > 0`, router token `routerConfigured` of the health answer, tagged gateway models from `GET /models`,
+  `counts.active > 0`, router tokens `routerConfigured` and router connection `router.instances > 0` of the health
+  answer, tagged gateway models from `GET /models`,
   default profile from `GET /admin/routing/profiles`, snippet as a link to the generator; state words "done" and "not
   set"; actions: Providers page, Gateway refresh, the wizard's token generator component, Models page, Routing page);
   Snippet
@@ -186,27 +190,28 @@ the handler uses it only when `source` is given. Other values → `400 {"error":
 
 ### D6 Setup wizard (normative order)
 
-Status-driven as today (shown while there is no admin key and no model; once open it runs to its end in the same
-browser session, even after discovery has created models). Steps: 1 Secure (unchanged); 2 Mode (radio group "Gateway
-(recommended)" and "Proxy", preselected from `routingMode` of `GET /admin/status`, gateway when absent;
-`PATCH /admin/settings` `{"changes":[{"key":"ROUTING_MODE",
-"value":<mode>}]}` in the settings API's existing body shape; `409` → instruction text and continue). Gateway path:
-3 Connect gateway (base URL default `http://agentgateway:4000`, key value; `PUT /admin/api-keys/PIPIMINK_GATEWAY_KEY`,
-`POST /providers` `{"name":"gateway","type":"agentgateway","base_url":…,"api_key_env":"PIPIMINK_GATEWAY_KEY",
+Status-driven as today (shown while there is no admin key and no model; once open it runs to its end in the same browser
+session, even after discovery has created models). Steps: 1 Secure (unchanged); 2 Mode (radio group "Gateway
+(recommended)" and "Proxy", preselected from `routingMode` of `GET /admin/status`, gateway when absent; `PATCH
+/admin/settings` `{"changes":[{"key":"ROUTING_MODE", "value":<mode>}]}` in the settings API's existing body shape; `409`
+→ instruction text and continue). Gateway path: 3 Connect gateway (base URL default `http://agentgateway:4000`, key
+value; `PUT /admin/api-keys/PIPIMINK_GATEWAY_KEY`, `POST /providers`
+`{"name":"gateway","type":"agentgateway","base_url":…,"api_key_env":"PIPIMINK_GATEWAY_KEY",
 "timeout":"2m","enabled":true}`); 4 Catalog (`POST /models/discover`, then `GET /admin/gateway/catalog`, counts and
-not-discoverable hint); 5 Router token (generated in the browser: 32 random bytes as 64 lower-case hex characters;
-shown in a read-only labelled field with copy, the copy announced as "Router token copied"; text: set `ROUTER_TOKEN`
-for PiPiMink and `PIPIMINK_ROUTER_TOKEN` for the gateway in your secret store and restart PiPiMink after finishing the
-wizard (the remaining steps do not need the token); never sent to the server, dropped when the step is left);
-6 Tag models (checkbox group of catalog models, `POST /models/tag`, progress from `GET /models/tag/status` as in the
-Models page); 7 First profile (models checkbox group of tagged models, default model select; `PUT
-/admin/routing/profiles/auto`, `PUT /admin/routing/default-profile` `{"name":"auto"}`); 8 Snippet
-(`GET /admin/routing/gateway-snippet?profile=auto`, YAML region and copy); Done (repeats the restart instruction and
-links the Gateway page). Proxy path: today's Connect and Discover steps. Each step keeps today's skip button where today
-has one; the step list is an ordered list with the current step (requirement "Setup progress is announced"). Values
-entered once (base URL, gateway key name) are carried to later steps, never asked again (WCAG 3.3.7). A setup left
-before Done (closed tab, restart) is finished from the Gateway page's setup checklist (D5), because the wizard no
-longer shows once models exist.
+not-discoverable hint); 5 Router tokens (two values generated in the browser, each 32 random bytes as 64 lower-case hex
+characters, each shown in a read-only labelled field with copy, announced as "Router token copied" and "Sync token
+copied"; text: set the router token as `ROUTER_TOKEN` for the router and as `PIPIMINK_ROUTER_TOKEN` for the gateway, and
+the sync token as `ROUTER_SYNC_TOKEN` for PiPiMink and the router in your secret store; after finishing the wizard
+restart PiPiMink, then start the router (the remaining steps do not need the tokens); never sent to the server, dropped
+when the step is left); 6 Tag models (checkbox group of catalog models, `POST /models/tag`, progress from `GET
+/models/tag/status` as in the Models page); 7 First profile (models checkbox group of tagged models, default model
+select; `PUT /admin/routing/profiles/auto`, `PUT /admin/routing/default-profile` `{"name":"auto"}`); 8 Snippet (`GET
+/admin/routing/gateway-snippet?profile=auto`, YAML region and copy); Done (repeats the restart instruction and links the
+Gateway page). Proxy path: today's Connect and Discover steps. Each step keeps today's skip button where today has one;
+the step list is an ordered list with the current step (requirement "Setup progress is announced"). Values entered once
+(base URL, gateway key name) are carried to later steps, never asked again (WCAG 3.3.7). A setup left before Done
+(closed tab, restart) is finished from the Gateway page's setup checklist (D5), because the wizard no longer shows once
+models exist.
 
 ### D7 Product files (decided)
 
@@ -236,7 +241,7 @@ the approved design adds colour roles.
 | File | Covers |
 | --- | --- |
 | `internal/database/gateway_health_live_test.go` (new, PostgreSQL), `analytics_live_test.go` (extended) | health aggregates, source filter |
-| `cmd/server/gateway_health_test.go` (new) | endpoint, window values, counters, admin only, source parameter |
+| `cmd/server/gateway_health_test.go` (new) | endpoint, window values, heartbeat values, admin only, source parameter |
 | `web/console/src/pages/GatewayPage.test.tsx`, `components/gateway/SnippetGenerator.test.tsx` (new) | gateway view, setup checklist, health table and window announcement, snippet |
 | `web/console/src/components/routing-profiles/*.test.tsx` (new) | editor, errors, delete confirmation and delete in use, subjects, costs, preview, import confirmation |
 | `ModelDashboard.test.tsx`, `RoutingDecisionsList.test.tsx`, `SetupPage.test.tsx`, `AppShell.test.tsx`, `App.test.tsx`, `tab-bars.test.tsx` (extended) | models statuses, decisions columns and filter, wizard order, steps, errors, token and copy, navigation names, landing page by mode, Routing tab bar |
@@ -251,7 +256,8 @@ The specs are written for the recommended option of each.
   (catches missing names, labels and ARIA misuse across many new screens); (B) no new dependency: the Design OS scan and
   hand-written Testing Library tests only (spec "Automated rule check" is dropped).
 - **Q2 Router token in the wizard**: (A, recommended) generated in the browser and shown once; the operator sets it in
-  both environments; PiPiMink stores nothing; (B) the wizard writes `ROUTER_TOKEN` into `.env` (needs a settings entry
+  the environments; PiPiMink stores nothing (with the separate router there are two tokens, shown the same way); (B) the
+  wizard writes the token into `.env` (needs a settings entry
   and a restart; impossible with read-only configuration).
 - **Q3 Navigation**: (A, recommended) two new top-level items Gateway and Routing; (B) one item Gateway with routing
   profiles as its tab (spec "Navigation" and the Design OS route list change).
@@ -282,6 +288,8 @@ and additive).
 
 Filled by the update after the design step: `design: approved <frame ids> (owner <UTC>)`.
 
+- Re-plan for the Rust router (`router-decision-api`): health counters come from the router's heartbeats instead of Go
+  counters, the cache hit rate is gone (the router has no cache), the wizard shows two tokens; the answers below stay.
 - Plan gate: Q1 A (`axe-core`), Q2 A (router token generated in the browser, shown once), Q3 A (two new menu items),
   Q4 A (Gateway page always shown): orchestrator recommendation, confirmed by the owner 2026-12-10T12:24Z. `release-2-0` Q1 B (owner): every endpoint stays in both modes; the mode sets the landing page
   and the wizard's preselection (D5, D6).

@@ -28,22 +28,28 @@ design.
 ### Requirement: Gateway health endpoint
 
 `GET /admin/gateway/health?window=15m|1h|24h` (admin, default `1h`) SHALL answer, for callout decisions in the window,
-their count, defaults by cause and default rate, cache hit rate, p50 and p95 decision time, the last decision time,
-decisions served, rejections by reason and not-allowed profile requests since start, and `noDecisionsInWindow` (router
-configured, no decision). Any other window SHALL answer `400`.
+their count, defaults by cause and default rate, p50 and p95 decision time, the last decision time, from the routers'
+heartbeats the connected instances, decisions served, rejections by reason and not-allowed profile requests since start,
+and `noDecisionsInWindow` (router configured, no decision). Any other window SHALL answer `400`.
 
 #### Scenario: Health from rows
 
-- **WHEN** the window holds 4 callout rows (one with fallback reason `budget`, one cache hit, decision times 2, 4, 6,
-  100 ms) and 3 proxy rows
-- **THEN** the answer has `decisions` 4, `defaults.budget` 1, `defaultRate` 0.25, `cacheHitRate` 0.25,
-  `decisionTimeMs.p50` 5 and `decisionTimeMs.p95` 85.9 (continuous percentiles, one decimal)
-  (`internal/database/gateway_health_live_test.go`)
+- **WHEN** the window holds 4 callout rows (one with fallback reason `budget`, decision times 2, 4, 6, 100 ms) and 3
+  proxy rows
+- **THEN** the answer has `decisions` 4, `defaults.budget` 1, `defaultRate` 0.25, `decisionTimeMs.p50` 5 and
+  `decisionTimeMs.p95` 85.9 (continuous percentiles, one decimal) (`internal/database/gateway_health_live_test.go`)
 
 #### Scenario: Silent gateway
 
-- **WHEN** `ROUTER_TOKEN` is set and no callout row lies in the window
+- **WHEN** `ROUTER_SYNC_TOKEN` is set and no callout row lies in the window
 - **THEN** `noDecisionsInWindow` is true, the counts are 0 and the times are 0 (`cmd/server/gateway_health_test.go`)
+
+#### Scenario: Router connection
+
+- **WHEN** two router instances have sent heartbeats with 5 and 7 served decisions, and later both are silent for more
+  than 10 minutes
+- **THEN** the first answer has `router.instances` 2 and `servedSinceStart` 12, the second 0 and 0
+  (`cmd/server/gateway_health_test.go`, test clock)
 
 #### Scenario: Bad window
 
@@ -106,16 +112,16 @@ result.
 ### Requirement: Gateway setup checklist
 
 While a part of the gateway path is missing, the Gateway page SHALL show a checklist with each part's state in words and
-its action: gateway provider, catalog models, router token (its action shows the wizard's token generator), tagged
-gateway models, default profile and snippet, so a setup interrupted by a restart can be finished without the first-run
-wizard.
+its action: gateway provider, catalog models, router tokens (action: the wizard's token generator), router connection,
+tagged gateway models, default profile and snippet, so a setup interrupted by a restart can be finished without the
+first-run wizard.
 
 #### Scenario: After a restart
 
 - **WHEN** the catalog status is configured with active models, the health answer has `routerConfigured` false, and no
   default profile exists
-- **THEN** the checklist shows "Router token: not set" with a button "Generate router token", "Default profile: not set"
-  with a link to the Routing page, and the done parts say "done" (`web/console/src/pages/GatewayPage.test.tsx`)
+- **THEN** the checklist shows "Router tokens: not set" with a button "Generate router tokens", "Default profile: not
+  set" with a link to the Routing page, and the done parts say "done" (`web/console/src/pages/GatewayPage.test.tsx`)
 
 ### Requirement: Decision health view
 
@@ -133,7 +139,7 @@ level.
 #### Scenario: Values in a table
 
 - **WHEN** the health answer of design D3 is shown
-- **THEN** decisions, each default cause, default rate, cache hit rate, p50, p95, served and each rejection count are
+- **THEN** decisions, each default cause, router connection, default rate, p50, p95, served and each rejection count are
   cells of a table whose cells have row or column headers
 
 ### Requirement: Snippet generator view
@@ -222,8 +228,9 @@ through the API's `source` parameter.
 
 The wizard SHALL ask for the mode after the admin key, preselected from `routingMode` of `GET /admin/status` (gateway
 when absent); the gateway path SHALL connect the gateway (`agentgateway` provider and PiPiMink's key in the vault),
-discover and show the catalog, show a generated router token once, tag models, create the default profile `auto`, show
-its snippet and end with the restart for `ROUTER_TOKEN`; the proxy path SHALL be today's.
+discover and show the catalog, show two generated router tokens once, tag models, create the default profile `auto`,
+show its snippet and end with the restart for `ROUTER_SYNC_TOKEN` and the start of the router; the proxy path SHALL be
+today's.
 
 #### Scenario: Gateway path requests
 
@@ -233,13 +240,13 @@ its snippet and end with the restart for `ROUTER_TOKEN`; the proxy path SHALL be
   /models/tag`, `PUT /admin/routing/profiles/auto`, `PUT /admin/routing/default-profile` and `GET
   /admin/routing/gateway-snippet?profile=auto`, in this order (`web/console/src/pages/SetupPage.test.tsx`)
 
-#### Scenario: Router token shown once
+#### Scenario: Router tokens shown once
 
 - **WHEN** the router token step renders
-- **THEN** it shows a 64-character hex token from `crypto.getRandomValues`, names `ROUTER_TOKEN` and
-  `PIPIMINK_ROUTER_TOKEN`, says to restart PiPiMink after the wizard (not now), announces "Router token copied" after
-  copy, sends the token in no request, and leaving the step removes it from the page; the Done step repeats the restart
-  instruction
+- **THEN** it shows two different 64-character hex tokens from `crypto.getRandomValues`, names `ROUTER_TOKEN` (router),
+  `PIPIMINK_ROUTER_TOKEN` (gateway) and `ROUTER_SYNC_TOKEN` (PiPiMink and router), says to restart PiPiMink and start
+  the router after the wizard (not now), announces "Router token copied" or "Sync token copied" after copy, sends
+  neither token in a request, and leaving the step removes both from the page; the Done step repeats the instruction
 
 #### Scenario: Read-only configuration
 

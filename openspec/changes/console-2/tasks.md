@@ -3,7 +3,7 @@
 Section 1 is this planning change. The design step is **not part of the DF build**: it is run by the orchestrator with
 the owner through `design-iteration` and has no checkboxes. Sections 2 to 8 are the build tasks for the Dark Factory
 project (section "Dark Factory execution"; one PR per milestone of design D1); they stay unticked here. Preconditions:
-M0 needs P1 M2 merged; M1 to M5 need the approved design, `brand-2` and P3 merged; M4 also needs `release-2-0` M1. "Test
+M0 needs P1 M3 merged; M1 to M5 need the approved design, `brand-2` and P3 merged; M4 also needs `release-2-0` M1. "Test
 first" means the named test is written and seen failing first.
 
 ## Dark Factory execution
@@ -17,7 +17,7 @@ the `AGENTS.md` section "Dark Factory runs".
   kind `done`), followed by a `reviewer` task; `security` runs once per milestone and for every iteration that touches
   authentication, tokens, logging of request data, configuration write-back, scripts or Dockerfiles; `a11y-reviewer` for
   every iteration that changes `web/console/src`.
-- Preconditions: M0 (section 2) `depends_on` `router-decision-api` M2 (source column, decision counters; kind `done`)
+- Preconditions: M0 (section 2) `depends_on` `router-decision-api` M3 (source column, router heartbeats; kind `done`)
   only and may run before the design. M1 to M5 `depends_on` the approved design (gate of task 3.1), `brand-2` and
   `routing-profiles` M3 (kind `done`); M4 also `release-2-0` M1. The Playwright extension of the sandbox image (task
   3.0) is done and its digest pinned in the DF project before any M1 task starts.
@@ -67,10 +67,10 @@ the `AGENTS.md` section "Dark Factory runs".
   `analytics_live_test.go` source case (spec "Filter by source"), then `GetGatewayHealth` and
   `GetRoutingDecisionsBySource` (D3, D4); check: `scripts/df-check.sh --db` (with PostgreSQL) passes
   for `go test ./internal/database/...`
-- [ ] 2.2 Test first: `cmd/server/gateway_health_test.go` (spec "Silent gateway", "Bad window", source parameter, admin
-  only), then the handler, the in-process counters and the source parameter; Swagger annotations and
-  `./scripts/generate-swagger.sh`; check: the named tests pass and `grep -c '"/admin/gateway/health"' docs/swagger.json`
-  prints `1`
+- [ ] 2.2 Test first: `cmd/server/gateway_health_test.go` (spec "Silent gateway", "Router connection", "Bad window",
+  source parameter, admin only), then the handler with the heartbeat values and the source parameter; Swagger
+  annotations and `./scripts/generate-swagger.sh`; check: the named tests pass and `grep -c '"/admin/gateway/health"'
+  docs/swagger.json` prints `1`
 
 ## 3. M1 Shell and Gateway page
 
@@ -137,7 +137,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 - [ ] 6.1 Precondition: `release-2-0` M1 merged; check: `grep -c '"ROUTING_MODE"' internal/config/settings_registry.go`
   prints `1`
-- [ ] 6.2 Test first: `SetupPage.test.tsx` (spec "Gateway path requests", "Router token shown once", "Read-only
+- [ ] 6.2 Test first: `SetupPage.test.tsx` (spec "Gateway path requests", "Router tokens shown once", "Read-only
   configuration", "Steps", "Proxy path steps", "Setup step errors", "Copy and window change announced"), then D6 per
   the frames, a `main` element in the setup layout and `product/sections/setup/spec.md`; check: the named tests,
   `e2e/setup.spec.ts` (Playwright) and the setup `a11y.test.tsx` cases pass

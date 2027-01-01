@@ -2,8 +2,8 @@
 
 M1 and M2 are built from this change (no separate milestone changes); a checkbox closes when its PR is merged and its
 check holds. Only work inside this repository is a checkbox. The export complements the router callout of
-`router-decision-api` (P1) for gateways without callout support and is not part of the 2.0 release. It depends on P1 M1,
-because both edit `requiredLevel` in `auth_middleware.go`.
+`router-decision-api` (P1) for gateways without callout support and is not part of the 2.0 release. It depends on P1 M2,
+because both edit `auth_middleware.go`.
 
 ## Dark Factory execution
 
@@ -16,7 +16,7 @@ the `AGENTS.md` section "Dark Factory runs".
   followed by a `reviewer` task; `security` runs once per milestone and for every iteration that touches authentication,
   tokens, logging of request data, configuration write-back, scripts or Dockerfiles; `a11y-reviewer` for every iteration
   that changes `web/console/src`.
-- Preconditions: `router-decision-api` M1 merged (kind `done`; both changes edit `requiredLevel` in
+- Preconditions: `router-decision-api` M2 merged (kind `done`; both changes edit
   `auth_middleware.go`); M2 `depends_on` M1 of this change (kind `done`).
 - Final checks (section 3): `scripts/df-check.sh` (`scripts/df-check.sh --db` where a task names live database tests)
   and `scripts/safety-check.sh --only text --text <PR text file>` replace the by-hand list; each must report `0 fail` or
@@ -35,7 +35,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 1. M1 Benchmark correctness
 
-- [ ] 1.1 This milestone is the only home of the runner and scorer tests (`router-core-rust` task 1.1 refers to it):
+- [ ] 1.1 This milestone is the only home of the runner and scorer tests:
   tests for `internal/benchmark` runner and scorer (deterministic scoring, judge parsing for the three provider
   formats, normalisation to [0, 1]); check: `go test -short ./internal/benchmark/...` passes with the new tests
 

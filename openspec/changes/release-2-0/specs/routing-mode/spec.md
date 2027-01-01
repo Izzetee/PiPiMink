@@ -45,7 +45,7 @@ variable set the source SHALL be `env`.
 ### Requirement: Start-up notice
 
 At start the service SHALL log exactly one line naming the mode and its source, with the design D3 text, and in gateway
-mode one warning per missing part: no `ROUTER_TOKEN`, no enabled `agentgateway` provider.
+mode one warning per missing part: no `ROUTER_SYNC_TOKEN`, no enabled `agentgateway` provider.
 
 #### Scenario: Existing installation notice
 
@@ -55,13 +55,13 @@ mode one warning per missing part: no `ROUTER_TOKEN`, no enabled `agentgateway` 
 
 #### Scenario: Gateway warnings
 
-- **WHEN** an instance starts with `ROUTING_MODE=gateway`, no router token and no gateway provider
+- **WHEN** an instance starts with `ROUTING_MODE=gateway`, no sync token and no gateway provider
 - **THEN** the log contains both warnings and the server starts
 
 ### Requirement: Both modes keep every endpoint
 
 The routing mode SHALL change no endpoint: `POST /chat`, `POST /v1/chat/completions`, `POST /api/chat`,
-`POST /api/generate`, `POST /api/embeddings`, `POST /v1/route` and all other endpoints SHALL answer the same in
+`POST /api/generate`, `POST /api/embeddings`, `GET /router/snapshot` and all other endpoints SHALL answer the same in
 `gateway` and `proxy` mode, so PiPiMink's own routing stays available. The mode SHALL only set the start-up notice and
 warnings, the status fields and, in the console, the landing page and the wizard's preselected path.
 
@@ -74,8 +74,8 @@ warnings, the status fields and, in the console, the landing page and the wizard
 
 #### Scenario: Other endpoints
 
-- **WHEN** `GET /v1/models`, `GET /api/tags`, `GET /models` and `POST /v1/route` (with the router token) are called in
-  gateway mode
+- **WHEN** `GET /v1/models`, `GET /api/tags`, `GET /models` and `GET /router/snapshot` (with the sync token) are called
+  in gateway mode
 - **THEN** each answers as in proxy mode
 
 #### Scenario: Proxy mode unchanged

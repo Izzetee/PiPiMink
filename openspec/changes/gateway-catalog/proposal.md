@@ -2,9 +2,9 @@
 
 ## Why
 
-Phase P2 of issue #152. With P1 (`router-decision-api`) the gateway asks PiPiMink which model answers a virtual model
-such as `auto`, but PiPiMink still learns its models from its own provider list, so profile names, registry names and
-gateway names can drift apart, and tagging and benchmarks bypass the gateway the traffic really takes. The P0 spike
+Phase P2 of issue #152. With P1 (`router-decision-api`) the gateway asks PiPiMink's router which model answers a virtual
+model such as `auto`, but PiPiMink still learns its models from its own provider list, so profile names, registry names
+and gateway names can drift apart, and tagging and benchmarks bypass the gateway the traffic really takes. The P0 spike
 showed that the gateway's `/v1/models` lists the concrete models it serves and lists wildcard entries (`provider/*`) as
 patterns. This change plans the gateway as PiPiMink's default model catalog: one list of names for the registry, the
 profiles and the gateway, refreshed periodically, with models that disappear upstream kept (with their benchmark
@@ -22,9 +22,9 @@ own client key. Implementation is a later, separately run autonomous build proje
   candidate) or invalid (names outside a strict pattern, dropped and counted).
 - **Sync in one transaction**: new concrete names are registered (disabled, untagged, as discovery does today); names
   missing upstream get `removed_upstream_at`; names that return lose it. A failed or empty refresh changes nothing.
-- **Removed models are not routable**: proxy routing, `POST /v1/route` candidates, benchmarks and tagging skip them;
-  their enabled flag, tags and benchmark history stay; they become available again when the gateway lists them again.
-  With a gateway provider the callout answers only models of the gateway source.
+- **Removed models are not routable**: proxy routing, the router's candidates (through the snapshot), benchmarks and
+  tagging skip them; their enabled flag, tags and benchmark history stay; they become available again when the gateway
+  lists them again. With a gateway provider the callout answers only models of the gateway source.
 - **Status API** `GET /admin/gateway/catalog` (admin): connection state with a fixed error code, counts, the
   not-discoverable and excluded entries, and **issues**: profile models, profile defaults, the selection model and the
   judge model that are not in the catalog (profile validation against the catalog).
@@ -45,7 +45,7 @@ own client key. Implementation is a later, separately run autonomous build proje
 
 ### Modified Capabilities
 
-- `router-decision-api` (from P1, archived before this change): the callout's candidates are available models and,
+- `router-decision-api` (from P1, archived before this change): the snapshot lists only available models and,
   while an `agentgateway` provider is enabled, only models of its source.
 
 ## Impact
@@ -58,8 +58,8 @@ own client key. Implementation is a later, separately run autonomous build proje
   `internal/database/gateway_catalog.go`, migration `internal/database/migrations/sql/00003_models_removed_upstream.sql`,
   new `cmd/server/gateway_catalog.go` and `cmd/server/gateway_catalog_handlers.go`, `cmd/server/models.go`
   (discover, update, tag), `cmd/server/providers.go` (validation, test endpoint), `cmd/server/handlers.go`
-  (`GET /models` fields), `cmd/server/server.go` (route, refresher start), the P1 candidate filter in
-  `cmd/server/router_handlers.go`, console `web/console/src/types/provider-management.ts` and
+  (`GET /models` fields), `cmd/server/server.go` (route, refresher start), the model filter of the P1
+  snapshot builder in `internal/routersync/snapshot.go`, console `web/console/src/types/provider-management.ts` and
   `web/console/src/components/provider-management/ProviderModal.tsx` (one select option), `SETUP.md`, `.env.example`,
   `docs/examples/providers.agentgateway.json`, `docs/` (Swagger), `CHANGELOG.md`, tests next to each.
 - Database schema: additive migration 3 adds the nullable column `models.removed_upstream_at` (`TIMESTAMPTZ`, no

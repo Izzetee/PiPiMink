@@ -34,17 +34,18 @@ Implementation is a later, separately run autonomous build project from this spe
 - **Storage moves to the database**: migration 4 adds `routing_profiles`, `routing_subjects`, `routing_model_costs`.
   The P1 file (`ROUTER_PROFILES_FILE`, version 1, or the new version 2) seeds an empty store once and stays the
   import format; import and export over the API (replace or merge, atomic); writes are serialised across replicas by a
-  database lock. Decisions read an in-memory snapshot, refreshed on every write and every 30 seconds (other replicas).
-- **Preview** `POST /admin/routing/preview`: "what would be chosen" for a sample prompt, with per-candidate scores; no
-  LLM call, no log row, prompt never logged.
+  database lock. The router gets a change with its next snapshot (schema 2), at most 10 seconds later.
+- **Preview** `POST /admin/routing/preview`: "what would be chosen" for a sample prompt, with per-candidate scores and
+  evidence, computed by the router; no LLM call, no log row, prompt never logged.
 - **Gateway snippet generator** `GET /admin/routing/gateway-snippet`: generic agentgateway v1.8.1 YAML for
   `llm.virtualModels`, one callout entry per profile with `failureMode.fallback`, `backendAuth`, `requestTimeout`
   above the decision budget, quoted CEL, a cache key of `apiKey.client` (plus `apiKey.user` with per-user subjects) and
   the unguarded session header, optional `reasoning_effort` and `user` lines, and warnings (fallback outside the
   catalog or outside a caller's allowed profiles); byte-identical to P1's example for the example profile.
-- **Proxy mode uses the same profiles**: `/v1/chat/completions` with a profile name as `model`, and auto-routed
-  requests of `/chat`, `/v1/chat/completions` and the Ollama API when a default profile is set, decide with the same
-  engine and the same decision input as the callout; without profiles the existing LLM selector stays unchanged. `GET /v1/models` lists profile names.
+- **Proxy mode uses the same profiles**: `/v1/chat/completions` with a profile name as `model`, and auto-routed requests
+  of `/chat`, `/v1/chat/completions` and the Ollama API when a default profile is set, ask the same router
+  (`ROUTER_URL`); without profiles or without a router the existing LLM selector stays unchanged. `GET /v1/models` lists
+  profile names.
 - **Catalog integration (P2)**: every profile name is excluded from the catalog; catalog issues come from the stored
   profiles and include fallback models.
 - Audit log entries for every profile, subject, cost and import change.
@@ -58,9 +59,10 @@ Implementation is a later, separately run autonomous build project from this spe
 
 ### Modified Capabilities
 
-- `router-decision-api` (from P1 and P2, archived before this change): router configuration (budget validated without
-  the token), profiles file rules, decision request (`user`), per-client candidate set (resolution order), deterministic
-  scoring (weights), router metrics (not-allowed counter), proxy mode unchanged (only without profiles).
+- `router-decision-api` (from P1 and P2, archived before this change): service credential (sync token for
+  internal modes), Management configuration (file as seed, budget, `ROUTER_URL`), profiles file rules, decision request
+  (`user`), per-client candidate set (resolution order), deterministic scoring (weights), snapshot endpoint (schema 2)
+  and its model list, router metrics (not-allowed counter), proxy mode unchanged (only without profiles or router).
 - `gateway-catalog` (from P2, archived before this change): exclusions include profile names; issues read stored
   profiles and fallback models.
 - `log-privacy`: preview prompts and the `user` value stay transient.
@@ -69,12 +71,13 @@ Implementation is a later, separately run autonomous build project from this spe
 
 - This change: planning artifacts only.
 - Later build: new leaf package `internal/routingdoc` (`profile.go`, `document.go`: types, validation, version 1
-  mapping, the model name pattern), new `internal/routing/resolve.go`, `candidates.go`, `snippet.go` (resolution,
-  candidates, generator), `internal/routing/score.go` (weights, cost), new `internal/database/routing_store.go`,
+  mapping, the model name pattern; `snippet.go`: generator), Rust: `router/core` (resolution, candidates, weights, cost,
+  snapshot schema 2) and `router/service` (`user`, internal modes), `internal/routersync/snapshot.go` (schema 2), new
+  `internal/database/routing_store.go`,
   migration `internal/database/migrations/sql/00004_routing_profiles.sql`, new `cmd/server/routing_handlers.go`,
-  `cmd/server/routing_snapshot.go`, `cmd/server/router_handlers.go` (resolution, `user`), `cmd/server/handlers.go` and
+  `cmd/server/routing_state.go`, `cmd/server/router_client.go` (calls to the router), `cmd/server/handlers.go` and
   `ollama_handlers.go` (proxy profiles, `/v1/models`), `cmd/server/gateway_catalog.go` (exclusions, issues),
-  `internal/config/router_profiles.go` (file rules, version 2), `cmd/server/server.go` (routes, snapshot reloader),
+  `internal/config/router_profiles.go` (file rules, version 2), `cmd/server/server.go` (routes, state reloader),
   `docs/examples/routing-profiles.example.json`, `SETUP.md`, `docs/` (Swagger), `CHANGELOG.md`, tests next to each.
 - Database schema: additive migration 4 creates three tables (no change to existing tables); the previous release
   ignores them. With `DATABASE_MIGRATE_ON_START=false` run `pipimink migrate` before starting the new image.
@@ -83,11 +86,11 @@ Implementation is a later, separately run autonomous build project from this spe
   `user` and answers a not-allowed requested profile from the subject's default profile (new metric
   `pipimink_router_not_allowed_total`); `GET /v1/models` of the proxy also lists profile names; catalog issues gain
   `fallback_model_not_in_catalog` and `fallback_not_allowed`.
-- Environment variable names: none new. `ROUTER_PROFILES_FILE` changes meaning: seed and import file (version 1 or 2),
-  read whenever present (also without `ROUTER_TOKEN`); a missing default file is no error, a missing explicitly set
-  file still is. `ROUTER_DECISION_BUDGET` is validated whenever set, also without `ROUTER_TOKEN`.
+- Environment variable names: new `ROUTER_URL` (Management). `ROUTER_PROFILES_FILE` changes meaning: seed and import
+  file (version 1 or 2), read whenever present (also without `ROUTER_SYNC_TOKEN`); a missing default file is no error, a
+  missing explicitly set file still is. Management reads `ROUTER_DECISION_BUDGET` too.
 - `providers.json` fields: none.
-- Docker image: none.
+- Docker images: no new one; the router image must be updated before Management (snapshot schema 2).
 - Console: none in this change (the profiles screens are P4 `console-2`).
 
 ## Out of scope

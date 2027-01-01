@@ -6,10 +6,10 @@ See proposal.md for the why. This change is **plan only**: the implementation is
 build project that works from this change alone. Decisions below are normative where marked; the builder does not
 re-decide them.
 
-**Dependency:** P1 `router-decision-api` is merged (both milestones) before this build starts: this change uses its
-profiles file (`cfg` profiles loaded from `ROUTER_PROFILES_FILE`), its `POST /v1/route` candidate filter, its metric
-helpers and its migration 2. P1 is archived (`openspec archive router-decision-api --yes`) before this change is
-archived.
+**Dependency:** P1 `router-decision-api` is merged (M0 to M4) before this build starts: this change uses its profiles
+file (`cfg` profiles loaded from `ROUTER_PROFILES_FILE`), its snapshot builder `internal/routersync` (the router is a
+Rust service that only knows what the snapshot lists; no Rust code changes here) and its migration 2. P1 is archived
+(`openspec archive router-decision-api --yes`) before this change is archived.
 
 Current state the build starts from (after P1):
 
@@ -169,12 +169,13 @@ records `lastError` `store_unavailable` and writes nothing. New tests use a mock
 - `GetEnabledModels`, `GetReasoningModels`, `GetNonReasoningModels` use `Available()`.
 - `ChatWithModelContext` uses `!modelInfo.Available()` for the existing disabled answer.
 - `handleOpenAIModels` (`GET /v1/models` of the proxy) lists only `Available()` models instead of `info.Enabled`.
-- P1's `/v1/route` candidate filter uses `Available()` (it may read `Enabled` directly today; the build changes that
-  condition) and, when `GatewayProvider` returns an enabled provider, also requires `Source ==` its name, so a callout
-  never answers a model the gateway does not serve; without a gateway provider the source is not checked (P1
-  behaviour). A default answer (P1 D8) still names the profile's `default_model` even when it is unavailable or outside
-  the catalog: the gateway then cannot forward that name and serves its `failureMode.fallback` (spike T8); PiPiMink
-  counts the default answer and reports the issue `default_model_not_in_catalog` (D9).
+- P1's snapshot builder (`internal/routersync/snapshot.go`) lists a model only when it is `Available()` (it may read
+  `Enabled` directly today; the build changes that condition) and, when `GatewayProvider` returns an enabled provider,
+  only when `Source ==` its name, so the router never scores a model the gateway does not serve; without a gateway
+  provider the source is not checked (P1 behaviour). The schema number stays 1 and a change reaches the router with its
+  next fetch. A default answer (P1 D8) still names the profile's `default_model` even when it is unavailable or outside
+  the catalog: the gateway then cannot forward that name and serves its `failureMode.fallback` (spike T8); the router
+  counts the default answer and Management reports the issue `default_model_not_in_catalog` (D9).
 - `tagModels` skips a target whose registry entry is removed: log `tag: skipping <name> (<source>): removed upstream`,
   counted in `FailedModels`. `runBenchmarks` already takes `GetEnabledModels()`.
 - `handleListModels` adds `"removedUpstream": info.RemovedUpstreamAt != ""` and `"removedUpstreamAt":
@@ -250,8 +251,8 @@ untagged model is in the catalog; a removed or absent one is not).
   `selection_model_not_in_catalog` with `model`.
 - When the resolved judge provider (as `resolveJudge`) is the gateway provider and the judge model is not in the
   catalog: `judge_model_not_in_catalog` with `model`.
-- Sorted by kind, then profile, then model (byte order). Without router profiles (no `ROUTER_TOKEN`) the profile kinds
-  are absent. Issues never fail a request or the start.
+- Sorted by kind, then profile, then model (byte order). Without router profiles (no `ROUTER_SYNC_TOKEN`) the profile
+  kinds are absent. Issues never fail a request or the start.
 
 ### D10 Metrics (decided)
 
@@ -307,7 +308,7 @@ In `cmd/server/gateway_catalog.go` with the existing `registerOrGet*` helpers (a
 | `internal/database/gateway_catalog_live_test.go` (new, PostgreSQL) | add, remove, restore counts; tags, flags and benchmark rows untouched |
 | `internal/database/database_sqlmock_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` (updated) | new column in `GetAllModels`, latest version 3, column on old rows |
 | `cmd/server/gateway_catalog_test.go` (new; mock type embedding `*MockDB`) | provider API validation, refresh flow, empty and failed refresh, status API, admin-only, serialised refreshes, discover, update and tag without deletion, provider test endpoint, issues, metrics, tagging, benchmark and judge path against a stub gateway |
-| `cmd/server/gateway_route_test.go` (new) | `POST /v1/route` skips a removed model and, with a gateway provider, a direct-source model |
+| `internal/routersync/gateway_source_test.go` (new) | the snapshot omits a removed model and, with a gateway provider, a direct-source model |
 | `web/console/src/components/provider-management/ProviderModal.test.tsx` (new) | the type select offers `agentgateway` and submits it |
 
 Fixture `cmd/server/testdata/gateway/v1-models.json`:
@@ -364,6 +365,8 @@ The specs are written for the recommended option of each.
 - Plan review round 1 folded in: callout candidates limited to the gateway source and default answers outside the
   catalog (D6), catalog membership independent of the enabled flag (spec "Catalog issues"), anonymous chat warning
   (D3), model name pattern from P1 (D4).
+- Re-plan for the Rust router (`router-decision-api`): the candidate rule moved from a Go handler into the snapshot
+  builder (D6, tasks 3.2); the answers Q1 to Q4 are unchanged.
 
 ## Migration Plan
 

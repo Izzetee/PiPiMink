@@ -1,10 +1,11 @@
 # Project: PiPiMink
 
-PiPiMink is an open-source Go HTTP service that routes each prompt to the LLM most likely to give the best output for it.
-A meta-model reasons over capability tags that every model wrote about itself and picks the model; the prompt is then
-forwarded to it. It speaks OpenAI-compatible APIs, the OpenAI Responses API and Anthropic natively, and offers
-OpenAI- and Ollama-compatible endpoints plus a React admin console. The user-facing description is `README.md` and
-`SETUP.md`; the project context for agents is `AGENTS.md`.
+PiPiMink is an open-source Go HTTP service that routes each prompt to the LLM most likely to give the best output for
+it. In proxy mode a meta-model reasons over capability tags that every model wrote about itself and picks the model; the
+prompt is then forwarded to it. Version 2.0 adds a router, a small Rust service that answers an AI gateway's callout
+from memory by PiPiMink's own benchmark scores (planned, `router-decision-api`). It speaks OpenAI-compatible APIs, the
+OpenAI Responses API and Anthropic natively, and offers OpenAI- and Ollama-compatible endpoints plus a React admin
+console. The user-facing description is `README.md` and `SETUP.md`; the project context for agents is `AGENTS.md`.
 
 ## Stack
 
@@ -12,6 +13,7 @@ OpenAI- and Ollama-compatible endpoints plus a React admin console. The user-fac
 | --- | --- | --- | --- |
 | Service | `main.go`, `cmd/server/`, `internal/` | Go (`go` line of `go.mod`), `gorilla/mux` handlers, interface-driven dependencies (`cmd/server/interfaces.go`), Swagger in `docs/` | `gofmt -l .`, `go vet ./...`, `go test -short ./...`, `golangci-lint run` |
 | Routing and providers | `internal/llm/`, `internal/config/` | meta-model routing, capability tagging, LRU+TTL decision cache, benchmarks; providers from `providers.json` (`openai-compatible`, `openai-responses`, `anthropic`) | Go tests with `testify` and `sqlmock` |
+| Router (planned for 2.0) | `router/` | Rust workspace, own image; `POST /v1/route` for the gateway callout; gets a snapshot from the Go service, asks nobody while it answers; the only scoring implementation | `scripts/router-check.sh` |
 | Database | `internal/database/` | PostgreSQL (`lib/pq`); versioned goose migrations embedded in the binary (`internal/database/migrations/`), applied at start or by `pipimink migrate`, additive and backward compatible only | unit tests with `sqlmock`; `tests/` integration tests need a live PostgreSQL |
 | Auth | `cmd/server/auth_middleware.go`, `oauth_handlers.go`, `token_handlers.go` | three tiers (Public, User, Admin): `X-API-Key`, Bearer tokens (`ppm_` prefix, stored hashed), OAuth2/OIDC sessions | Go tests |
 | Console | `web/console/` | React 19, React Router, Vite, TypeScript, Tailwind 4 (theme in `src/app.css`), Vitest and Testing Library; embedded into the Go binary (`web/embed.go`) | `npx tsc --noEmit`, `npm test`, `npm run build` |
@@ -42,7 +44,9 @@ the owner pins its digest.
 - Artifacts (code, specs, docs, commit messages) in English; the owner is addressed in German.
 - Public repository: no private detail in any artifact (`AGENTS.md`, "Public repository").
 - Smallest change that solves the task; prefer existing code, libraries and console components.
-- Routing stays LLM-based over capability tags and optimises output quality, not token cost.
+- Routing optimises output quality first, then the waiting time, not token cost. The router decides by benchmark scores,
+  then capability tags, then latency, without an LLM call; the LLM-based selector stays for proxy mode without a router.
+  There is one scoring implementation, in `router/core`.
 - Every task in `tasks.md` names its check (a test, a command, a scenario).
 - Every change states its impact on the database schema, the HTTP API (Swagger), environment variable names,
   `providers.json` fields and the Docker image, or "none", because operators need that to upgrade.
@@ -66,21 +70,23 @@ owner or, on his GO line, by his local Pi orchestrator (not the DF coordinator);
 | --- | --- | --- | --- | --- | --- |
 | 0 | `df-readiness` (a), (b), (c): DF rules, sandbox image, check commands, OpenSpec revisions | M | none | Pi team, owner | (a) owner (guardrail); (b), (c) GO or owner |
 | 1 | `user-token-expiry` (DF pilot): default and bounded lifetime for personal API tokens | S | 0 | DF | owner |
-| 2 | `router-decision-api` M1, M2: `POST /v1/route` for a gateway callout | L | 0 | DF | owner |
-| 3 | `gateway-catalog` M1, M2: model catalog from the gateway | L | 2 | DF | owner |
+| 2 | `router-decision-api` M0: Rust spike, evaluation set, go/no-go for the local model | M | 1, its Handoff H1 | DF | owner |
+| 2a | `router-decision-api` M1 to M4: router service, snapshot, decision records, image | L | 2, its Handoff H2 | DF | owner |
+| 3 | `gateway-catalog` M1, M2: model catalog from the gateway | L | 2a (M4) | DF | owner |
 | 4 | `routing-profiles` M1 to M3: profiles, subjects, cost tiers, snippet generator | L | 3 | DF | owner |
-| 5 | `console-2` M0: gateway health and source filter | M | 2 (M2) | DF | owner |
+| 5 | `console-2` M0: gateway health and source filter | M | 2a (M3) | DF | owner |
 | 6 | `release-2-0` M1: routing mode setting | M | 4 | DF | owner |
 | 7 | design sessions `brand-2`, then `console-2` together with `console-api-tokens` | M | 0 | Pi team with owner (Penpot) | owner merges the approval commits |
 | 8 | `brand-2` build: brand assets | M | 7 (`brand-2` approval) | DF | owner |
 | 9 | `console-2` M1 to M5: console redesign | L | 4, 6 (for M4), 7, 8 | DF | owner |
 | 10 | `console-api-tokens`: API tokens page | M | 1, 7, 9 (M1) | DF | owner |
-| 11 | `release-2-0` M2, then the owner's tag | M | 2 to 10 | DF, owner | owner |
-| 12 | `gateway-auto-routing` M1, M2: benchmark export | M | 2 (M1) | DF | owner |
-| 13 | `router-core-rust` M0, M1 spike, ... (plan only; architecture open) | L | 11, 12 (M1) | DF, owner gates | owner |
+| 11 | `release-2-0` M2, then the owner's tag | M | 2 to 10, Handoff H3 of `router-decision-api` | DF, owner | owner |
+| 12 | `gateway-auto-routing` M1, M2: benchmark export | M | 2a (M2) | DF | owner |
+| 13 | `router-core-rust`: one small Go seam fix; the rest moved to `router-decision-api` or was dropped | S | 11 | DF | owner |
 
-Orders 1 and 2 may run in parallel (no shared files besides `internal/config/config.go`, which order 1 touches in one
-place). Plan-only changes stay open until their milestones are planned as changes of their own.
+The router spike (order 2) comes right after `user-token-expiry`: its result decides the category detection that every
+later routing step uses. Upgrades start with the router, then the Go service. Plan-only changes stay open until their
+milestones are planned as changes of their own.
 
 Backlog (not planned yet): `lib/pq` to `pgx`; `gorilla/mux` to the standard `net/http` router; settings and API keys in
 the database (`config-in-db`); console read-only banner (needs a `design-iteration`); browser layout check (reflow at 320 px, 200 % text); `eslint-plugin-jsx-a11y`;

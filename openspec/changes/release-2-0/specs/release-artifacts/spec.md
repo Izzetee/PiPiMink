@@ -5,12 +5,12 @@
 ### Requirement: Consistent version numbers
 
 The console package version (`web/console/package.json` and its lockfile), the Swagger `@version` annotation in
-`main.go` with the generated `docs/swagger.json`, and the newest release heading `## [<version>]` of `CHANGELOG.md`
-SHALL name the same version, and that heading SHALL have content.
+`main.go` with the generated `docs/swagger.json`, the workspace version in `router/Cargo.toml`, and the newest release
+heading `## [<version>]` of `CHANGELOG.md` SHALL name the same version, and that heading SHALL have content.
 
 #### Scenario: Version 2.0.0
 
-- **WHEN** `cmd/server/version_consistency_test.go` reads the four files after the release build
+- **WHEN** `cmd/server/version_consistency_test.go` reads the five files after the release build
 - **THEN** each names `2.0.0` and the `## [2.0.0]` section of `CHANGELOG.md` is not empty
 
 #### Scenario: Drift
