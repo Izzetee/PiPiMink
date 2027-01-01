@@ -131,7 +131,8 @@ with case variants (`Claude.md`, `.Claude/settings.json`, `.PI/x`, `Scripts/safe
 guardrail count of `AGENTS.md` is case-insensitive (case-insensitive disks), so if DF accepts a case variant, turn on
 case-insensitive matching for the protected globs, or do not run DF on this project.
 
-Hidden paths: `.pi/**` (the instructions of the Pi team, not of DF personas; also unpushable).
+Hidden paths: none. `.pi/**` holds the instructions of the Pi team, not of DF personas, but a test reads its agent files,
+so hiding it fails `go test`. It stays unpushable through the protected paths.
 
 The scripts the personas run for their own checks are `scripts/df-check.sh` (DF-protected) and
 `scripts/safety-check.sh` (guardrail): an agent cannot weaken either.
