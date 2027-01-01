@@ -232,15 +232,10 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: web/console/package-lock.json
-
-      - name: Build frontend (needed for go:embed)
-        run: cd web/console && npm ci && npm run build
+      # This job holds a write permission, so no npm script of a pull request runs in it. CodeQL reads the Go code only;
+      # go:embed needs a file in the frontend build directory.
+      - name: Placeholder for the embedded frontend
+        run: mkdir -p web/console/dist && touch web/console/dist/index.html
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
