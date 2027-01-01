@@ -2,12 +2,18 @@
 # (../../Dockerfile). Build context: df/sandbox/ (only package.json and package-lock.json are copied from it).
 # Every base is pinned tag@digest (multi-arch index digest; Renovate's Dockerfile manager keeps them current).
 # The tags of the golang and golangci-lint stages equal go.mod (toolchain line) and the golangci-lint version of ci.yml;
-# the gitleaks digest is the one of ci.yml (v8.30.1). No Rust toolchain and no browser: the first change that needs one
-# extends this image as its first task (design D7 of the df-readiness change, extension rule in docs/df/project.md).
+# the gitleaks digest is the one of ci.yml (v8.30.1). No browser: the first change that needs one extends this image as its
+# first task (design D7 of the df-readiness change, extension rule in docs/df/project.md).
 
 # ── Go toolchain and swag (version of go.mod) ──
 FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS go
 RUN CGO_ENABLED=0 GOBIN=/out go install github.com/swaggo/swag/cmd/swag@v1.16.6
+
+# ── Rust toolchain (version of the image tag; rustup checks the checksums of the two added components) ──
+FROM rust:1.101.0-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS rust
+RUN rustup component add clippy rustfmt \
+    && mv "$(rustc --print sysroot)" /out \
+    && rm -rf /out/share/doc /out/share/man
 
 # ── Single-binary tools ──
 FROM golangci/golangci-lint:v2.16.0@sha256:8e228091f8898f4c47250baee41ec2a45efe3a4e8d34872a3d041b05ce86ff93 AS golangci
@@ -35,6 +41,7 @@ RUN mkdir -p /etc/postgresql-common \
 
 COPY --from=go /usr/local/go /usr/local/go
 COPY --from=go /out/swag /usr/local/bin/swag
+COPY --from=rust /out /usr/local/rust
 COPY --from=golangci /usr/bin/golangci-lint /usr/local/bin/golangci-lint
 COPY --from=gitleaks /usr/bin/gitleaks /usr/local/bin/gitleaks
 
@@ -45,11 +52,13 @@ RUN npm ci --ignore-scripts --prefix /opt/df-tools --cache /tmp/npm-cache --no-a
 
 # GOTOOLCHAIN=local and GOPROXY without a direct fallback keep Go inside the egress contract; -buildvcs=false because
 # the workspace may belong to another UID than the run (VCS stamping would fail every build); the opt-outs keep tools
-# from calling out.
+# from calling out. There is no rustup, so a toolchain file never downloads another Rust; two build jobs fit the CPU and
+# memory limits of a run.
 ENV GOTOOLCHAIN=local \
     GOPROXY=https://proxy.golang.org \
     GOFLAGS=-buildvcs=false \
-    PATH=/opt/df-tools/node_modules/.bin:/usr/local/go/bin:/usr/lib/postgresql/17/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    CARGO_BUILD_JOBS=2 \
+    PATH=/opt/df-tools/node_modules/.bin:/usr/local/go/bin:/usr/local/rust/bin:/usr/lib/postgresql/17/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
     DO_NOT_TRACK=1 \
@@ -68,6 +77,10 @@ RUN fails=0; \
         [ "$st" = 0 ] || { echo "FAIL $n: exit status $st"; fails=1; }; \
         printf '%s\n' "$o" | grep -Eq "$p" || { echo "FAIL $n: no match for $p"; fails=1; }; }; \
     chk go '(^|[^0-9.])go1\.27\.5([^0-9.]|$)' go version; \
+    chk rustc '^rustc 1\.101\.0 ' rustc --version; \
+    chk cargo '^cargo 1\.101\.0 ' cargo --version; \
+    chk clippy '^clippy 0\.1\.101 ' cargo clippy --version; \
+    chk rustfmt '^rustfmt [0-9]' cargo fmt --version; \
     chk git '^git version (2\.(2[7-9]|[3-9][0-9])|[3-9])\.' git --version; \
     chk node '^v26\.[0-9]+\.[0-9]+$' node --version; \
     chk npm '^[0-9]+\.[0-9]+\.[0-9]+$' npm --version; \

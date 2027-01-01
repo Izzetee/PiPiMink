@@ -53,18 +53,29 @@ The image SHALL provide Go in the version of the `toolchain` line of `go.mod`, w
 
 The image SHALL provide git 2.27 or newer, bash, Node 26 with npm, PostgreSQL server and client binaries, libnss-wrapper,
 `golangci-lint` and `gitleaks` in the versions CI uses, `swag` in the version of `go.mod`, `markdownlint-cli2`, the
-OpenSpec CLI, `python3` with YAML support and `jq`. It SHALL contain no Rust toolchain and no browser until the first
-change that needs one adds it, pinned, as that change's first task.
+OpenSpec CLI, `python3` with YAML support and `jq`. It SHALL contain no browser until the first change that
+needs one adds it, pinned, as that change's first task.
 
 #### Scenario: Versions checked at build time
 
 - **WHEN** a tool version pin in `df/sandbox/Dockerfile` is changed without changing the installed tool
 - **THEN** `docker buildx build --platform linux/amd64 df/sandbox` fails in the version check step
 
-#### Scenario: No Rust, no browser
+#### Scenario: No browser
 
-- **WHEN** `sh -c 'command -v cargo rustc chromium firefox; true' | wc -l` runs in the image
+- **WHEN** `sh -c 'command -v chromium firefox; true' | wc -l` runs in the image
 - **THEN** it prints `0`
+
+### Requirement: Rust toolchain of the sandbox
+
+The image SHALL provide a pinned Rust toolchain with `cargo`, `clippy` and `rustfmt` and without `rustup`, so that no run
+downloads another toolchain.
+
+#### Scenario: Rust works offline without rustup
+
+- **WHEN** `cargo build`, `cargo clippy` and `cargo fmt --check` run on a new package without dependencies as an
+  arbitrary UID without network, and `sh -c 'command -v rustup; true' | wc -l` runs in the image
+- **THEN** the three commands exit `0` and the last one prints `0`
 
 ### Requirement: Any non-root user, database included
 
