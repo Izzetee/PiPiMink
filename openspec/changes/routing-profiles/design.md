@@ -262,7 +262,8 @@ the same model; `default_profile` replaces the default only when non-empty. Audi
    and a `client` subject exists → it (`client`); else none.
 2. No subject and no default profile → rejection `unknown_client`, **whatever `requested` names** (owner decision O8).
    So deleting a client never widens what it gets. With a default profile an unlisted client may still name any profile;
-   SETUP and the API text of the delete say: delete the gateway key first.
+   SETUP and the API text of the delete say: delete the gateway key first. Mode `proxy` (D7a) skips steps 1 and 2: it
+   has no gateway client, and Management has already chosen the profile (D10).
 3. `requested` names a profile → if the subject has a non-empty `allowed_profiles` without it → the subject's
    `default_profile`, `resolvedBy` `denied:client` or `denied:user`; else that profile, `resolvedBy` `requested`. A
    denied request is answered inside the caller's own allowlist instead of being rejected: a `403` would make the
@@ -343,7 +344,9 @@ is ignored like any unknown field, so a gateway can never reach an internal mode
 `rejection`, `default_cause` and `candidates` with `model`, `evidence`, `score`, `quality`, `benchmark` (or `null`),
 `tags`, `latency`, `cost`, `results`, `last_run_at`, sorted by rank. In `preview` an unknown client is a `200` with
 outcome `rejected`. No new path and no new token: the sync token already opens the whole snapshot, so this adds only
-computation. Management calls with a timeout of `ROUTER_DECISION_BUDGET` + 300 ms, follows no redirect, ignores proxy
+computation. In mode `proxy` the profile is the one `requested` names, also without a default profile; a name that is
+no profile in the router's snapshot is `403 unknown_client`, and Management then goes on as for any failure (D10).
+Management calls with a timeout of `ROUTER_DECISION_BUDGET` + 300 ms, follows no redirect, ignores proxy
 variables of the environment, reads at most 1 MiB and, on a `401`, tries once with `ROUTER_SYNC_TOKEN_PREVIOUS` when set
 (rotation).
 

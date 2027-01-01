@@ -99,8 +99,8 @@ the `AGENTS.md` section "Dark Factory runs".
   router", "Never outside the allowlist", "Unlisted client", "Restricted client deleted", "Default model not served by
   the gateway", "Longest identity values"), then the `user` field and resolution in the handler,
   `pipimink_router_not_allowed_total` and its heartbeat counter; check: the named tests and `metrics.rs` pass
-- [ ] 5.5 Test first: the mode cases of `profiles.rs` and `auth.rs` (spec "Modes need the sync token", "No trace of a
-  mode", "Same decision on both paths"), then D7a; check: the named tests pass
+- [ ] 5.5 Test first: the mode cases of `profiles.rs` and `auth.rs` (spec "Modes need the sync token", "Proxy without a
+  default profile", "No trace of a mode", "Same decision on both paths"), then D7a; check: the named tests pass
 
 ## 6. M2 Preview and privacy
 

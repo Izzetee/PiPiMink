@@ -268,7 +268,8 @@ SHALL never be a candidate.
 ### Requirement: Internal modes of the decision endpoint
 
 `POST /v1/route` SHALL read the body field `mode` (`proxy` or `preview`; another value or none → `400`) only for a
-caller with `ROUTER_SYNC_TOKEN`. Mode `proxy` SHALL admit candidates from any source; mode `preview` SHALL add the
+caller with `ROUTER_SYNC_TOKEN`. Mode `proxy` SHALL use the profile that `requested` names, without a client, and admit
+candidates from any source; mode `preview` SHALL add the
 `detail` object of design D7a. Neither SHALL create a decision record or change a decision metric.
 
 #### Scenario: Modes need the sync token
@@ -276,6 +277,13 @@ caller with `ROUTER_SYNC_TOKEN`. Mode `proxy` SHALL admit candidates from any so
 - **WHEN** the same body with `mode` `preview` is posted with `ROUTER_TOKEN` and with the sync token, and `mode` `x`
   and no `mode` with the sync token
 - **THEN** the first answer has no `detail`, the second has it, the others are `400`
+  (`router/service/tests/profiles.rs`)
+
+#### Scenario: Proxy without a default profile
+
+- **WHEN** there is no default profile and a body without `client` and with `requested` `auto-coding` is posted once in
+  mode `proxy` and once with `ROUTER_TOKEN`
+- **THEN** the first is decided with `auto-coding`, the second is `403 {"error":"unknown_client"}`
   (`router/service/tests/profiles.rs`)
 
 #### Scenario: No trace of a mode
