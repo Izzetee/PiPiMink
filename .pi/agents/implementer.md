@@ -2,7 +2,7 @@
 name: implementer
 description: "Implements the tasks of an approved pipimink OpenSpec change (Go service, React console in `web/console`, docs), or a fix list from a review round. Part of the pipimink team."
 tools: read, grep, find, ls, bash, write, edit, contact_supervisor
-model: github-copilot/claude-sonnet-5.5
+model: github-copilot/claude-sonnet-5.6
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true

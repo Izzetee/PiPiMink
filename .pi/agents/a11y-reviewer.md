@@ -2,7 +2,7 @@
 name: a11y-reviewer
 description: "Read-only accessibility review of a pipimink console design or UI diff against WCAG 2.2 AA (contrast, targets, focus, semantics, motion, text scaling). Part of the pipimink team."
 tools: read, grep, find, ls, bash, contact_supervisor
-model: github-copilot/claude-opus-5.5
+model: github-copilot/claude-opus-5.6
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true

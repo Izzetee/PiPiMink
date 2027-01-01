@@ -2,7 +2,7 @@
 name: ux-designer
 description: "Designs pipimink console screens in Penpot through MCP according to the design plan, reusing the console theme tokens and components; returns the copy, the log and the handoff as text. Part of the pipimink team."
 tools: read, grep, find, ls, contact_supervisor, mcp:penpot/high_level_overview, mcp:penpot/penpot_api_info, mcp:penpot/execute_code, mcp:penpot/export_shape
-model: github-copilot/claude-sonnet-5.5
+model: github-copilot/claude-sonnet-5.6
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true
