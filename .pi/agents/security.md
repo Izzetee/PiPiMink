@@ -2,7 +2,7 @@
 name: security
 description: "Read-only security review of pipimink changes and diffs: secrets, public-repo leaks, auth, injection, LLM input, CI and supply chain. Modes find and verify. Part of the pipimink team."
 tools: read, grep, find, ls, bash, contact_supervisor
-model: github-copilot/claude-opus-5.5
+model: github-copilot/claude-opus-5.6
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true

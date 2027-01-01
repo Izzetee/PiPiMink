@@ -2,7 +2,7 @@
 name: planner
 description: "Plans one change of the pipimink repository as an OpenSpec change (proposal, design, specs, tasks): researches the code read-only, writes only the change directory. Never implements. Part of the pipimink team."
 tools: read, grep, find, ls, bash, write, edit, contact_supervisor
-model: github-copilot/claude-opus-5.5
+model: github-copilot/claude-opus-5.6
 thinking: xhigh
 systemPromptMode: replace
 inheritProjectContext: true
