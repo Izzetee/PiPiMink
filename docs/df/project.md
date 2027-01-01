@@ -28,7 +28,8 @@ The image is built from `df/sandbox/Dockerfile` by the workflow `DF Sandbox Imag
 `go.mod`, Node 26 with npm, PostgreSQL with libnss-wrapper, a C compiler for `go test -race`, `golangci-lint`,
 `gitleaks`, `swag`, git, jq, python3, and the OpenSpec CLI and `markdownlint-cli2` from `df/sandbox/package-lock.json`.
 It runs as UID 1000 by default; every tool, the throwaway database of `scripts/df-check.sh --db` included, also works
-for an arbitrary non-root UID with `HOME` on a writable directory. It holds no Rust toolchain and no browser.
+for an arbitrary non-root UID with `HOME` on a writable directory. It holds a pinned Rust toolchain (`cargo`, `clippy`,
+`rustfmt`, no `rustup`) and no browser.
 
 The workflow scans the image with trivy in two runs (split gate, owner decision): a report-only run over the whole image
 and a gate run that fails on fixable `HIGH` or `CRITICAL` findings in the Debian packages, the Go toolchain and the npm
@@ -65,12 +66,11 @@ fix, the workflow adds tags only after the check and the signature.
 
 ### Extension rule
 
-The first change that needs Rust (`router-core-rust`, from its milestone M1) or Playwright (`console-2` UI acceptance)
-extends the sandbox image as its first task. That task edits only `df/sandbox/` (no guardrail path, but DF-protected,
+The first change that needs Playwright (`console-2` UI acceptance) extends the sandbox image as its first task (Rust is
+in the image since 2027-01). That task edits only `df/sandbox/` (no guardrail path, but DF-protected,
 so the Pi team or the owner makes it in an owner-reviewed pull request) with pinned versions and an extended version
 check in the Dockerfile. The workflow rebuilds and publishes the image, and the owner pins the new digest here before
-that change's DF tasks start. Rust also adds the Cargo hosts to the egress contract; Playwright's browsers are installed
-at image build time on the CI runner, so the sandbox needs no new host.
+that change's DF tasks start. Playwright's browsers are installed at image build time on the CI runner, so the sandbox needs no new host.
 
 ## Push checks
 
@@ -156,8 +156,8 @@ No other host. Not needed: GitHub (Git goes through the Git proxy; CI is read th
 - **Known candidate**: the Go module proxy can redirect a module download to a storage host of its operator;
   `go mod tidy -diff` needs the test dependencies of dependencies, which a cold cache has not downloaded yet. If the
   first cold-cache run shows `fail go-mod-tidy` because of a blocked storage host, that is the proof the rule asks for.
-- **Cargo hosts** (`index.crates.io`, `static.crates.io`) join the contract in the `router-core-rust` M1 change, not
-  before.
+- **Cargo hosts** (`index.crates.io`, `static.crates.io`) join the contract with the first change that adds Rust code,
+  not before.
 - Harness telemetry hosts get instance deny rules (owner).
 
 ## Forge credential: open, owner decision
