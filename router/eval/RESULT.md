@@ -173,27 +173,68 @@ advisory, which `router/deny.toml` would report in H2a; the sandbox has no advis
   and `ReduceMean`. This does not show that a real export loads.
 - `rten` refused a first file whose repeated protobuf fields were packed; `tract-onnx` read both encodings.
 - `candle` wrote a BERT of 2 layers and 1000 words as safetensors (16528280 bytes), read it back and ran it.
-- **The tokenizer alone is above the 224 MiB of D8.** *Unconfirmed:* the multilingual candidates have a vocabulary of
-  about 250000 entries. If so, b2 and c2 are likely to miss the memory gate, which D17 requires before they may ship.
-  A real tokenizer was not measured.
+- With `tokenizers` and a vocabulary of 250000 entries, the tokenizer alone is above the 224 MiB of D8. The
+  SentencePiece route below needs much less.
+
+#### SentencePiece route
+
+Added after the owner named the SentencePiece file as the tokenizer. Same sandbox; synthetic files only.
+
+| Crate | Result |
+| --- | --- |
+| `sentencepiece` 0.14.0 (`static`, C++) | out: the build of `sentencepiece-sys` fails, the sandbox has no `cmake` |
+| `kitoken` 0.11.1 (`std`, `convert-sentencepiece`, `normalization`) with `rten` 0.28.0 | builds without a C compiler, reads a SentencePiece model file |
+
+- The tree of `kitoken` with `rten` (91 crates on `linux/amd64`, 104 on all platforms) passes the licence step and needs
+  no `protoc`. `links`: `prettyplease` 0.2.37 and `rayon-core` 1.13.0.
+- Build scripts: `anyhow`, `crossbeam-deque`, `crossbeam-epoch`, `crossbeam-utils`, `getrandom`, `libc`,
+  `prettyplease`, `proc-macro2`, `quote`, `rayon-core`, `rustix`, `sentencepiece-model` (compiles its own `.proto` files
+  with `protox`), `serde_core`, `target-features`, `thiserror` 1.0.69 and 2.0.32, `typeid`. No network call was found in
+  them.
+- Procedural macros: `derive_more-impl`, `logos-derive`, `miette-derive`, `multiversion-macros`, `prost-derive`,
+  `thiserror-impl`.
+- Clean release build: tree peak 1271 MiB, largest process 989 MiB, 175 s, `target/` 286 MiB.
+
+One process, synthetic Unigram model of 250000 entries (4.9 MB, no character map) and synthetic int8 ONNX of 118147109
+bytes:
+
+| Step | Memory after | Peak |
+| --- | --- | --- |
+| tokenizer loaded (204 ms) | 56 MiB | 68 MiB |
+| model loaded (96 ms) | 171 MiB | 171 MiB |
+| one run of 128 tokens (41 ms) | 172 MiB | 172 MiB |
+
+This is below the 224 MiB of D8, but it is not the real model: its attention layers, the character map of the real file
+and the router itself are missing. Task 2.9 has to measure again and to compare the token ids with those of the
+reference library (owner: id = piece id + 1, 0 before and 2 after the text).
 
 #### Format
 
-*Unconfirmed, from arithmetic on an unconfirmed vocabulary:* 250000 entries of 384 numbers of 4 bytes are already
+*From arithmetic on an unconfirmed vocabulary:* 250000 entries of 384 numbers of 4 bytes are already
 384 MB, above the 160 MiB of D17. So the file that counts would be an **int8 ONNX** file (read by `rten` or
 `tract-onnx`), not a safetensors file.
 
 ### Sheet
 
-Every entry is **unconfirmed**: ideas from memory, not looked up. Empty means not known.
+The first sheet named two candidates from memory; candidate 1 was `intfloat/multilingual-e5-small`.
 
-| Fact | Candidate 1 | Candidate 2 |
-| --- | --- | --- |
-| Model | `intfloat/multilingual-e5-small` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
-| Files | `onnx/model_qint8_avx512_vnni.onnx`, `tokenizer.json` | an int8 file in `onnx/`, `tokenizer.json` |
-| Page host | `huggingface.co` | `huggingface.co` |
-| File host | | |
-| Size together (at most 160 MiB) | | |
-| Licence of the weights | MIT | Apache-2.0 |
-| Revision | | |
-| SHA-256 of each file | | |
+### Owner's answer
+
+The owner approved `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. The values are his, read on the model
+page; the sandbox cannot check them.
+
+| Fact | Value |
+| --- | --- |
+| Licence of the weights | Apache-2.0 |
+| Revision | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` |
+| Weights file | `onnx/model_qint8_avx512_vnni.onnx`, 118412398 bytes |
+| Its SHA-256 | `783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672` |
+| Tokenizer file | `sentencepiece.bpe.model`, 5069051 bytes (`tokenizer.json` is not used) |
+| Its SHA-256 | `cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865` |
+| Size together | 123481449 bytes (117.8 MiB), within 160 MiB |
+
+Reported by the owner from outside the sandbox (Linux, Python), not checked here: the tokenizer adds 58 MiB and the
+model 134 MiB of memory; with the input cut to 128 tokens p50 is 18 ms on 2 CPUs (short prompts 3 ms), 512 tokens took
+94 ms. He asks to cut the input to 128 tokens.
+
+Still open: page host, file host and place of delivery.
