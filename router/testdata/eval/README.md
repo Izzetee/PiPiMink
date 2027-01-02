@@ -8,7 +8,7 @@ none holds a name of a person, company, product of a company or host, an address
 
 | File | Purpose | Size |
 | --- | --- | --- |
-| `train.jsonl` | training the local models | free |
+| `train.jsonl` | training the local models | 60 per label and language |
 | `tune.jsonl` | changing keywords, settings and thresholds, as often as needed | 10 per label and language |
 | `prompts.jsonl` | final test: one measurement of all variants at the end of M0 | 20 per label and language |
 
