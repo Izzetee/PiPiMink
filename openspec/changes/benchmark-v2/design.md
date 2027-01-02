@@ -214,7 +214,10 @@ version 1 results are still there.
 | fixed answer | the stored expected answer, as today |
 | format, prompt as built in, no checks of his | the built-in rule of that id, as today |
 | format, prompt edited or checks added | only his checks; the built-in rule no longer applies |
-| nothing of this (also an empty expected answer) | not run and not counted as a task; hint `no_yardstick`; a new save is `400 no_yardstick` |
+| nothing of this (also an empty expected answer) | not run and not counted as a task; hint `no_yardstick`; saving it switched on is `400 no_yardstick` |
+
+  Owner decision (2027-01-02): a task without a yardstick may be saved while it is switched off. Every other rule of a
+  save applies to switched-on and switched-off tasks alike.
 
   Below, a **judged task** is one with at least one criterion. A released built-in format task never changes its prompt
   or rule; a new version gets a new id. Resetting a built-in task also resets the new fields.
@@ -233,7 +236,7 @@ version 1 results are still there.
 | `max_words`, `min_words` | the number of white-space separated words |
 | `max_lines` | the number of non-empty lines |
 | `valid_json` | the whole trimmed answer parses as JSON |
-| `matches` | RE2 pattern (Go `regexp`, at most 500 characters), no time risk |
+| `matches` | RE2 pattern (Go `regexp`, at most 500 characters and 150 compiled instructions, build note C7) |
 
 - **A check counts exactly as he wrote it**, also beside an expectation that says something else: both are his own
   words, and code cannot see that they contradict each other. So nothing is dropped, changed or weighted anew. The API
@@ -866,13 +869,52 @@ Coordinator decisions, reversible. They fill gaps of this plan.
   A start that finds tasks already stored clears it too and changes no task. An instance that was only migrated and then
   seeded by 0.8.2 keeps the mark until then, so when M4 first reads the mark it must also require an empty task table:
   that covers a direct upgrade from this state.
-- **C2 One changed test (task 2.2).** `TestHandleUpsertBenchmarkTask` saves a fixed-answer task without an expected
-  answer and expects 200; D3 makes that `400 no_yardstick`. D3 wins: that test gets an expected answer and the mock for
-  reading the stored task. No other existing test of that file changes.
+- **C2 One changed test (task 2.2).** `TestHandleUpsertBenchmarkTask` saves a switched-off task, which by the owner's
+  decision in D3 needs no yardstick. The save now reads the stored task, so the test gets the mock for that read and no
+  other change.
 - **C3 The present runner until M2 (task 2.2).** It keeps running and stores version 1 results, and never scores by a
   yardstick the operator did not write: it leaves out a judged task without criteria, a format task with checks or
   without a built-in rule, and a fixed-answer task with an empty expected answer, with one log line that names only the
-  task id. Expectation, weights and checks have no effect there before M2.
+  task id. Expectation, weights and checks have no effect there before M2. It also leaves out a format task whose prompt
+  differs from the built-in one, because D3 says the built-in rule no longer applies to it, and a task with an unknown
+  scoring method. When the tasks cannot be read or the table is empty it measures nothing and logs that; the compiled
+  tasks never stand in. A task whose stored `checks` cannot be read is left out and logged, and a save of it is `500`.
+- **C4 Check validation (task 2.2).** The validation of checks (kind, value, weight, count, the RE2 pattern compiles) is
+  built in 2.2, because a save needs it. 2.3 adds only their evaluation and reuses the same rules.
+- **C5 `null` in a save (task 2.2).** JSON `null` for a new field counts as missing and keeps the stored value; an
+  explicit empty string, empty list or `false` clears it.
+- **C6 Criterion weight outside its bounds (task 2.2).** D3 names no code for it; the save answers `400 invalid_weight`.
+- **Owner decision of 2027-01-02 (task 2.2).** A task without a yardstick may be saved while it is switched off:
+  `400 no_yardstick` applies only to a save with `enabled: true`.
+- **C7 Pattern size (task 2.2).** 500 characters do not bound the matching time. A `matches` pattern whose compiled
+  program (Go `regexp/syntax`) has more than 150 instructions is `400 invalid_check`; a plain literal reaches that at
+  149 characters. Measured on 2 cores with 256 KiB answers and patterns built to be slow: the slowest took 0.39 s at 150
+  instructions in the implementer's run and 0.56 s in the security review, which measured 5.3 s for ten in sequence.
+  At 500 instructions a single one took 1.5 s.
+- **C8 Check values (task 2.2).** `valid_json` has no value: it may be missing, `null` or the empty string and is stored
+  and returned as the empty string; any other value is refused. Every other kind requires one. Counts take a whole
+  number, as a number or a string (the API returns a string); the other kinds take a string, which may be empty only for
+  `equals`. A missing or non-empty value against these rules, a wrong type or a wrong shape is `400 invalid_check`.
+- **C9 One change at a time (task 2.2).** A save reads, checks and writes its task in one transaction under the row lock
+  of `benchmark_settings`, which reset, delete and seeding take too, so they run one after the other in all processes.
+  A NUL character in a text of a task is `400 invalid_text`.
+- **C10 Task ids (task 2.2).** A new task id has at most 200 characters, all of them printable (`unicode.IsPrint`: no
+  control or format character, no space other than U+0020), and is not `.` or `..`, else `400 invalid_task_id`. The id
+  of a stored task stays usable and savable. The log of a failed save shortens it. Delete decodes the id of its path
+  once; an invalid escape is `400`, and an unknown id answers as a deleted one. Known limit, by the owner's decision of
+  2027-01-02: a task already stored as `.` or `..` stays readable, savable and switchable, but is deleted only with
+  `%2E` or `%2E%2E` in a raw request.
+- **C11 Unreadable rows and empty criteria (task 2.2).** Stored `judge_criteria` or `checks` that cannot be decoded,
+  that hold a `null` element or a key the decoder does not know (keys match without regard to case, each field once)
+  make the task unreadable: it is left out and logged by its id, and a save of it is `500` and writes nothing. Delete
+  and reset work on such a row. SQL `NULL` and JSON `null` for a whole list mean an empty list. A `null` in
+  `judge_criteria` of a save is `400 invalid_criterion`. A criterion whose name and description are blank may be stored
+  and saved again (release 0.8.2 and the console can leave one), also more than once, but it never counts: it is no
+  yardstick, and the present runner neither judges nor scores it. A save without weights gives the blank criteria of the
+  request the weights of the stored blank ones in order of occurrence (owner decision of 2027-01-02). Unknown keys in a
+  request are ignored as before. Save and delete end with their request, after 30 s at the latest.
+- **For 2.3: small weights.** D3 allows every weight above 0, so a save keeps tiny ones. The answer score divides all
+  weights by the largest one before it sums them.
 - **Upgrade wait (for the upgrade notes of task 5.5).** The `ALTER TABLE` of migration 2 waits behind a long reader of
   `benchmark_task_configs` (for example a running dump), and the start waits with it.
 

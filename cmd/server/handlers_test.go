@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -29,6 +30,8 @@ var _ DatabaseInterface = (*MockDB)(nil)
 // MockDB implements DatabaseInterface for testing
 type MockDB struct {
 	mock.Mock
+	// taskCtx is the context of the last save or delete of a benchmark task.
+	taskCtx context.Context
 }
 
 func (m *MockDB) GetAllModels() (map[string]map[string]interface{}, error) {
@@ -127,7 +130,26 @@ func (m *MockDB) UpsertBenchmarkTaskConfig(cfg benchmark.BenchmarkTaskConfig) er
 	return args.Error(0)
 }
 
-func (m *MockDB) DeleteBenchmarkTaskConfig(taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error {
+// SaveBenchmarkTaskConfig reads and writes through the two mocked calls above.
+func (m *MockDB) SaveBenchmarkTaskConfig(ctx context.Context, taskID string, prepare func(*benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error)) error {
+	m.taskCtx = ctx
+	cfgs, err := m.GetBenchmarkTaskConfigs()
+	if err != nil {
+		return err
+	}
+	var stored *benchmark.BenchmarkTaskConfig
+	if i := slices.IndexFunc(cfgs, func(c benchmark.BenchmarkTaskConfig) bool { return c.TaskID == taskID }); i >= 0 {
+		stored = &cfgs[i]
+	}
+	cfg, err := prepare(stored)
+	if err != nil {
+		return err
+	}
+	return m.UpsertBenchmarkTaskConfig(cfg)
+}
+
+func (m *MockDB) DeleteBenchmarkTaskConfig(ctx context.Context, taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error {
+	m.taskCtx = ctx
 	args := m.Called(taskID, defaultCfgs)
 	return args.Error(0)
 }

@@ -22,15 +22,14 @@ type Suite struct {
 	cfg        *config.Config
 	scorer     *Scorer
 	chatFn     ChatFunc
-	tasks      []Task       // if non-nil, overrides AllTasks() for this run
+	tasks      []Task       // the tasks of a run; none means nothing is measured
 	OnProgress ProgressFunc // optional callback fired after each task completes
 }
 
 // JudgeModel returns the name of the LLM judge model configured for this suite.
 func (s *Suite) JudgeModel() string { return s.scorer.judgeModel }
 
-// WithTasks overrides the task list used by this suite. When set, AllTasks() is not called.
-// Use this to inject DB-loaded task configs.
+// WithTasks sets the tasks of this suite, as loaded from the DB. There are no default tasks.
 func (s *Suite) WithTasks(tasks []Task) *Suite {
 	s.tasks = tasks
 	return s
@@ -166,17 +165,12 @@ func (s *Suite) runForModel(ctx context.Context, modelName string, modelInfo mod
 }
 
 // selectTasks returns tasks for this suite run, optionally filtered by category.
-// If s.tasks is set it is used as the source; otherwise AllTasks() is called.
 func (s *Suite) selectTasks(categoryFilter string) []Task {
-	source := s.tasks
-	if source == nil {
-		source = AllTasks()
-	}
 	if categoryFilter == "" {
-		return source
+		return s.tasks
 	}
 	var out []Task
-	for _, t := range source {
+	for _, t := range s.tasks {
 		if string(t.Category) == categoryFilter {
 			out = append(out, t)
 		}

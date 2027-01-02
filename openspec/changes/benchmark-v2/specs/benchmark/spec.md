@@ -31,8 +31,8 @@ expected answers and examples SHALL change only by a request of the operator. Hi
 - **WHEN** a judged task has criteria but no expectation, one only an expectation, one only checks, one nothing, a
   format task has an edited prompt without checks, and a fixed-answer task an empty expected answer
 - **THEN** the first is judged by its own criteria alone, the second by `Expectation`, the third by its checks with no
-  judge request; the last three are not run and have the hint `no_yardstick`, and saving the fourth is `400
-  no_yardstick` (`internal/benchmark/judge_prompt_test.go`, `checks_test.go`, `cmd/server/config_handlers_test.go`)
+  judge request; the last three are not run and have the hint `no_yardstick`, and saving the fourth switched on
+  is `400 no_yardstick`, switched off it is saved (`internal/benchmark/judge_prompt_test.go`, `checks_test.go`, `cmd/server/config_handlers_test.go`)
 
 #### Scenario: Built-in format rule
 
