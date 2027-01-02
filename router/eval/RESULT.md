@@ -401,7 +401,7 @@ Written by `router-eval report`; do not edit between the markers.
 
 Part: tuning (`tune.jsonl`, 160 prompts). **This is no decision:** the rule of design D17 is applied only with `--final`.
 
-Measured at commit: `b1dda962d06592668b7d966deec10e9630afce12`
+Measured at commit: `b1d751adeee21d740196748eec00f2d343fae497`
 
 ### Correct category
 
