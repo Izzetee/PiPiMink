@@ -23,12 +23,24 @@ Source of every crate: crates.io. Direct dependencies, all with default features
 | `serde` | `derive`, `std` | the snapshot types |
 | `serde_json` | `std` | parsing the snapshot |
 
+`pipimink-router-eval` (task 2.5a; a measurement tool, never part of the image) uses `serde` and `serde_json` as above
+and:
+
+| Crate | Features named | Used for |
+| --- | --- | --- |
+| `sha2` | none | SHA-256 of the final test part (D18, planned in D13) |
+
 The build measurements below are from task 2.1, before these two crates; they were not repeated. The licences below
 are the `license` field of each crate, as `cargo metadata --locked` reports it.
 
 | Crate | Version | Licence | In the `linux/amd64` build |
 | --- | --- | --- | --- |
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT | yes |
+| `block-buffer` | 0.12.3 | MIT OR Apache-2.0 | yes |
+| `cfg-if` | 1.0.5 | MIT OR Apache-2.0 | yes |
+| `cpufeatures` | 0.3.2 | MIT OR Apache-2.0 | yes |
+| `crypto-common` | 0.2.2 | MIT OR Apache-2.0 | yes |
+| `digest` | 0.11.3 | MIT OR Apache-2.0 | yes |
 | `bytes` | 1.12.2 | MIT | yes |
 | `futures-core` | 0.3.34 | MIT OR Apache-2.0 | yes |
 | `http` | 1.6.0 | MIT OR Apache-2.0 | yes |
@@ -36,6 +48,7 @@ are the `license` field of each crate, as `cargo metadata --locked` reports it.
 | `http-body-util` | 0.1.5 | MIT | yes |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 | yes |
 | `httpdate` | 1.0.4 | MIT OR Apache-2.0 | yes |
+| `hybrid-array` | 0.4.16 | MIT OR Apache-2.0 | yes |
 | `hyper` | 1.13.1 | MIT | yes |
 | `hyper-util` | 0.1.23 | MIT | yes |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 | yes |
@@ -49,10 +62,12 @@ are the `license` field of each crate, as `cargo metadata --locked` reports it.
 | `serde_core` | 1.0.230 | MIT OR Apache-2.0 | yes |
 | `serde_derive` | 1.0.230 | MIT OR Apache-2.0 | yes |
 | `serde_json` | 1.0.158 | MIT OR Apache-2.0 | yes |
+| `sha2` | 0.11.3 | MIT OR Apache-2.0 | yes |
 | `smallvec` | 1.16.8 | MIT OR Apache-2.0 | yes |
 | `socket2` | 0.6.7 | MIT OR Apache-2.0 | yes |
 | `syn` | 3.0.15 | MIT OR Apache-2.0 | yes |
 | `tokio` | 1.55.1 | MIT | yes |
+| `typenum` | 1.20.1 | MIT OR Apache-2.0 | yes |
 | `unicode-ident` | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | yes |
 | `wasi` | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no, other platform |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 | no, other platform |
@@ -63,10 +78,11 @@ are the `license` field of each crate, as `cargo metadata --locked` reports it.
 ### Crates with a build script, a procedural macro or `links`
 
 These run or link at build time (D13). There is no crate with `links` in `Cargo.lock`. One crate is a procedural
-macro: `serde_derive`. Seven crates have a build script:
+macro: `serde_derive`. Nine crates have a build script:
 
 | Crate | Why it is there | What the build script does |
 | --- | --- | --- |
+| `cpufeatures` 0.3.2 | CPU detection of `sha2` | runs `rustc --print target-features` and writes a small module into `OUT_DIR` |
 | `httparse` 1.10.1 | HTTP/1 parser of `hyper` | runs `rustc --version` and reads the target features to switch on SIMD code |
 | `libc` 0.2.192 | system calls of `tokio`, `mio` and `socket2` | runs `rustc --version`, through `RUSTC_WRAPPER` when that is set, and sets `cfg` flags from the target and environment variables; calls `freebsd-version` only for a FreeBSD target with `LIBC_CI` set, and `emcc` for an Emscripten target |
 | `proc-macro2` 1.0.113 | token streams for `serde_derive` | runs `rustc --version` and compiles small probe files of the crate with `rustc` (through `RUSTC_WRAPPER` when set) to set `cfg` flags |
@@ -359,3 +375,23 @@ values (`model.onnx` is the weights file).
 | `NOTICE` | 348 | `d8dd37497a7b63310734a5e789d5539c9e4f35295864f327fc53b576f735ebbf` |
 
 The registry was not contacted from here, so place, digests and layer are unchecked.
+
+## Task 2.5a: evaluation report and decision rule
+
+Run from the worktree, no network needed:
+
+```sh
+cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- accuracy
+cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- quality
+cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- report
+```
+
+`report` rewrites only the part of this file between its two markers. `report --final` is the one measurement of task
+2.10 on `prompts.jsonl`: it needs a worktree without changes, applies the decision rule of D17 and records the SHA-256 of
+that file.
+
+Latency and memory are not measured yet. Task 2.5b measures them inside `report` and fills `Measured::runtime` (peak
+memory from a fresh child process of the same program); no number is typed in by hand or read from a file.
+
+<!-- router-eval report: begin -->
+<!-- router-eval report: end -->

@@ -1,0 +1,256 @@
+//! The decision rule of D17: a pure function over measured values. It compares counts, never rounded shares, and a
+//! value that is missing is never met.
+
+use std::collections::BTreeMap;
+
+use crate::evaluate::{Quality, Shares, Tally};
+use crate::stats::Interval;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Variant {
+    Keywords,
+    B1,
+    B2,
+    C1,
+    C2,
+}
+
+impl Variant {
+    /// The order of the report.
+    pub const ALL: [Self; 5] = [Self::Keywords, Self::B1, Self::B2, Self::C1, Self::C2];
+    /// The local variants in the order that wins among equals: no outside file before an outside file, one
+    /// classifier before two.
+    const PREFERENCE: [Self; 4] = [Self::B1, Self::C1, Self::B2, Self::C2];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Keywords => "(a) keywords",
+            Self::B1 => "(b1) self-trained model",
+            Self::B2 => "(b2) ready-made model",
+            Self::C1 => "(c1) keywords and b1",
+            Self::C2 => "(c2) keywords and b2",
+        }
+    }
+
+    /// b2 and c2 need a file from outside.
+    pub fn needs_delivery(self) -> bool {
+        matches!(self, Self::B2 | Self::C2)
+    }
+
+    /// The p95 of classify and rank must stay below this (D8).
+    pub fn p95_limit_us(self) -> u64 {
+        match self {
+            Self::Keywords => 5_000,
+            _ => 30_000,
+        }
+    }
+}
+
+/// Peak memory of the process with its classifier (D8).
+pub const MEMORY_LIMIT_BYTES: u64 = 224 << 20;
+
+#[derive(Clone, Copy, Debug)]
+pub struct Latency {
+    pub p50_us: u64,
+    pub p95_us: u64,
+    pub max_us: u64,
+}
+
+/// What is measured about a running variant. Tasks 2.5b, 2.7 and 2.9 fill it in.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Runtime {
+    /// Inputs of 2 KiB and of 16 KiB.
+    pub latency: Option<[Latency; 2]>,
+    pub peak_memory_bytes: Option<u64>,
+    pub file_bytes: Option<u64>,
+    pub build_seconds: Option<u64>,
+    pub build_peak_bytes: Option<u64>,
+}
+
+/// One variant as measured. A variant that was not measured has no value at all.
+#[derive(Clone, Debug)]
+pub struct Measured {
+    pub shares: Shares,
+    pub quality: Option<Quality>,
+    /// The difference to keywords.
+    pub interval: Option<Interval>,
+    pub runtime: Runtime,
+    /// The licences of D13.
+    pub licences: Option<bool>,
+    /// The file rules of D17.
+    pub files: Option<bool>,
+    /// The delivery in M0, for b2 and c2.
+    pub delivery: Option<bool>,
+}
+
+impl Measured {
+    pub fn new(shares: Shares) -> Self {
+        Self {
+            shares,
+            quality: None,
+            interval: None,
+            runtime: Runtime::default(),
+            licences: None,
+            files: None,
+            delivery: None,
+        }
+    }
+
+    pub fn latency_met(&self, variant: Variant) -> Option<bool> {
+        let limit = variant.p95_limit_us();
+        self.runtime
+            .latency
+            .map(|sizes| sizes.iter().all(|l| l.p95_us < limit))
+    }
+
+    pub fn memory_met(&self) -> Option<bool> {
+        self.runtime
+            .peak_memory_bytes
+            .map(|bytes| bytes <= MEMORY_LIMIT_BYTES)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Condition {
+    Floor,
+    Gain,
+    Interval,
+    Language,
+    Quality,
+    Latency,
+    Memory,
+    Licences,
+    Files,
+    Delivery,
+}
+
+impl Condition {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Floor => "floor",
+            Self::Gain => "gain of 5 points",
+            Self::Interval => "interval above 0",
+            Self::Language => "no language over 2 points worse",
+            Self::Quality => "quality lost not higher",
+            Self::Latency => "latency",
+            Self::Memory => "memory",
+            Self::Licences => "licences",
+            Self::Files => "file rules",
+            Self::Delivery => "delivery in M0",
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Verdict {
+    /// `None`: no variant may ship, M0 stops and asks the owner.
+    pub choice: Option<Variant>,
+    /// For each measured variant what it misses. For keywords only the floor blocks.
+    pub unmet: BTreeMap<Variant, Vec<Condition>>,
+}
+
+pub fn apply(measured: &BTreeMap<Variant, Measured>) -> Verdict {
+    let keywords = measured.get(&Variant::Keywords);
+    let unmet: BTreeMap<_, _> = measured
+        .iter()
+        .map(|(variant, m)| (*variant, unmet(*variant, m, keywords)))
+        .collect();
+    let may_ship: Vec<(Variant, Tally)> = Variant::PREFERENCE
+        .iter()
+        .filter(|v| unmet.get(v).is_some_and(Vec::is_empty))
+        .filter_map(|v| Some((*v, measured.get(v)?.shares.overall)))
+        .collect();
+    // Every variant that may ship has the number of prompts of keywords, so the counts compare.
+    let best = may_ship.iter().map(|(_, t)| t.correct).max();
+    let local = best.and_then(|best| {
+        may_ship
+            .iter()
+            .find(|(_, t)| 100 * u64::from(best - t.correct) <= u64::from(t.total))
+            .map(|(v, _)| *v)
+    });
+    let keywords_ship = unmet
+        .get(&Variant::Keywords)
+        .is_some_and(|u| !u.contains(&Condition::Floor));
+    Verdict {
+        choice: local.or_else(|| keywords_ship.then_some(Variant::Keywords)),
+        unmet,
+    }
+}
+
+/// `part / whole >= percent / 100` with at least one prompt.
+fn at_least(tally: Tally, percent: u64) -> bool {
+    tally.total > 0 && 100 * u64::from(tally.correct) >= percent * u64::from(tally.total)
+}
+
+fn floor(shares: &Shares) -> bool {
+    at_least(shares.overall, 80)
+        && shares
+            .categories
+            .iter()
+            .chain(&shares.languages)
+            .all(|slice| at_least(*slice, 65))
+}
+
+fn unmet(variant: Variant, m: &Measured, keywords: Option<&Measured>) -> Vec<Condition> {
+    let mut unmet = Vec::new();
+    let mut check = |met: bool, condition| {
+        if !met {
+            unmet.push(condition);
+        }
+    };
+    check(floor(&m.shares), Condition::Floor);
+    if variant != Variant::Keywords {
+        // Only the same prompts compare.
+        let k = keywords.filter(|k| k.shares.overall.total == m.shares.overall.total);
+        check(
+            k.is_some_and(|k| gain(&m.shares, &k.shares)),
+            Condition::Gain,
+        );
+        check(m.interval.is_some_and(|i| i.low > 0), Condition::Interval);
+        check(
+            k.is_some_and(|k| no_language_worse(&m.shares, &k.shares)),
+            Condition::Language,
+        );
+        let quality = m.quality.zip(k.and_then(|k| k.quality));
+        check(
+            quality.is_some_and(|(v, k)| not_higher(v, k)),
+            Condition::Quality,
+        );
+    }
+    check(m.latency_met(variant) == Some(true), Condition::Latency);
+    check(m.memory_met() == Some(true), Condition::Memory);
+    if variant != Variant::Keywords {
+        check(m.licences == Some(true), Condition::Licences);
+        check(m.files == Some(true), Condition::Files);
+    }
+    if variant.needs_delivery() {
+        check(m.delivery == Some(true), Condition::Delivery);
+    }
+    unmet
+}
+
+/// At least 5 percentage points more correct categories.
+fn gain(variant: &Shares, keywords: &Shares) -> bool {
+    let (v, k) = (variant.overall, keywords.overall);
+    v.total > 0 && 100 * i64::from(v.correct) - 100 * i64::from(k.correct) >= 5 * i64::from(v.total)
+}
+
+fn no_language_worse(variant: &Shares, keywords: &Shares) -> bool {
+    variant
+        .languages
+        .iter()
+        .zip(&keywords.languages)
+        .all(|(v, k)| {
+            v.total > 0
+                && v.total == k.total
+                && 100 * i64::from(k.correct) - 100 * i64::from(v.correct) <= 2 * i64::from(v.total)
+        })
+}
+
+/// Mean against mean, as fractions of whole numbers.
+fn not_higher(variant: Quality, keywords: Quality) -> bool {
+    variant.counted > 0
+        && keywords.counted > 0
+        && u128::from(variant.lost_nano) * u128::from(keywords.counted)
+            <= u128::from(keywords.lost_nano) * u128::from(variant.counted)
+}
