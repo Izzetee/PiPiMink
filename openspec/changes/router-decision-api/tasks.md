@@ -51,7 +51,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 2. M0 Spike and go/no-go
 
-- [ ] 2.1 Workspace `router/` with an empty `core` and a `service` that answers a fixed JSON, lints, `panic = "unwind"`,
+- [x] 2.1 Workspace `router/` with an empty `core` and a `service` that answers a fixed JSON, lints, `panic = "unwind"`,
   nested `.gitignore`, committed `Cargo.lock`, `deny.toml` and `scripts/router-check.sh` (D13, D19); record in
   `router/eval/RESULT.md` every dependency with version and licence, separately and with a reason every crate with a
   build script, a procedural macro or `links`, peak build memory and target size, and whether the chosen TLS crate needs

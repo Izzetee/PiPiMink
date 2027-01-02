@@ -1,0 +1,3 @@
+# Read only when cargo runs below router/; CARGO_BUILD_JOBS overrides it.
+[build]
+jobs = 2
