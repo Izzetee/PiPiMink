@@ -57,12 +57,12 @@ the `AGENTS.md` section "Dark Factory runs".
   build script, a procedural macro or `links`, peak build memory and target size, and whether the chosen TLS crate needs
   a C compiler; check: `scripts/router-check.sh` prints no `FAIL`, also the test of its licence step with a
   `GPL-3.0-only` crate fails as expected
-- [ ] 2.2a German half of the final test part, 160 prompts (D18), and `router/core/tests/evalset.rs`; check: the test
+- [x] 2.2a German half of the final test part, 160 prompts (D18), and `router/core/tests/evalset.rs`; check: the test
   passes for the German counts
-- [ ] 2.2b English half, 160 prompts, and the synthetic `models.json`; check: `evalset.rs` passes with 320 prompts
-- [ ] 2.2c `tune.jsonl`, 160 prompts, written without reading `prompts.jsonl`; check: `evalset.rs` passes with its
+- [x] 2.2b English half, 160 prompts, and the synthetic `models.json`; check: `evalset.rs` passes with 320 prompts
+- [x] 2.2c `tune.jsonl`, 160 prompts, written without reading `prompts.jsonl`; check: `evalset.rs` passes with its
   counts and the overlap test
-- [ ] 2.3 Test first: `router/core/tests/classify.rs` and the request-to-input part of `request.rs`, then the keyword
+- [x] 2.3 Test first: `router/core/tests/classify.rs` and the request-to-input part of `request.rs`, then the keyword
   classifier and the decision input (D4, D5); check: `cargo test --locked -p pipimink-router-core` passes
 - [ ] 2.4a Test first: `router/core/tests/snapshot.rs`, then snapshot types and validation (D14) and the hand-written
   contract file `router/testdata/contract/snapshot-v1.json`; check: the named tests pass

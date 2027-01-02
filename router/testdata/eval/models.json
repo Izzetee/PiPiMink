@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "default_profile": "all",
+  "profiles": {
+    "all": {"models": ["m-a", "m-b", "m-c", "m-d", "m-e", "m-f"], "default_model": "m-a", "reasoning_effort": ""}
+  },
+  "clients": {"eval": "all"},
+  "models": {
+    "m-a": {
+      "strengths": [],
+      "weaknesses": [],
+      "benchmarks": {
+        "coding": {"score": 0.80, "margin": 0.04, "results": 20, "latency_ms": 2100, "last_run_at": "2026-12-01T08:00:00Z"},
+        "coding-security": {"score": 0.79, "margin": 0.05, "results": 20, "latency_ms": 2300, "last_run_at": "2026-12-01T08:00:00Z"},
+        "creative-writing": {"score": 0.78, "margin": 0.04, "results": 20, "latency_ms": 1900, "last_run_at": "2026-12-01T08:00:00Z"},
+        "factual-qa": {"score": 0.88, "margin": 0.03, "results": 20, "latency_ms": 2400, "last_run_at": "2026-12-01T08:00:00Z"},
+        "instruction-following": {"score": 0.90, "margin": 0.03, "results": 20, "latency_ms": 1500, "last_run_at": "2026-12-01T08:00:00Z"},
+        "reasoning": {"score": 0.81, "margin": 0.04, "results": 20, "latency_ms": 2900, "last_run_at": "2026-12-01T08:00:00Z"},
+        "summarization": {"score": 0.82, "margin": 0.03, "results": 20, "latency_ms": 1700, "last_run_at": "2026-12-01T08:00:00Z"}
+      }
+    },
+    "m-b": {
+      "strengths": [],
+      "weaknesses": [],
+      "benchmarks": {
+        "coding": {"score": 0.94, "margin": 0.03, "results": 20, "latency_ms": 3200, "last_run_at": "2026-12-01T08:00:00Z"},
+        "coding-security": {"score": 0.72, "margin": 0.05, "results": 20, "latency_ms": 3400, "last_run_at": "2026-12-01T08:00:00Z"},
+        "creative-writing": {"score": 0.45, "margin": 0.07, "results": 20, "latency_ms": 2800, "last_run_at": "2026-12-01T08:00:00Z"},
+        "factual-qa": {"score": 0.62, "margin": 0.06, "results": 20, "latency_ms": 2000, "last_run_at": "2026-12-01T08:00:00Z"},
+        "instruction-following": {"score": 0.70, "margin": 0.05, "results": 20, "latency_ms": 1800, "last_run_at": "2026-12-01T08:00:00Z"},
+        "reasoning": {"score": 0.68, "margin": 0.05, "results": 20, "latency_ms": 3600, "last_run_at": "2026-12-01T08:00:00Z"},
+        "summarization": {"score": 0.60, "margin": 0.06, "results": 20, "latency_ms": 2200, "last_run_at": "2026-12-01T08:00:00Z"}
+      }
+    },
+    "m-c": {
+      "strengths": [],
+      "weaknesses": [],
+      "benchmarks": {
+        "coding": {"score": 0.76, "margin": 0.05, "results": 20, "latency_ms": 2600, "last_run_at": "2026-12-01T08:00:00Z"},
+        "coding-security": {"score": 0.93, "margin": 0.03, "results": 20, "latency_ms": 4100, "last_run_at": "2026-12-01T08:00:00Z"},
+        "creative-writing": {"score": 0.50, "margin": 0.06, "results": 20, "latency_ms": 2500, "last_run_at": "2026-12-01T08:00:00Z"},
+        "factual-qa": {"score": 0.70, "margin": 0.05, "results": 20, "latency_ms": 2100, "last_run_at": "2026-12-01T08:00:00Z"},
+        "instruction-following": {"score": 0.62, "margin": 0.06, "results": 20, "latency_ms": 1900, "last_run_at": "2026-12-01T08:00:00Z"},
+        "reasoning": {"score": 0.66, "margin": 0.06, "results": 20, "latency_ms": 3300, "last_run_at": "2026-12-01T08:00:00Z"},
+        "summarization": {"score": 0.64, "margin": 0.05, "results": 20, "latency_ms": 2300, "last_run_at": "2026-12-01T08:00:00Z"}
+      }
+    },
+    "m-d": {
+      "strengths": [],
+      "weaknesses": [],
+      "benchmarks": {
+        "coding": {"score": 0.66, "margin": 0.06, "results": 20, "latency_ms": 5200, "last_run_at": "2026-12-01T08:00:00Z"},
+        "coding-security": {"score": 0.58, "margin": 0.07, "results": 20, "latency_ms": 5600, "last_run_at": "2026-12-01T08:00:00Z"},
+        "creative-writing": {"score": 0.55, "margin": 0.05, "results": 20, "latency_ms": 4300, "last_run_at": "2026-12-01T08:00:00Z"},
+        "factual-qa": {"score": 0.72, "margin": 0.04, "results": 20, "latency_ms": 3100, "last_run_at": "2026-12-01T08:00:00Z"},
+        "instruction-following": {"score": 0.68, "margin": 0.05, "results": 20, "latency_ms": 2700, "last_run_at": "2026-12-01T08:00:00Z"},
+        "reasoning": {"score": 0.95, "margin": 0.02, "results": 20, "latency_ms": 6400, "last_run_at": "2026-12-01T08:00:00Z"},
+        "summarization": {"score": 0.66, "margin": 0.04, "results": 20, "latency_ms": 3500, "last_run_at": "2026-12-01T08:00:00Z"}
+      }
+    },
+    "m-e": {
+      "strengths": [],
+      "weaknesses": [],
+      "benchmarks": {
+        "coding": {"score": 0.48, "margin": 0.07, "results": 20, "latency_ms": 700, "last_run_at": "2026-12-01T08:00:00Z"},
+        "coding-security": {"score": 0.40, "margin": 0.06, "results": 20, "latency_ms": 800, "last_run_at": "2026-12-01T08:00:00Z"},
+        "creative-writing": {"score": 0.92, "margin": 0.03, "results": 20, "latency_ms": 900, "last_run_at": "2026-12-01T08:00:00Z"},
+        "factual-qa": {"score": 0.86, "margin": 0.03, "results": 20, "latency_ms": 600, "last_run_at": "2026-12-01T08:00:00Z"},
+        "instruction-following": {"score": 0.72, "margin": 0.04, "results": 20, "latency_ms": 500, "last_run_at": "2026-12-01T08:00:00Z"},
+        "reasoning": {"score": 0.50, "margin": 0.07, "results": 20, "latency_ms": 1000, "last_run_at": "2026-12-01T08:00:00Z"},
+        "summarization": {"score": 0.93, "margin": 0.02, "results": 20, "latency_ms": 650, "last_run_at": "2026-12-01T08:00:00Z"}
+      }
+    },
+    "m-f": {
+      "strengths": ["code-generation", "step-by-step-reasoning", "creative-writing"],
+      "weaknesses": [],
+      "benchmarks": {}
+    }
+  },
+  "categories": {
+    "coding": {},
+    "coding-security": {},
+    "creative-writing": {},
+    "factual-qa": {},
+    "instruction-following": {},
+    "reasoning": {},
+    "summarization": {}
+  }
+}
