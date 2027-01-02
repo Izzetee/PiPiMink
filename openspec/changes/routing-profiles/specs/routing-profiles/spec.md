@@ -159,6 +159,14 @@ files. Applying it SHALL add or, on request, overwrite them and SHALL never dele
 - **THEN** both example profiles, their client and the cost tiers are skipped with `no_model` or `no_profile` at start and
   stored after the reload, without a default profile (`cmd/server/entries_routing_test.go`)
 
+#### Scenario: Default profile arrives later
+
+- **WHEN** a private file has a profile over a placeholder and names it as the default profile, the start finds no
+  match, and a matching model is loaded later
+- **THEN** at start the profile is skipped with `no_model` and the default with `no_profile`, both without the profile's
+  name in the log, and all other entries are added; after the reload both are stored
+  (`cmd/server/entries_routing_test.go`)
+
 #### Scenario: Example profiles stay as a person left them
 
 - **WHEN** an example profile was edited, the example client deleted and the seed runs again

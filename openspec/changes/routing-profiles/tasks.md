@@ -84,10 +84,10 @@ the `AGENTS.md` section "Dark Factory runs".
   (`routingdoc.FallbackIssues`, D9); check: spec "Profile names excluded", "Profile validation", "Disabled model is in
   the catalog" and "Fallback outside a caller's allowlist" of the `gateway-catalog` delta pass
   (`cmd/server/gateway_catalog_test.go`)
-- [ ] 4.4a Test first: `internal/entries/routing_test.go` and the seed cases of `cmd/server/entries_routing_test.go`, then both
-  sections, the binding, `UpdateRoutingTx`, their step in the seed and the examples (D13); check: "Placeholders are
-  bound", "Example profiles arrive later", "Every stored kind" and, under `scripts/df-check.sh --db`, "Example profiles
-  stay as a person left them" pass
+- [ ] 4.4a Test first: `internal/entries/routing_test.go` and the seed cases of `cmd/server/entries_routing_test.go`,
+  then both sections, the binding, `UpdateRoutingTx`, their step in the seed and the examples (D13); check:
+  "Placeholders are bound", "Example profiles arrive later", "Default profile arrives later" (private file), "Every
+  stored kind" and, under `scripts/df-check.sh --db`, "Example profiles stay as a person left them" pass
 - [ ] 4.4b Test first: the import and export cases there and in `cmd/server/entries_routing_live_test.go`, then the sections
   in the entries export and import, with Swagger and `docs/` regenerated (D13); check: "Add and overwrite", "Move
   without user subjects" and "Refused as a whole" pass under `scripts/df-check.sh --db`

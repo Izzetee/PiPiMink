@@ -125,7 +125,8 @@ inserted only into an empty table, under `LOCK TABLE benchmark_judges IN SHARE R
   switches that start benchmark runs (they cost money on the target). A new setting stays out until somebody marks it.
 - **Values are checked before any write**, in the new `config.CheckSettingValue`, used for documents only: the JSON type
   that fits the setting, a whole number for a number, `SettingDef.Validation` with minimum, maximum and pattern, and a
-  duration that Go can parse. A bad value is a problem of the document (D2). `PATCH /admin/settings` keeps its behaviour.
+  duration that Go can parse and that is a whole number of seconds. A bad value is a problem of the document (D2).
+  `PATCH /admin/settings` keeps its behaviour.
 - **Groups**: the first three keys form one group, the two judge keys another. A document has all keys of a group, each
   with a value, or none; else it is invalid. A group is written or skipped as a whole.
 - **References** are checked before any write too: the provider is configured here (`unknown_provider`), the model of the
@@ -137,11 +138,14 @@ inserted only into an empty table, under `LOCK TABLE benchmark_judges IN SHARE R
 - **Missing** means: no non-empty value in the environment or in `.env`. The seed and `mode=add` write a setting only then, a
   group only when none of its keys is set; else `exists`. Settings are not remembered in D4: they cannot be deleted in
   the console, and a container without a volume loses `.env`.
-- **Writing**: one call of the function that `PATCH` uses for its write (`.env` once for all keys, then memory), taken out
-  of the handler, under `settingsMutex`. With `CONFIG_READONLY` all are skipped with `read_only`. When `.env` cannot be
-  written, memory stays as it was and all are skipped with `write_failed`.
-- **Effect**: at start at once (D3, step 2). After an import the cache settings act from the next start, as after `PATCH`;
-  the answer names them in `restart_required`. The other portable settings are read at each use.
+- **Writing**: one `PatchDotEnv` for all keys, under `settingsMutex`. With `CONFIG_READONLY` all are skipped with
+  `read_only`; when `.env` cannot be written, with `write_failed`.
+- **Effect**: the seed at start also sets memory, before anything reads it (D3, step 2). An import writes only `.env`,
+  for the next start, and names every written key in `restart_required`. Reason: the running service reads provider and
+  model without a common lock (`internal/llm/client.go`, `model_selection.go`), so a group could take effect in halves.
+- **Between import and restart** the settings page and an export show the running values; the page has no note about the
+  waiting ones. A `PATCH` of a waiting key in that time replaces it.
+- Several replicas that share one writable `.env` are not supported for the settings of an import.
 
 ### D6 Export and import (owner decision 2)
 
@@ -157,13 +161,15 @@ Errors of import, before any write: `400 invalid_mode`, `400 {"error":"invalid_d
 too_large`, `415 unsupported_media_type` (only `application/json`, so a form of another site cannot reach it).
 
 - **Export** holds own tasks, built-in tasks that differ from their default, all stored categories, the stored judge
-  panel, `benchmark_settings` and portable settings that are set; a group with one set key is written completely, with the
-  values in effect. Durations are written in whole seconds (`120s`). It holds no result, user, group, token, key,
-  address setting, provider configuration or audit entry. Provider and model names of judges and settings are included.
-- **What cannot be imported is not exported.** An entry from before `benchmark-v2` can break a limit that holds for a new
-  save (`benchmark-v2` D3): a longer prompt, no yardstick, an old category name. Then, and above 1000 tasks or 8 MiB,
-  the export answers `409 not_portable` and names each entry and its problem, so the admin can shorten or delete it.
-  Accepting old values instead would need a second set of limits on every target.
+  panel, `benchmark_settings` and portable settings that are set; a group with one set key is written completely, with
+  the values in effect. Durations are written in whole seconds (`120s`); one that is not a whole number of seconds is a
+  problem, found before any conversion. It holds no result, user, group, token, key, address setting, provider
+  configuration or audit entry. Provider and model names of judges and settings are included. "No address" means
+  configuration fields; the free text of tasks is not searched.
+- **What cannot be imported is not exported.** An entry from before `benchmark-v2` can break a limit that holds for a
+  new save (`benchmark-v2` D3): a longer prompt, no yardstick, an old category name. Then, and above 1000 tasks or 8
+  MiB, the export answers `409 not_portable` and names the first 20 problems with their entries, so the admin can
+  shorten or delete it. Accepting old values instead would need a second set of limits on every target.
 - **The file is private**: it holds the operator's real prompts and expectations and the names of his providers. `SETUP.md`
   and the Swagger text say so, that it does not belong in a public repository, and, as `benchmark-v2` D10 does, that
   every task prompt goes to the benchmarked models and the judges, so no task may hold confidential text.
@@ -253,23 +259,6 @@ judges and expectations exist only after the first; `benchmark-v2` M2 edits the 
 | `router-decision-api`, `gateway-catalog`, `routing-profiles` | migration numbers 3, 4, 5 | now 4, 5, 6; `release-2-0` checks 2 to 6 |
 | `routing-profiles` D4, D5 | own document, import and a file that fills an empty store | its D13 defines both routing sections; its own export and import stay as they are |
 | `console-2` | visible marker | one task there, frames in its design session |
-| `brand-2` | may be built before this change | its check applies only when the test exists on `main` |
-| `release-2-0` D5 | more fields in the public status | independent; both only add fields |
-
-## Test plan
-
-| File | Covers |
-| --- | --- |
-| `internal/entries/document_test.go` | format, field list, limits, placeholders |
-| `internal/entries/examples_test.go` | public file valid, nothing private |
-| `internal/entries/kinds_test.go` | the rule (D9) |
-| `internal/config/development_test.go` | switch, portable list, values of settings, keys of the environment |
-| `internal/database/entries_live_test.go` | memory, edits, two processes, tables (PostgreSQL) |
-| `cmd/server/entries_test.go` | start order, hooks, settings, report, private file errors, command |
-| `cmd/server/entries_handlers_test.go` | export, import, access, limits |
-| `cmd/server/entries_live_test.go` | one transaction, move between two databases (PostgreSQL) |
-| `internal/buildinfo/buildinfo_test.go`, `cmd/server/status_handler_test.go` | marker |
-| `web/console/src/App.test.tsx` | tab title |
 
 ## Owner decisions (2027-01-02)
 
@@ -277,33 +266,11 @@ judges and expectations exist only after the first; `benchmark-v2` M2 edits the 
 2. **Import** only adds by default and overwrites on explicit request (D6).
 3. **Marker** first in the browser tab title only; visible on the page with the new console (D8).
 
-## Review round 1
-
-| Ids | Answer |
-| --- | --- |
-| R1 | D2; `routing-profiles` D13, tasks 4.4a and 4.4b |
-| R2 | D3: the start is complete, settings come before the client; the command says what it leaves out |
-| R3 | D2, D6: one check for both directions, `409 not_portable` |
-| R4, S1 | D5, D6 |
-| R5 | D3, second hook |
-| R6 | D10 |
-| R7 | D11; `openspec/project.md`, `benchmark-v2`, `router-decision-api`, `release-2-0`, `brand-2` |
-| R8 | D11; `benchmark-v2` D14, spec, task 5.3 |
-| R9 | D8, tasks 4.1, 4.2, 5.1, 5.2, S-H1; `console-2` spec |
-| S2 | D7 |
-| S3 | D2 limits, D7 report, D10 |
-| S4 | D3 reading, task 6.1 |
-| S5, S6, S8 | D6 |
-| S7 | D2 field list |
-| S9 | Risks, task 6.1 |
-| S10 | D8 |
-| S11 | Context |
-
 ## Risks / Trade-offs
 
-- [The switch is set on a real instance by mistake] → it only adds entries named `example-…`, a judge panel where none is
-  stored, and unset settings; the start log and the tab title show it. `SETUP.md` has the way
-  back: switch off, delete the `example-` entries, check the judge panel and the two settings.
+- [The switch is set on a real instance by mistake] → it only adds entries named `example-…`, a judge panel where none
+  is stored, and unset settings; the start log and the tab title show it. `SETUP.md` has the way back: switch off,
+  delete the `example-` entries, check the judge panel and the two settings.
 - [Examples make a benchmark run more expensive] → three tasks; a configured schedule includes them (D10), `SETUP.md` says so.
 - [A judge panel of placeholders picks an unsuitable model] → the log names the chosen model and
   provider; a person changes it once; it is never touched again.

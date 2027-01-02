@@ -24,7 +24,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 - [x] 1.1 Proposal, design, spec and tasks with the owner's three answers; check: `openspec validate dev-seed --strict`
 - [x] 1.2 Order, migration numbers and one line in each later 2.0 change; check: `openspec validate --all --strict` and
   markdownlint pass
-- [x] 1.3 Review round 1 (R1 to R9, S1 to S11) worked in (design "Review round 1"); check: as 1.1 and 1.2
+- [x] 1.3 Findings of the plan reviews worked in; check: as 1.1 and 1.2
 
 ## 2. Format, file and rule
 
@@ -42,10 +42,9 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
   migration 3, its exception in `kinds_test.go` and the insert functions, which take a transaction (D4); check: "Edited
   entry", "Deleted entry", "Entry with the same key", "Two processes" and "Source equals database" pass under
   `scripts/df-check.sh --db`
-- [ ] 3.2 Test first: settings cases in `cmd/server/entries_test.go`, then the write function taken out of
-  `handlePatchSettings`, the settings rules and their step in `server.Start` (D3, D5); check: "Set and unset settings",
-  "Cache uses the example", "Read-only configuration", "Model and provider stay together" and "Settings page unchanged"
-  pass
+- [ ] 3.2 Test first: settings cases in `cmd/server/entries_test.go`, then the settings rules and their step in
+  `server.Start` (D3, D5); check: "Set and unset settings", "Cache uses the example", "Read-only configuration", "Model
+  and provider stay together" and "Settings page unchanged" pass
 - [ ] 3.3 Test first: start and reload cases in `cmd/server/entries_test.go`, then `prepareDefaults`, the seed at start,
   both hooks and the report (D3, D7); check: "Off by default", "Catalog arrives later", "Model switched on later", "No
   model call" and "Chosen model is shown" pass
@@ -64,7 +63,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
   audit and Swagger (D6), `docs/` regenerated and committed; check: "Add", "Overwrite", "Invalid document", "Size and
   content type", "Failure in the middle" and the import part of the scenarios of 4.1 pass under `scripts/df-check.sh --db`
 - [ ] 4.3 Test first: setting cases, then settings in the import (D5, D6); check: "Invalid setting values", "Setting
-  references", "Environment wins", "Settings cannot be saved", "Restart named" and "Move" pass under
+  references", "Environment wins", "Settings cannot be saved", "Settings wait for the restart" and "Move" pass under
   `scripts/df-check.sh --db`
 
 ## 5. Marker

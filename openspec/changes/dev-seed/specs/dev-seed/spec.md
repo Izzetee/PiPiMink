@@ -231,8 +231,9 @@ with the reasons.
 
 #### Scenario: Setting outside the range
 
-- **WHEN** the environment sets `BENCHMARK_CONCURRENCY=50`, and once `SELECTION_CACHE_TTL=1m30s`
-- **THEN** the first export is `409 not_portable` and names the key, the second has `90s`
+- **WHEN** the environment sets `BENCHMARK_CONCURRENCY=50`, then only `SELECTION_CACHE_TTL` to `1500ms`, `500ms` and
+  `1m30s`
+- **THEN** the first three exports are `409 not_portable` and name the key, the last has `90s`
   (`cmd/server/entries_handlers_test.go`)
 
 #### Scenario: Portable settings
@@ -265,7 +266,8 @@ SHALL also replace entries of the same key. It SHALL never delete.
 
 #### Scenario: Move
 
-- **WHEN** the export of one database is imported with `mode=overwrite` into an empty second one that started once
+- **WHEN** the export of one database is imported with `mode=overwrite` into an empty second one that started once, and
+  the second starts again
 - **THEN** the export of the second equals that of the first (`cmd/server/entries_live_test.go`)
 
 #### Scenario: Invalid document
@@ -276,8 +278,8 @@ SHALL also replace entries of the same key. It SHALL never delete.
 
 #### Scenario: Invalid setting values
 
-- **WHEN** a document with one new task has a cache TTL of `abc`, `5` or `99999999999999h`, a concurrency of `0`, `21`, `2.5`
-  or `"3"`, a toggle `"yes"`, or only two of the three model selection keys
+- **WHEN** a document with one new task has a cache TTL of `abc`, `5`, `1500ms` or `99999999999999h`, a concurrency of
+  `0`, `21`, `2.5` or `"3"`, a toggle `"yes"`, or only two of the three model selection keys
 - **THEN** each answer is `400` with the key, and neither the database, `.env` nor the running configuration changed
   (`cmd/server/entries_handlers_test.go`, values in `internal/config/development_test.go`)
 
@@ -298,13 +300,15 @@ SHALL also replace entries of the same key. It SHALL never delete.
 #### Scenario: Settings cannot be saved
 
 - **WHEN** the database entries are stored and writing `.env` then fails
-- **THEN** the answer is `200`, lists the entries as added and every setting with `write_failed`, memory is unchanged, and
-  the same import succeeds later (`cmd/server/entries_handlers_test.go`)
+- **THEN** the answer is `200`, lists the entries as added and every setting with `write_failed`, and the same import
+  succeeds later (`cmd/server/entries_handlers_test.go`)
 
-#### Scenario: Restart named
+#### Scenario: Settings wait for the restart
 
-- **WHEN** an import changes `SELECTION_CACHE_TTL` and `BENCHMARK_CONCURRENCY`
-- **THEN** `restart_required` has only the first (`cmd/server/entries_handlers_test.go`)
+- **WHEN** an import writes the model selection group and `BENCHMARK_CONCURRENCY`, and the configuration is loaded again
+  as at a start
+- **THEN** `restart_required` names all four keys, `GET /admin/settings` has the old values before the restart, and all
+  four new values are active after it (`cmd/server/entries_handlers_test.go`)
 
 #### Scenario: Settings page unchanged
 
@@ -319,13 +323,14 @@ SHALL also replace entries of the same key. It SHALL never delete.
 #### Scenario: Failure in the middle
 
 - **WHEN** the database refuses the second of three entries
-- **THEN** the answer is `500` and none of the three is stored (`cmd/server/entries_live_test.go`)
+- **THEN** the answer is `500`, none of the three is stored, and neither answer nor log has the id or text of an entry
+  (`cmd/server/entries_live_test.go`)
 
 #### Scenario: Audit without content
 
 - **WHEN** an export and an import succeed
-- **THEN** each has one audit entry with the actor and counts, the import also with the mode, and neither these nor the log has a name, prompt or expectation
-  (`cmd/server/entries_handlers_test.go`)
+- **THEN** each has one audit entry with the actor and counts, the import also with the mode, and neither these nor the
+  log has a name, prompt or expectation (`cmd/server/entries_handlers_test.go`)
 
 ### Requirement: Development marker
 

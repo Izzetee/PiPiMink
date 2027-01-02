@@ -530,10 +530,13 @@ subjects of kind `client` only; a `user` subject makes the document invalid. `ro
   and the `any_of` rules of `dev-seed` D2. Names are bound in alphabetical order to enabled models; a later one skips a
   model an earlier one has, so a profile never lists a model twice. The document is checked by D3 before and after
   binding. Names outside `routing_models` are real model names and are not compared with the catalog, as in D4.
-- **Without a match** each profile and cost tier that uses the placeholder is skipped (`no_model`); a client whose default
-  or allowed profile is then neither stored nor in the document's applied part is skipped (`no_profile`). The seed tries
-  them again after the next reload of the models or when a model is switched on. Nothing half-bound is stored.
-- **Keys**: profile name, client name, model name of a cost tier, and one key for the default profile. The seed remembers
+- **Without a match** each profile and cost tier that uses the placeholder is skipped (`no_model`); a client whose
+  default or allowed profile is then neither stored nor in the document's applied part is skipped (`no_profile`).
+  Profiles are bound and applied first; a named default profile that is then neither stored nor applied is skipped the
+  same way, and the rest applies. The seed tries them again after the next reload of the models or when a model is
+  switched on. Nothing half-bound is stored.
+- **Keys**: profile name, client name, model name of a cost tier, and one key for the default profile. The position of a
+  private profile in a report (`dev-seed` D7) is its place in the alphabetical order of the keys. The seed remembers
   them in `seeded_entries` like all entries, a cost tier under its placeholder name, so a later and better match does
   not add a second tier.
 - **`add`**: only missing profiles, clients and tiers; `default_profile` only when none is set. **`overwrite`**: also those
@@ -541,6 +544,8 @@ subjects of kind `client` only; a `user` subject makes the document invalid. `ro
   all user subjects that the document does not name stay. The result must pass D3 and the snapshot limit (D2) as a whole,
   else `400 invalid_document` or `snapshot_too_large` and nothing of the import is written.
 - **Export** writes `routing` from the store with real names, without user subjects and without `routing_models`.
+- The Swagger text of the import says that it can set the default profile, which opens the router to clients nobody
+  listed.
 - `GET /admin/routing/export` and `POST /admin/routing/import` stay as in D4, with user subjects and with `replace`.
 - The store gets `UpdateRoutingTx`, the body of `UpdateRouting` on a given transaction, so import and seed stay one
   transaction. After the commit the in-memory state is replaced as after every write.

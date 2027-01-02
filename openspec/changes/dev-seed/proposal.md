@@ -24,7 +24,8 @@ The same file format also solves a second need: moving tasks, categories, judges
 - **Private file**: `SEED_FILE` names a second file of the same format, applied before the public one.
 - **Export and import**: `GET /admin/entries/export` and `POST /admin/entries/import` (admin), independent of the
   development switch. Import adds what is missing; `mode=overwrite` also replaces entries of the same key. It never
-  deletes. Setting values are checked before any write, and an export that could not be imported is refused with reasons.
+  deletes. Setting values are checked before any write and act from the next start, and an export that could not be
+  imported is refused with reasons.
 - **Marker**: on a development instance `GET /admin/status` also gives `development`, `commit` and `buildTime`, and the
   browser tab title shows them. The marker on the page comes with `console-2`.
 - **Rule with a test**: every table of the schema is either a kind with an example or an exception with a reason.
@@ -41,10 +42,10 @@ None.
 
 ## Impact
 
-- Code: `main.go` (subcommand), new `internal/entries/` (format, validation, example file) and `internal/buildinfo/`, new
-  `cmd/server/entries.go` and `entries_handlers.go`, `cmd/server/server.go` (start order), `models.go` and `handlers.go` (hooks),
-  `settings_handlers.go` (shared function), `status_handler.go`, `internal/config/`, `internal/database/` (one migration,
-  insert functions), `web/console/src/App.tsx` and `api/status.ts` (tab title), `Dockerfile`, `docs/`, `SETUP.md`,
+- Code: `main.go` (subcommand), new `internal/entries/` (format, validation, example file) and `internal/buildinfo/`,
+  new `cmd/server/entries.go` and `entries_handlers.go`, `cmd/server/server.go` (start order), `models.go` and
+  `handlers.go` (hooks), `status_handler.go`, `internal/config/`, `internal/database/` (one migration, insert
+  functions), `web/console/src/App.tsx` and `api/status.ts` (tab title), `Dockerfile`, `docs/`, `SETUP.md`,
   `.env.example`, `CHANGELOG.md`.
 - Database schema: additive migration 3, one new table `seeded_entries`. The previous release ignores it.
 - HTTP API: two new admin paths; three optional fields in `GET /admin/status`, absent unless the instance is a
