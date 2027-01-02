@@ -257,13 +257,21 @@ to an own category of the operator by its confirmed words (design D5), else with
 #### Scenario: No variant may ship
 
 - **WHEN** the decision rule gets keywords with 79 % and b1 with 82 %, both with every category and language above 65 %,
-  and nothing else; and, separately, b2 with 93 % without a proven delivery beside keywords with 79 %
+  and nothing else; and, separately, b2 with 93 % without the delivery in M0 beside keywords with 79 % (the delivery in
+  M0: the owner named place and digest, `router/model.json` pins them, and the files used for the measurement match that
+  pin)
 - **THEN** both results are "stop and ask", and no variant is named as the choice (`router/eval/tests/report.rs`)
+
+#### Scenario: Ready-made model may win before the CI fetch
+
+- **WHEN** the decision rule gets keywords with 84 % and the floor met, and b2 with 93 % with all of step 2 met: a valid
+  pin, local files that match it, and no CI fetch yet
+- **THEN** the result is b2 (`router/eval/tests/report.rs`)
 
 #### Scenario: Model check without the model
 
-- **WHEN** the chosen classifier needs a fetched file and `scripts/router-check.sh --eval` runs without it, once plain
-  and once with `--without-model`
+- **WHEN** the chosen classifier needs model files, fetched or from the sandbox image, and
+  `scripts/router-check.sh --eval` runs without them, once plain and once with `--without-model`
 - **THEN** the first prints `FAIL`, and the second prints `note: model not checked`
   (`router/eval/tests/report.rs` with a pin of a synthetic file)
 

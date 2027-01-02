@@ -799,7 +799,8 @@ that the approved plan required.
   M0.
 - *Proof of the fetch:* the first run in CI (H2b), before M1 starts. If that fetch fails for good, one iteration before
   M1 applies the decision rule again without b2 and c2 to the recorded numbers, restores the new winner from the
-  measured commit and repeats the checks of task 2.11. The original result stays documented.
+  measured commit and repeats the checks of task 2.11. The original result stays documented. M1 starts only when the
+  repeated rule names a winner; if none may ship, M1 stays closed and the owner is asked with the table (step 4).
 
 If b2 or c2 ships, each later check that needs the files gets them this way:
 
@@ -848,8 +849,9 @@ The test of the rule (task 2.5a) has at least these rows; "floor" means overall 
 | 79 %, every slice above 65 % | b1 82 %, every slice above 65 %, gain 3 points | stop and ask |
 | 79 %, every slice above 65 % | b1 85 %, all of step 2 met | b1 |
 | 85 %, one slice 60 % | b1 79 % | stop and ask |
-| 84 %, floor met | b2 93 %, all of step 2 met except the delivery; b1 90 %, all met | b1 |
-| 79 %, every slice above 65 % | b2 93 %, all of step 2 met except the delivery; no other | stop and ask |
+| 84 %, floor met | b2 93 %, all of step 2 met except the delivery in M0; b1 90 %, all met | b1 |
+| 79 %, every slice above 65 % | b2 93 %, all of step 2 met except the delivery in M0; no other | stop and ask |
+| 84 %, floor met | b2 93 %, all of step 2 met: valid pin, local files match it, no CI fetch yet | b2 |
 | 84 %, floor met | b2 and c2 not measured; b1 and c1 miss the gain | keywords |
 
 Keywords and their tables always stay in the router, also when b1 or b2 wins alone: D5 needs them when the model cannot

@@ -27,7 +27,8 @@ the `AGENTS.md` section "Dark Factory runs".
 - Preconditions for M1: M0 ended with a recorded classifier choice, and the owner's workflow part for Rust is merged
   (H2b), so `ci-ok` covers the router. If b2 or c2 was chosen, the CI log also shows that the job fetched its files
   and that they match the pin; if that fetch fails for good, the iteration of D17 that applies the rule again comes
-  first.
+  first, and M1 starts only when it names a winner; if none may ship, M1 stays closed and the owner is asked with the
+  table (D17, step 4).
 - Sandbox: 2 CPUs, 2.25 GiB memory, `linux/amd64`, no Docker. Run `cargo clean --manifest-path router/Cargo.toml` at the
   end of a run. arm64, the image, fuzzing and advisories are checked outside the sandbox only (H2a, H2b). A step of H2b
   that depends on a file is skipped until the file exists; the coordinator checks in the CI log that it ran in the
@@ -72,9 +73,10 @@ the `AGENTS.md` section "Dark Factory runs".
   (D5), the production scorer; check: the named tests pass
 - [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
   bootstrap interval of a fixed case, a negative quality difference counted as 0, both cases of D18, every row of the
-  decision table of D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, `--final` and
-  the SHA-256), then `router-eval accuracy`, `quality` and `report` over `models.json`, in process (D17, D18); check:
-  the named tests pass and the report on the tuning part has the keyword row
+  decision table of D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, and keywords
+  84 % with the floor met and b2 93 % with all of step 2 met, a valid pin, matching local files and no CI fetch yet →
+  b2, `--final` and the SHA-256), then `router-eval accuracy`, `quality` and `report` over `models.json`, in process
+  (D17, D18); check: the named tests pass and the report on the tuning part has the keyword row
 - [ ] 2.5b `router-eval latency` and `memory`, in process (M0 rows of D8), called by `scripts/router-check.sh --eval`;
   check: it prints p50, p95, maximum and peak memory and no `FAIL` for keywords
 - [ ] 2.6 `train.jsonl`, written by another task than 2.2a to 2.2c and without reading their files; check: `evalset.rs`
@@ -98,11 +100,11 @@ the `AGENTS.md` section "Dark Factory runs".
   the folder of the image match `router/model.json`; `--eval` without the files is `FAIL` and with `--without-model`
   prints `note: model not checked`. No real host is contacted; the real fetch is proven in CI (H2b)
 - [ ] 2.10 First one commit that fixes keywords, weights, settings, fixture and rule (D18); then one final measurement
-      of all available variants in one run (`router-eval report --final`; b2's files from the folder of the image,
-      compared with the pin) and the decision by the rule of D17; check: `RESULT.md` has every row of D17, the decision
-      and the fixing commit, which is the measured one, `git diff` from it to the head shows no change of what it fixed,
-      the named command repeats the result, and the table is in the coordinator's summary; when no variant may ship,
-      `ask_question` with the table and stop before M1
+  of all available variants in one run (`router-eval report --final`; b2's files from the folder of the image,
+  compared with the pin) and the decision by the rule of D17; check: `RESULT.md` has every row of D17, the decision
+  and the fixing commit, which is the measured one, `git diff` from it to the head shows no change of what it fixed,
+  the named command repeats the result, and the table is in the coordinator's summary; when no variant may ship,
+  `ask_question` with the table and stop before M1
 - [ ] 2.11 Keep the chosen classifier, and **always** the keyword code and its tables (D5: failed model start and
   `ROUTER_CLASSIFIER=keywords`), also when b1 or b2 won alone; delete code and weights of the other variants, keep all
   prompt files and the report; check: `scripts/router-check.sh --eval` passes with the chosen classifier in use (b2 or
@@ -180,9 +182,9 @@ the `AGENTS.md` section "Dark Factory runs".
 ## 7. M4 Image and docs
 
 - [ ] 7.1 `router/Dockerfile` (D19, pinned bases) and `docker-compose.router.yml`; check: CI builds the image for both
-      platforms, the container starts read-only as non-root and the SBOM names `serde` (step of H2b), and with b2 or c2
-      the image holds the model's `LICENSE` and `NOTICE`; in the sandbox only `cargo build --locked --profile dist` for
-      `linux/amd64`, or its skip for memory is named in the PR text
+  platforms, the container starts read-only as non-root and the SBOM names `serde` (step of H2b), and with b2 or c2
+  the image holds the model's `LICENSE` and `NOTICE`; in the sandbox only `cargo build --locked --profile dist` for
+  `linux/amd64`, or its skip for memory is named in the PR text
 - [ ] 7.2 `docs/examples/agentgateway-callout.yaml`, `SETUP.md` section, `.env.example`, `CHANGELOG.md` (D12), with the
   measured numbers of `RESULT.md`; then `router/service/tests/gateway_example.rs` (fields, model names, fallback,
   `SETUP.md` block); check: the named test and markdownlint pass
