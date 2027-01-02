@@ -98,3 +98,102 @@ has one. Static musl and arm64 builds then need a C cross compiler in CI; that w
 - `webpki-roots` 1.0.12 (built-in certificates) is licensed CDLA-Permissive-2.0, which is not on the list. The system
   certificates avoid it.
 - The probes made one request to a closed local port. No TLS handshake was run with any provider.
+
+## Task 2.8: ready-made model b2
+
+### Can the sandbox run such a model?
+
+Measured on 2027-01-02 in throwaway projects outside the repository: `linux/amd64`, 2 CPUs, 2.25 GiB memory without
+swap, Rust 1.101.0, two build jobs. No model file was downloaded and no model host was contacted; every model and
+tokenizer file below was generated and is synthetic. Nothing was run on arm64 or for a musl target.
+
+#### Crates tried
+
+All features were off unless named. Each inference crate was built together with `tokenizers` 0.23.2 (feature
+`fancy-regex`), except `candle-onnx` and `ort`. "Licences" is the licence step of the router checks over the whole tree,
+all platforms.
+
+| Crate | Licences (D13) | C compiler | Result |
+| --- | --- | --- | --- |
+| `tokenizers` 0.23.2 (alone) | pass | not needed | builds, reads `tokenizer.json` from a file |
+| `tokenizers` 1.0.1 | fail: `colored` 3.1.1 (MPL-2.0), `xxhash-rust` 0.8.21 (BSL-1.0) | not tried | out |
+| `rten` 0.28.0 (`onnx_format`, `contrib`) with `rten-tensor` | pass | not needed | builds, reads ONNX from a file |
+| `tract-onnx` 0.23.12 (`transformers`) with `prost` 0.14 | pass | needed by `tract-linalg` | builds, reads ONNX from a file |
+| `candle-core`, `candle-nn`, `candle-transformers` 0.11.1 | pass | not needed | builds, reads safetensors from a file |
+| `candle-onnx` 0.11.1 | pass | not tried | out: the build fails, its build script needs `protoc` |
+| `ort` 2.0.0-rc.15 (default features) | fail: `webpki-root-certs` 1.0.12 (CDLA-Permissive-2.0) | not built | out |
+
+`ort` was not built. Its default feature `download-binaries` makes the build script of `ort-sys` fetch a native library
+from `cdn.pyke.io` (read in its source). Using a library installed by other means was not tried.
+
+No other build script of the `linux/amd64` trees above contains a network call (searched for addresses, HTTP clients and
+commands; they start `rustc` or a C compiler).
+
+| Clean release build (thin LTO) | Tree peak | Largest process | Time | `target/` |
+| --- | --- | --- | --- | --- |
+| `tokenizers` alone | 1322 MiB | 842 MiB | 67 s | 207 MiB |
+| `rten` | 1781 MiB | 984 MiB | 94 s | 260 MiB |
+| `candle` | 2562 MiB | 1585 MiB | 134 s | 440 MiB |
+| `tract-onnx` | 2643 MiB | 1822 MiB | 354 s | 620 MiB |
+
+Memory as in task 2.1; the tree peak counts shared pages once per process, so it can exceed the memory of the sandbox.
+All four builds finished. Times vary on the shared hardware (an earlier `tract-onnx` build took 187 s).
+
+#### Crates that run or link at build time
+
+`links` in the four buildable trees: only `rayon-core` 1.13.0. `candle-onnx` adds `prettyplease` 0.3.2; `ort` has
+`openssl-sys` 0.9.119 and `ort-sys`.
+
+Build scripts and procedural macros of the `rten` tree with `tokenizers` (the other trees contain more):
+
+- build scripts: `ahash`, `crossbeam-deque`, `crossbeam-epoch`, `crossbeam-utils`, `esaxx-rs` (does nothing without its
+  C++ feature), `getrandom` 0.3.4 and 0.4.4, `libc`, `paste`, `proc-macro2`, `quote`, `rayon-core`, `rustversion`,
+  `serde`, `serde_core`, `serde_json`, `thiserror`, `typeid`, `zerocopy`, `zmij`;
+- procedural macros: `darling_macro`, `derive_builder_macro`, `macro_rules_attribute-proc_macro`, `monostate-impl`,
+  `paste`, `pastey`, `proc-macro2`, `rustversion`, `serde_derive`, `thiserror-impl`.
+
+`tract-onnx` adds build scripts of `anyhow`, `borsh`, `cpufeatures`, `erased-serde`, `filetime`, `libm`,
+`matrixmultiply`, `num-traits`, `rustix`, `tract-linalg` and `walkdir`, and the macros of `borsh-derive`, `derive-new`,
+`prost-derive` and `zerocopy-derive`. `candle` adds build scripts of `constant_time_eq`, `crc32fast`, `libm`,
+`num-traits`, `parking_lot_core`, `pulp` and `rustix`, and the macros of `bytemuck_derive`, `dyn-stack-macros`,
+`seq-macro`, `tracing-attributes`, `yoke-derive`, `zerocopy-derive`, `zerofrom-derive` and `zeroize_derive`.
+
+All four buildable trees hold `paste` 1.0.15 through `tokenizers`. *Unconfirmed:* it may carry an "unmaintained"
+advisory, which `router/deny.toml` would report in H2a; the sandbox has no advisory data.
+
+#### Memory at run time
+
+| What was loaded | Memory after load | Peak |
+| --- | --- | --- |
+| `tokenizers`: synthetic Unigram vocabulary of 250000 entries, file of 8.7 MB | 325 MiB | 333 MiB |
+| `rten`: synthetic int8 ONNX, file of 97771719 bytes, one run of 16 tokens | 105 MiB | 105 MiB |
+| `tract-onnx`: the same file | 116 MiB | 285 MiB |
+
+- The synthetic ONNX files use `Gather`, `DequantizeLinear`, `DynamicQuantizeLinear`, `MatMulInteger`, `Cast`, `Mul`
+  and `ReduceMean`. This does not show that a real export loads.
+- `rten` refused a first file whose repeated protobuf fields were packed; `tract-onnx` read both encodings.
+- `candle` wrote a BERT of 2 layers and 1000 words as safetensors (16528280 bytes), read it back and ran it.
+- **The tokenizer alone is above the 224 MiB of D8.** *Unconfirmed:* the multilingual candidates have a vocabulary of
+  about 250000 entries. If so, b2 and c2 are likely to miss the memory gate, which D17 requires before they may ship.
+  A real tokenizer was not measured.
+
+#### Format
+
+*Unconfirmed, from arithmetic on an unconfirmed vocabulary:* 250000 entries of 384 numbers of 4 bytes are already
+384 MB, above the 160 MiB of D17. So the file that counts would be an **int8 ONNX** file (read by `rten` or
+`tract-onnx`), not a safetensors file.
+
+### Sheet
+
+Every entry is **unconfirmed**: ideas from memory, not looked up. Empty means not known.
+
+| Fact | Candidate 1 | Candidate 2 |
+| --- | --- | --- |
+| Model | `intfloat/multilingual-e5-small` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
+| Files | `onnx/model_qint8_avx512_vnni.onnx`, `tokenizer.json` | an int8 file in `onnx/`, `tokenizer.json` |
+| Page host | `huggingface.co` | `huggingface.co` |
+| File host | | |
+| Size together (at most 160 MiB) | | |
+| Licence of the weights | MIT | Apache-2.0 |
+| Revision | | |
+| SHA-256 of each file | | |
