@@ -77,8 +77,8 @@ func TestCreateToken_Lifetime(t *testing.T) {
 	}{
 		{"default expiry", `{"name":"ci"}`, defaultTokenTTL},
 		{"empty expires_in", `{"name":"ci","expires_in":""}`, defaultTokenTTL},
-		{"null expires_in", `{"name":"ci","expires_in":null}`, defaultTokenTTL},
 		{"empty body", "", defaultTokenTTL},
+		{"only white space", " \t\r\n ", defaultTokenTTL},
 		{"valid requested lifetime", `{"expires_in":"720h"}`, 720 * time.Hour},
 		{"the maximum itself", `{"expires_in":"8760h"}`, maxTokenTTL},
 	}
@@ -114,6 +114,10 @@ func TestCreateToken_Rejected(t *testing.T) {
 		{"above the maximum", `{"expires_in":"8761h"}`, true},
 		{"number", `{"expires_in":3600}`, true},
 		{"boolean", `{"expires_in":true}`, true},
+		{"null field", `{"name":"ci","expires_in":null}`, true},
+		{"null body", `null`, false},
+		{"unknown field", `{"expiresIn":"1h"}`, false},
+		{"unknown field beside known ones", `{"name":"ci","scope":"x"}`, false},
 		{"object", `{"expires_in":{}}`, true},
 		{"truncated body", `{"expires_in":"1h"`, false},
 		{"not JSON", `expires_in=1h`, false},
@@ -124,6 +128,7 @@ func TestCreateToken_Rejected(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newTokenRig(t)
+			r.mockDB.On("CreateUserAPIToken", mock.Anything, mock.Anything, mock.Anything).Return("tok", "ppm", nil).Maybe()
 
 			rec := r.createToken(tc.body)
 

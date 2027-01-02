@@ -132,7 +132,9 @@
       "properties": {
         "expiresAt": {
           "description": "null for a token without expiry",
-          "type": "string"
+          "format": "date-time",
+          "type": "string",
+          "x-nullable": true
         },
         "id": {
           "type": "string"
@@ -144,6 +146,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "expiresAt"
+      ],
       "type": "object"
     },
     "server.getSettingsResponse": {

@@ -16,7 +16,23 @@ import (
 type createTokenRequest struct {
 	Name string `json:"name"`
 	// Go duration string; absent or empty means the default lifetime.
-	ExpiresIn string `json:"expires_in"`
+	ExpiresIn requestedLifetime `json:"expires_in" swaggertype:"string"`
+}
+
+var errExpiresInType = errors.New("expires_in must be a duration string, for example \"720h\"")
+
+// requestedLifetime is the raw expires_in. Decoding it itself lets a JSON null fail instead
+// of passing for an absent field.
+type requestedLifetime string
+
+// UnmarshalJSON accepts a JSON string only.
+func (l *requestedLifetime) UnmarshalJSON(b []byte) error {
+	var s *string
+	if err := json.Unmarshal(b, &s); err != nil || s == nil {
+		return errExpiresInType
+	}
+	*l = requestedLifetime(*s)
+	return nil
 }
 
 // createTokenResponse carries the plaintext token, which is shown only here.
@@ -25,7 +41,7 @@ type createTokenResponse struct {
 	Token string `json:"token"`
 	Name  string `json:"name"`
 	// null for a token without expiry
-	ExpiresAt *time.Time `json:"expiresAt"`
+	ExpiresAt *time.Time `json:"expiresAt" validate:"required" format:"date-time" extensions:"x-nullable"`
 }
 
 // handleCreateToken creates a new API token for the authenticated user.
@@ -69,7 +85,7 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 	s.settingsMutex.RUnlock()
 
 	if body.ExpiresIn != "" {
-		ttl, err = time.ParseDuration(body.ExpiresIn)
+		ttl, err = time.ParseDuration(string(body.ExpiresIn))
 		if err != nil || ttl <= 0 {
 			http.Error(w, "expires_in must be a positive duration, for example 720h", http.StatusBadRequest)
 			return
@@ -103,22 +119,28 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// decodeCreateTokenRequest reads the optional body of a token creation.
+// decodeCreateTokenRequest reads the optional body of a token creation. A body that is empty
+// or only white space carries no request.
 func decodeCreateTokenRequest(r io.Reader) (createTokenRequest, error) {
 	var body createTokenRequest
+	target := &body // a body of "null" sets this to nil
+	invalid := errors.New("invalid request body")
 	dec := json.NewDecoder(r)
-	if err := dec.Decode(&body); err != nil {
-		if errors.Is(err, io.EOF) {
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&target); err != nil {
+		switch {
+		case errors.Is(err, io.EOF):
 			return body, nil
+		case errors.Is(err, errExpiresInType):
+			return body, errExpiresInType
 		}
-		var typeErr *json.UnmarshalTypeError
-		if errors.As(err, &typeErr) && typeErr.Field == "expires_in" {
-			return body, errors.New("expires_in must be a duration string, for example \"720h\"")
-		}
-		return body, errors.New("invalid request body")
+		return body, invalid
+	}
+	if target == nil {
+		return body, invalid
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-		return body, errors.New("invalid request body")
+		return body, invalid
 	}
 	return body, nil
 }

@@ -1625,10 +1625,15 @@ const docTemplate = `{
         },
         "server.createTokenResponse": {
             "type": "object",
+            "required": [
+                "expiresAt"
+            ],
             "properties": {
                 "expiresAt": {
                     "description": "null for a token without expiry",
-                    "type": "string"
+                    "type": "string",
+                    "format": "date-time",
+                    "x-nullable": true
                 },
                 "id": {
                     "type": "string"
