@@ -664,6 +664,11 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_TaskID() {
 		"no-break space":    {id: "a\u00a0b"},
 		"zero width space":  {id: "a\u200bb"},
 		"private use":       {id: "a\ue000b"},
+		"dot":               {id: "."},
+		"two dots":          {id: ".."},
+		"three dots":        {id: "...", ok: true},
+		"stored dot":        {id: ".", stored: true, ok: true},
+		"stored two dots":   {id: "..", stored: true, ok: true},
 		"spaces and umlaut": {id: "my pr\u00fcfung / 100%", ok: true},
 		"stored separator":  {id: "a\u2028b", stored: true, ok: true},
 		"stored long id":    {id: long, stored: true, ok: true},
@@ -795,4 +800,35 @@ func (s *ServerTestSuite) TestDeleteBenchmarkTask_InvalidEscape() {
 	s.server.handleDeleteBenchmarkTask(s.recorder, req)
 	s.Equal(http.StatusBadRequest, s.recorder.Code)
 	s.mockDB.AssertNotCalled(s.T(), "DeleteBenchmarkTaskConfig", mock.Anything, mock.Anything)
+}
+
+// Blank criteria share a name, so an omitted weight is matched by occurrence.
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_BlankWeights() {
+	blank := func(w *float64) benchmark.JudgeCriterion { return benchmark.JudgeCriterion{Weight: w} }
+	real := func(w *float64) benchmark.JudgeCriterion {
+		return benchmark.JudgeCriterion{Name: "n", Description: "d", Weight: w}
+	}
+	stored := judgedTask(blank(ptr(2.0)), real(ptr(5.0)), blank(ptr(7.0)))
+	for name, c := range map[string]struct{ in, want []benchmark.JudgeCriterion }{
+		"unchanged": {
+			in:   []benchmark.JudgeCriterion{blank(nil), real(nil), blank(nil)},
+			want: stored.JudgeCriteria,
+		},
+		"one more": {
+			in:   []benchmark.JudgeCriterion{blank(nil), real(nil), blank(nil), blank(nil)},
+			want: []benchmark.JudgeCriterion{blank(ptr(2.0)), real(ptr(5.0)), blank(ptr(7.0)), blank(nil)},
+		},
+		"explicit": {
+			in:   []benchmark.JudgeCriterion{blank(ptr(3.0)), real(nil), blank(nil)},
+			want: []benchmark.JudgeCriterion{blank(ptr(3.0)), real(ptr(5.0)), blank(ptr(7.0))},
+		},
+	} {
+		old := stored
+		old.Enabled = false
+		cfg := old
+		cfg.JudgeCriteria = c.in
+		code, body, saved := s.saveTask(taskJSON(cfg), old)
+		s.Require().Equal(http.StatusOK, code, name+" "+body)
+		s.Equal(c.want, saved.JudgeCriteria, name)
+	}
 }

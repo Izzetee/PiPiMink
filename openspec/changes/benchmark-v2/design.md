@@ -899,17 +899,20 @@ Coordinator decisions, reversible. They fill gaps of this plan.
   of `benchmark_settings`, which reset, delete and seeding take too, so they run one after the other in all processes.
   A NUL character in a text of a task is `400 invalid_text`.
 - **C10 Task ids (task 2.2).** A new task id has at most 200 characters, all of them printable (`unicode.IsPrint`: no
-  control or format character, no space other than U+0020), else `400 invalid_task_id`. The id of a stored task stays
-  usable and savable. The log of a failed save shortens it. Delete decodes the id of its path once; an invalid escape
-  is `400`, and an unknown id answers as a deleted one.
-- **C11 Unreadable rows and empty criteria (task 2.2).** Stored `judge_criteria` or `checks` that cannot be decoded, that
-  hold a `null` element or a key the decoder does not know (keys match without regard to case, each field once) make
-  the task unreadable: it is left out and logged by its id, and a save of it is `500` and writes nothing. Delete and
-  reset work on such a row. SQL `NULL` and JSON `null` for a whole list mean an empty list. A `null` in `judge_criteria`
-  of a save is `400 invalid_criterion`. A criterion whose name and description are blank may be stored and saved again
-  (release 0.8.2 and the console can leave one), also more than once, but it never counts: it is no yardstick, and the
-  present runner neither judges nor scores it. Unknown keys in a request are ignored as before. Save and delete end with
-  their request, after 30 s at the latest.
+  control or format character, no space other than U+0020), and is not `.` or `..`, else `400 invalid_task_id`. The id
+  of a stored task stays usable and savable. The log of a failed save shortens it. Delete decodes the id of its path
+  once; an invalid escape is `400`, and an unknown id answers as a deleted one. Known limit, by the owner's decision of
+  2027-01-02: a task already stored as `.` or `..` stays readable, savable and switchable, but is deleted only with
+  `%2E` or `%2E%2E` in a raw request.
+- **C11 Unreadable rows and empty criteria (task 2.2).** Stored `judge_criteria` or `checks` that cannot be decoded,
+  that hold a `null` element or a key the decoder does not know (keys match without regard to case, each field once)
+  make the task unreadable: it is left out and logged by its id, and a save of it is `500` and writes nothing. Delete
+  and reset work on such a row. SQL `NULL` and JSON `null` for a whole list mean an empty list. A `null` in
+  `judge_criteria` of a save is `400 invalid_criterion`. A criterion whose name and description are blank may be stored
+  and saved again (release 0.8.2 and the console can leave one), also more than once, but it never counts: it is no
+  yardstick, and the present runner neither judges nor scores it. A save without weights gives the blank criteria of the
+  request the weights of the stored blank ones in order of occurrence (owner decision of 2027-01-02). Unknown keys in a
+  request are ignored as before. Save and delete end with their request, after 30 s at the latest.
 - **For 2.3: small weights.** D3 allows every weight above 0, so a save keeps tiny ones. The answer score divides all
   weights by the largest one before it sums them.
 - **Upgrade wait (for the upgrade notes of task 5.5).** The `ALTER TABLE` of migration 2 waits behind a long reader of

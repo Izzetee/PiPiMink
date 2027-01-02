@@ -51,7 +51,8 @@ func ValidateText(c BenchmarkTaskConfig) error {
 }
 
 // PrepareSave checks a save against the stored task of the same id (nil for a new one) and returns
-// what to store. Only a task that is switched on needs a yardstick. A criterion without weight gets the stored one of that name. The other new fields
+// what to store. Only a task that is switched on needs a yardstick. A criterion without weight gets the stored one of that
+// name, a blank one that of the stored blank one in the same place among the blank ones. The other new fields
 // stay nil when not given, which the store keeps. The error never holds task text.
 func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (BenchmarkTaskConfig, error) {
 	var old BenchmarkTaskConfig
@@ -59,7 +60,7 @@ func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (Benchmark
 		old = *stored
 	}
 	// A stored id stays usable, whatever it looks like.
-	if stored == nil && (utf8.RuneCountInString(in.TaskID) > maxTaskID || strings.ContainsFunc(in.TaskID, func(r rune) bool { return !unicode.IsPrint(r) })) {
+	if stored == nil && (in.TaskID == "." || in.TaskID == ".." || utf8.RuneCountInString(in.TaskID) > maxTaskID || strings.ContainsFunc(in.TaskID, func(r rune) bool { return !unicode.IsPrint(r) })) {
 		return in, ErrInvalidTaskID
 	}
 	if tooLarge(in, old, stored != nil) {
@@ -68,18 +69,31 @@ func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (Benchmark
 
 	in.JudgeCriteria = slices.Clone(in.JudgeCriteria)
 	seen := make(map[string]bool, len(in.JudgeCriteria))
+	var blanks []JudgeCriterion
+	for _, o := range old.JudgeCriteria {
+		if o.empty() {
+			blanks = append(blanks, o)
+		}
+	}
+	blank := 0
 	for i, c := range in.JudgeCriteria {
+		var previous *JudgeCriterion
+		if c.empty() {
+			if blank < len(blanks) {
+				previous = &blanks[blank]
+			}
+			blank++
+		} else if j := slices.IndexFunc(old.JudgeCriteria, func(o JudgeCriterion) bool { return !o.empty() && o.Name == c.Name }); j >= 0 {
+			previous = &old.JudgeCriteria[j]
+		}
 		if !c.empty() {
 			if seen[c.Name] {
 				return in, ErrDuplicateCriterion
 			}
 			seen[c.Name] = true
 		}
-		if c.Weight == nil {
-			same := func(o JudgeCriterion) bool { return o.Name == c.Name && o.empty() == c.empty() }
-			if j := slices.IndexFunc(old.JudgeCriteria, same); j >= 0 {
-				in.JudgeCriteria[i].Weight = old.JudgeCriteria[j].Weight
-			}
+		if c.Weight == nil && previous != nil {
+			in.JudgeCriteria[i].Weight = previous.Weight
 		}
 		if !validWeight(in.JudgeCriteria[i].Weight) {
 			return in, ErrInvalidWeight
