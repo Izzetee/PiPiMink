@@ -491,6 +491,7 @@ fn a_term_matches_at_the_beginning_of_a_word_only() {
 #[test]
 fn a_mark_of_the_named_ranges_belongs_to_its_word() {
     let snapshot = snapshot(TAX);
+    // U+036F is `Alphabetic`, so its row holds without the range too.
     for mark in [
         '\u{300}', '\u{36f}', '\u{483}', '\u{489}', '\u{1ab0}', '\u{1aff}', '\u{1dc0}', '\u{1dff}',
         '\u{20d0}', '\u{20ff}', '\u{fe20}', '\u{fe2f}',
@@ -500,7 +501,15 @@ fn a_mark_of_the_named_ranges_belongs_to_its_word() {
     }
 }
 
-/// The known limit of D5: a mark of another script outside the ranges separates words.
+#[test]
+fn an_alphabetic_mark_outside_the_ranges_belongs_to_its_word() {
+    assert_detected(
+        &snapshot(TAX),
+        &[("\u{5d0}\u{5b0}steuer, Einspruch", "factual-qa")],
+    );
+}
+
+/// The known limit of D5: a mark outside the ranges that is not `Alphabetic` separates words.
 #[test]
 fn a_mark_outside_the_named_ranges_separates_words() {
     assert_detected(

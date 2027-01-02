@@ -232,10 +232,12 @@ order). Without such a winner the classifier decides. So the result type is a bu
 name; the classifier, its training and the M0 measurement know only the first two. Table test: the one of
 `benchmark-v2` D10, in `classify.rs`.
 
-A word begins at a character when it is the first of the folded input, or the character before it is neither alphabetic
-nor numeric in Unicode's sense nor in one of these mark ranges: U+0300 to U+036F, U+0483 to U+0489, U+1AB0 to U+1AFF,
-U+1DC0 to U+1DFF, U+20D0 to U+20FF, U+FE20 to U+FE2F. Known limit: a mark of another script outside these ranges
-separates words. The ranges are chosen for English and German and for marks on Latin, Greek and Cyrillic letters.
+A word begins at a character when it is the first of the folded input, or the character before it does not have the
+property `Alphabetic`, is not of the general category `Nd`, `Nl` or `No`, and lies in none of these ranges: U+0300 to
+U+036F, U+0483 to U+0489, U+1AB0 to U+1AFF, U+1DC0 to U+1DFF, U+20D0 to U+20FF, U+FE20 to U+FE2F. Known limit: a mark
+outside these ranges separates words when it is not `Alphabetic`, such as U+094D. The ranges are chosen for English and
+German and for marks on Latin, Greek and Cyrillic letters. In Go `unicode.IsLetter` alone is not enough: `Alphabetic` is
+`L`, `Nl` and `Other_Alphabetic`.
 
 One function, `detect_category(input, snapshot, classifier)`, holds this order, and decision, preview and evaluation call
 only it. So the planned change `category-similarity` adds one step between terms and classifier and touches neither the
