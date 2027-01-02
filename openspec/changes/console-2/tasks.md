@@ -106,6 +106,8 @@ the `AGENTS.md` section "Dark Factory runs".
   "Parameter error", "Snippet region", "Every page error and loading state has a role"), then the page per the approved
   frames (D5); check: the named tests, `e2e/gateway.spec.ts` (Playwright) and the `a11y.test.tsx` cases for the page
   pass
+- [ ] 3.5 Test first: `AppShell.test.tsx` marker case (spec "Development marker"), then the visible marker per the approved
+  frame, from the status fields of `dev-seed` D8; the tab title stays; check: the named test passes
 
 ## 4. M2 Routing page
 
@@ -166,6 +168,8 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 8.3 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
+- [ ] 8.4 Adds its example entries (`dev-seed` D9): none expected (no new stored kind); check: "Every stored kind"
+  (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

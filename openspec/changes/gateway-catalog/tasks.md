@@ -62,7 +62,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 4. M1 Database
 
-- [ ] 4.1 Migration `00004_models_removed_upstream.sql` (D5), `GetAllModels` column, updates of
+- [ ] 4.1 Migration `00005_models_removed_upstream.sql` (D5), `GetAllModels` column, updates of
   `database_sqlmock_test.go` and `migrate_sqlmock_test.go`, extension of `migrate_live_test.go`; check: spec
   "Migration" passes (`scripts/df-check.sh --db`, or `go test ./internal/database/...` with PostgreSQL through the
   `DATABASE_URL` that `--db` exports; the `-short` part also runs without)
@@ -113,6 +113,8 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 8.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
+- [ ] 8.3 Adds its example entries (`dev-seed` D9): none expected (the catalog comes from the gateway); check: "Every
+  stored kind" (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

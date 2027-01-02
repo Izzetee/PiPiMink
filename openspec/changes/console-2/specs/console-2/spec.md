@@ -263,3 +263,16 @@ scenario.
 
 - **WHEN** the UI milestones are complete
 - **THEN** `cd web/console && npm test` passes and the review finds no deleted accessibility assertion
+
+### Requirement: Development instance is visible
+
+On a development instance the shell SHALL show that it is one, with commit and build time where
+they are known (`dev-seed` D8).
+
+#### Scenario: Development marker
+
+- **WHEN** the shell renders with a status that has `development`, `commit` and `buildTime`, with one that has
+  only `development`, and with one that has none
+- **THEN** the first shows all three as text that a screen reader reads, the second only that this is a development
+  instance, without an empty place for the rest, and the third shows no marker
+  (`AppShell.test.tsx`)

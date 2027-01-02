@@ -72,8 +72,9 @@ owner or, on his GO line, by his local Pi orchestrator (not the DF coordinator);
 | 0 | `df-readiness` (a), (b), (c): DF rules, sandbox image, check commands, OpenSpec revisions | M | none | Pi team, owner | (a) owner (guardrail); (b), (c) GO or owner |
 | 1 | `user-token-expiry` (DF pilot): default and bounded lifetime for personal API tokens | S | 0 | DF | owner |
 | 2 | `router-decision-api` M0: Rust spike, evaluation sets, scorer, go/no-go for the local model | M | 1, its Handoff H1; H5 inside it after the owner's gate | DF | owner, after his crate check (H2a) |
-| 2a | `router-decision-api` M1 to M4: router service, snapshot, decision records, image | L | 2, its Handoff H2b; its M2 also 2b (M3) | DF | owner |
-| 2b | `benchmark-v2` M1 to M4: judges, runs, own categories, evidence for the router | L | 1; may run beside 2 and 2a (M1) | DF | owner |
+| 2c | `dev-seed`: example entries for a development instance, export and import of entries | M | 2b (M1); may run beside 2 | DF | owner |
+| 2a | `router-decision-api` M1 to M4: router service, snapshot, decision records, image | L | 2, its Handoff H2b, 2c; its M2 also 2b (M3) | DF | owner |
+| 2b | `benchmark-v2` M1 to M4: judges, runs, own categories, evidence for the router | L | 1; its M2 also 2c; M1 may run beside 2, later ones beside 2a (M1) | DF | owner |
 | 3 | `gateway-catalog` M1, M2: model catalog from the gateway | L | 2a (M4) | DF | owner |
 | 4 | `routing-profiles` M1 to M3: profiles, subjects, cost tiers, snippet generator | L | 3 | DF | owner |
 | 5 | `console-2` M0: gateway health and source filter | M | 2a (M3) | DF | owner |
@@ -90,7 +91,7 @@ owner or, on his GO line, by his local Pi orchestrator (not the DF coordinator);
 
 The router spike (order 2) comes right after `user-token-expiry`: its result decides the category detection that every
 later routing step uses. `benchmark-v2` M4 and one benchmark run of the owner come before the router decides for real
-traffic; its M1 takes migration 2, then follow 2a (3), 3 (4) and 4 (5). Upgrades start with the router, then the Go
+traffic; its M1 comes first, then `dev-seed`, then the router's service. That M1 takes migration 2, then follow 2c (3), 2a (4), 3 (5) and 4 (6). Upgrades start with the router, then the Go
 service. Before `release-2-0` M2 the owner does its step "version manifest": a root `package.json` is a guardrail
 path, so its version and lockfile, if it exists by then, change in his own PR before task 7.1. Before the tag he
 checks against a real gateway that decisions are not cached across virtual models. The changes are archived in the
@@ -101,4 +102,5 @@ Backlog (not planned yet): `lib/pq` to `pgx`; `gorilla/mux` to the standard `net
 in the database (`config-in-db`); console read-only banner (needs a `design-iteration`); browser layout check (reflow
 at 320 px, 200 % text); `eslint-plugin-jsx-a11y`; self-hosted console fonts; an isolated runner that tests generated
 code for the benchmark (owner decision B6 of `benchmark-v2`, own security review); PostgreSQL service for integration
-tests in CI; a short cache for the `/readyz` database ping; `ETag` for the benchmark export.
+tests in CI; a short cache for the `/readyz` database ping; `ETag` for the benchmark export; a console page
+for export and import of entries.

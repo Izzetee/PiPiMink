@@ -19,6 +19,8 @@ the `AGENTS.md` section "Dark Factory runs".
   `grep -rn '\.(\*llm\.Client)' --include='*.go' cmd | wc -l` prints `0`
 - [ ] 1.2 Final checks: `scripts/df-check.sh` and `scripts/safety-check.sh --only text --text <PR text file>`; check:
   `0 fail` and only `ok` lines
+- [ ] 1.3 Adds its example entries (`dev-seed` D9): none expected; check: "Every stored kind"
+  (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

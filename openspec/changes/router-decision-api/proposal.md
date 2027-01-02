@@ -61,7 +61,7 @@ allowlist and makes fallbacks visible. Implementation is a later, separately run
   `internal/llm` is not touched.
 - Docs: `SETUP.md`, `.env.example`, `router-profiles.example.json`, `docs/examples/agentgateway-callout.yaml`, `docs/`
   (Swagger), `CHANGELOG.md`.
-- Database schema: additive migration 3: six columns with defaults on `routing_decisions` and a partial unique index on
+- Database schema: additive migration 4: six columns with defaults on `routing_decisions` and a partial unique index on
   `decision_id`. The previous release keeps working on the migrated schema.
 - HTTP API: router: new `POST /v1/route`. Management: new `GET /router/snapshot` and `POST /router/decisions` (sync
   token only); `GET /admin/analytics/routing-decisions` rows gain six fields. Aggregates exclude callout rows.

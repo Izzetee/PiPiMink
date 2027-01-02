@@ -88,6 +88,8 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 - [ ] 5.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
+- [ ] 5.3 Adds its example entries (`dev-seed` D9): none (a token is never an example); check: "Every stored kind"
+  (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

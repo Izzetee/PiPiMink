@@ -8,7 +8,7 @@ re-decide them.
 
 **Dependency:** P1 `router-decision-api` is merged (M0 to M4) before this build starts: this change uses its profiles
 file (`cfg` profiles loaded from `ROUTER_PROFILES_FILE`), its snapshot builder `internal/routersync` (the router is a
-Rust service that only knows what the snapshot lists; no Rust code changes here) and its migration 3. P1 is archived
+Rust service that only knows what the snapshot lists; no Rust code changes here) and its migration 4. P1 is archived
 (`openspec archive router-decision-api --yes`) before this change is archived.
 
 Current state the build starts from (after P1):
@@ -42,7 +42,7 @@ Out of scope).
 
 ### D1 Plan only, two build milestones (decided)
 
-**M1** catalog: type and validation, configuration, fetch and classification, migration 4, sync, availability,
+**M1** catalog: type and validation, configuration, fetch and classification, migration 5, sync, availability,
 refresher, status API, metrics. **M2** through the gateway: selection default, tagging without deletion, `POST
 /models/update` and `POST /providers/{name}/test` for gateway providers, issues, console option, docs. M1 is releasable
 alone; M2 depends on M1.
@@ -120,7 +120,7 @@ func (c *Client) FetchGatewayCatalog(ctx context.Context, p config.ProviderConfi
 
 ### D5 Migration and sync (normative)
 
-`internal/database/migrations/sql/00004_models_removed_upstream.sql`:
+`internal/database/migrations/sql/00005_models_removed_upstream.sql`:
 
 ```sql
 -- +goose Up
@@ -130,7 +130,7 @@ ALTER TABLE models ADD COLUMN IF NOT EXISTS removed_upstream_at TIMESTAMPTZ;
 No Down section; no default (metadata-only change). `GetAllModels` selects the column and stores it in each map under
 `removed_upstream_at` as an RFC 3339 string or `""` (the existing sqlmock tests of `GetAllModels` in
 `internal/database/database_sqlmock_test.go` are updated for the extra column; this is the only existing test file
-this change modifies, plus `migrate_sqlmock_test.go` for latest version 4).
+this change modifies, plus `migrate_sqlmock_test.go` for latest version 5).
 
 New `internal/database/gateway_catalog.go`:
 
@@ -307,7 +307,7 @@ In `cmd/server/gateway_catalog.go` with the existing `registerOrGet*` helpers (a
 | `internal/models/available_test.go` (new) | `Available()`, the three collection filters, `FromDatabaseMap` with and without the key |
 | `internal/database/gateway_catalog_sqlmock_test.go` (new) | the four statements in one transaction, rollback on error |
 | `internal/database/gateway_catalog_live_test.go` (new, PostgreSQL) | add, remove, restore counts; tags, flags and benchmark rows untouched |
-| `internal/database/database_sqlmock_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` (updated) | new column in `GetAllModels`, latest version 4, column on old rows |
+| `internal/database/database_sqlmock_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` (updated) | new column in `GetAllModels`, latest version 5, column on old rows |
 | `cmd/server/gateway_catalog_test.go` (new; mock type embedding `*MockDB`) | provider API validation, refresh flow, empty and failed refresh, status API, admin-only, serialised refreshes, discover, update and tag without deletion, provider test endpoint, issues, metrics, tagging, benchmark and judge path against a stub gateway |
 | `internal/routersync/gateway_source_test.go` (new) | the snapshot omits a removed model and, with a gateway provider, a direct-source model |
 | `web/console/src/components/provider-management/ProviderModal.test.tsx` (new) | the type select offers `agentgateway` and submits it |
@@ -372,7 +372,7 @@ The specs are written for the recommended option of each.
 
 ## Migration Plan
 
-Deploy the new image: migration 4 runs at start (or `pipimink migrate` first when `DATABASE_MIGRATE_ON_START=false`).
+Deploy the new image: migration 5 runs at start (or `pipimink migrate` first when `DATABASE_MIGRATE_ON_START=false`).
 Nothing changes until an `agentgateway` provider is configured. Rollback: previous image; the column stays and is
 ignored; removed models then count as enabled again in the old image.
 
@@ -397,7 +397,7 @@ later, separately run autonomous build. No code.
 
 ## Impact
 
-- Database schema: none in this PR (planned: additive migration 4, nullable column models.removed_upstream_at)
+- Database schema: none in this PR (planned: additive migration 5, nullable column models.removed_upstream_at)
 - HTTP API: none in this PR (planned: GET /admin/gateway/catalog; new fields in GET /models and the provider test)
 - Environment variable names: none in this PR (planned: GATEWAY_CATALOG_REFRESH_INTERVAL, GATEWAY_CATALOG_EXCLUDE;
   MODEL_SELECTION_PROVIDER defaults to the gateway provider when unset)

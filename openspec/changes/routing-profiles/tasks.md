@@ -2,7 +2,7 @@
 
 Section 1 is this planning change. Sections 2 to 9 are the build tasks for the Dark Factory project (section "Dark
 Factory execution"); they stay unticked here and are ticked by the build. Preconditions: `router-decision-api` (P1) and
-`gateway-catalog` (P2) are merged. Milestone M1 is sections 2 to 4, M2 sections 5 and 6, M3 sections 7 and 8; each
+`gateway-catalog` (P2) are merged, and with them `dev-seed`. Milestone M1 is sections 2 to 4, M2 sections 5 and 6, M3 sections 7 and 8; each
 milestone is one PR on top of the previous one; section 9 runs for each. "Test first" means the named test is written
 and seen failing first.
 
@@ -56,7 +56,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 3. M1 Store
 
-- [ ] 3.1 Migration `00005_routing_profiles.sql` (D2), `migrate_sqlmock_test.go` latest version 5,
+- [ ] 3.1 Migration `00006_routing_profiles.sql` (D2), `migrate_sqlmock_test.go` latest version 6,
   `migrate_live_test.go` tables exist; check: `scripts/df-check.sh --db` (with PostgreSQL) passes
   for `go test ./internal/database/...`
 - [ ] 3.2 Test first: `internal/database/routing_store_sqlmock_test.go` (advisory lock, read and replace in one
@@ -84,6 +84,13 @@ the `AGENTS.md` section "Dark Factory runs".
   (`routingdoc.FallbackIssues`, D9); check: spec "Profile names excluded", "Profile validation", "Disabled model is in
   the catalog" and "Fallback outside a caller's allowlist" of the `gateway-catalog` delta pass
   (`cmd/server/gateway_catalog_test.go`)
+- [ ] 4.4a Test first: `internal/entries/routing_test.go` and the seed cases of `cmd/server/entries_routing_test.go`,
+  then both sections, the binding, `UpdateRoutingTx`, their step in the seed and the examples (D13); check:
+  "Placeholders are bound", "Example profiles arrive later", "Default profile arrives later" (private file), "Every
+  stored kind" and, under `scripts/df-check.sh --db`, "Example profiles stay as a person left them" pass
+- [ ] 4.4b Test first: the import and export cases there and in `cmd/server/entries_routing_live_test.go`, then the sections
+  in the entries export and import, with Swagger and `docs/` regenerated (D13); check: "Add and overwrite", "Move
+  without user subjects" and "Refused as a whole" pass under `scripts/df-check.sh --db`
 
 ## 5. M2 Decisions in the router
 
@@ -140,6 +147,8 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 9.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
+- [ ] 9.3 Adds its example entries (`dev-seed` D9): built in 4.4a (M1); M2 and M3 add a field to them when they add one to
+  a profile; check: "Every stored kind" (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 
