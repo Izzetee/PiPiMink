@@ -120,15 +120,20 @@ fn the_contract_file_loads() {
     for tag in ["code-generation", "step-by-step-reasoning"] {
         assert!(a.strength_contains(tag) && !a.weakness_contains(tag));
     }
-    let coding = &a.benchmarks["coding"];
+    let coding = a.benchmark("coding").expect("coding");
     assert_eq!(
         (coding.score, coding.margin, coding.results),
         (0.91, 0.03, 20)
     );
     assert_eq!(coding.latency_ms, Some(840));
     assert_eq!(coding.last_run_at.unix_seconds(), 1_796_112_000);
-    assert_eq!(a.benchmarks["tax-letters"].latency_ms, None);
-    assert!(document.models["backend/model-c"].benchmarks.is_empty());
+    assert_eq!(a.benchmark("tax-letters").expect("own").latency_ms, None);
+    assert!(
+        document.models["backend/model-c"]
+            .benchmarks()
+            .next()
+            .is_none()
+    );
 
     assert_eq!(document.categories.len(), 4);
     assert_eq!(document.categories["coding"].terms, None);
@@ -330,7 +335,7 @@ fn numbers_that_are_not_finite() {
             let result = document
                 .models
                 .get_mut("m")
-                .and_then(|m| m.benchmarks.get_mut("coding"))
+                .and_then(|m| m.benchmark_mut("coding"))
                 .expect("result");
             if margin {
                 result.margin = bad;
@@ -545,7 +550,11 @@ fn times() {
         let snapshot = load(&time(text)).expect(text);
         let model = &snapshot.document().models["m"];
         assert_eq!(
-            model.benchmarks["coding"].last_run_at.unix_seconds(),
+            model
+                .benchmark("coding")
+                .expect("coding")
+                .last_run_at
+                .unix_seconds(),
             seconds
         );
     }
@@ -731,7 +740,9 @@ fn negative_zero_becomes_zero() {
         1,
     );
     let snapshot = Snapshot::from_bytes(text.as_bytes()).expect("zero");
-    let result = &snapshot.document().models["m"].benchmarks["coding"];
+    let result = snapshot.document().models["m"]
+        .benchmark("coding")
+        .expect("coding");
     for value in [result.score, result.margin] {
         assert!(value == 0.0 && value.is_sign_positive(), "{value}");
     }
@@ -1007,4 +1018,30 @@ fn tags_are_lower_cased_character_by_character() {
     let document = with("/models/m/strengths", json!(["ΟΔΟΣ"]));
     let snapshot = load(&document).expect("tags");
     assert!(snapshot.document().models["m"].strength_contains("οδοσ"));
+}
+
+#[test]
+fn results_of_a_model_by_category_and_in_name_order() {
+    let result = base()["models"]["m"]["benchmarks"]["coding"].to_string();
+    let names = ["summarization", "coding", "reasoning"];
+    let mut document = base();
+    for name in names {
+        document["categories"][name] = json!({});
+    }
+    document["models"]["m"]["benchmarks"] = json!("RESULTS");
+    // Written by hand: a value tree would sort the names before the router sees them.
+    let results = names.map(|name| format!("\"{name}\":{result}")).join(",");
+    let text = document
+        .to_string()
+        .replace("\"RESULTS\"", &format!("{{{results}}}"));
+    let snapshot = Snapshot::from_bytes(text.as_bytes()).expect("unordered");
+    let model = &snapshot.document().models["m"];
+    let order: Vec<&str> = model.benchmarks().map(|(name, _)| name).collect();
+    assert_eq!(order, ["coding", "reasoning", "summarization"]);
+    for name in names {
+        assert!(model.benchmark(name).is_some(), "{name}");
+    }
+    for absent in ["", "a", "factual-qa", "zzz"] {
+        assert!(model.benchmark(absent).is_none(), "{absent}");
+    }
 }

@@ -200,7 +200,12 @@ impl From<Object<ModelWire>> for Model {
         Self {
             strengths: wire.strengths,
             weaknesses: wire.weaknesses,
-            benchmarks: wire.benchmarks,
+            // The map gives the order of the names and the exact length.
+            benchmarks: wire
+                .benchmarks
+                .into_iter()
+                .map(|(category, result)| (category.into_boxed_str(), result))
+                .collect(),
         }
     }
 }
@@ -351,9 +356,7 @@ impl<'de> Visitor<'de> for WellFormed {
     }
 
     fn visit_str<E: Error>(self, text: &str) -> Result<Self, E> {
-        if text.len() > MAX_TEXT_BYTES {
-            return Err(E::custom(TOO_LONG));
-        }
+        check_text(text)?;
         Ok(self)
     }
 
@@ -372,9 +375,6 @@ impl<'de> Visitor<'de> for WellFormed {
         let mut keys = HashSet::new();
         let hasher = RandomState::new();
         while let Some(Key(key)) = map.next_key()? {
-            if key.len() > MAX_TEXT_BYTES {
-                return Err(A::Error::custom(TOO_LONG));
-            }
             if keys.len() == MAX_KEYS {
                 return Err(A::Error::custom(TOO_MANY));
             }
@@ -385,6 +385,13 @@ impl<'de> Visitor<'de> for WellFormed {
         }
         Ok(self)
     }
+}
+
+fn check_text<E: Error>(text: &str) -> Result<(), E> {
+    if text.len() > MAX_TEXT_BYTES {
+        return Err(E::custom(TOO_LONG));
+    }
+    Ok(())
 }
 
 /// An object key, borrowed from the document unless it holds an escape.
@@ -401,11 +408,14 @@ impl<'de> Deserialize<'de> for Key<'de> {
                 f.write_str("a key")
             }
 
-            fn visit_borrowed_str<E>(self, key: &'de str) -> Result<Self::Value, E> {
+            fn visit_borrowed_str<E: Error>(self, key: &'de str) -> Result<Self::Value, E> {
+                check_text(key)?;
                 Ok(Key(Cow::Borrowed(key)))
             }
 
-            fn visit_str<E>(self, key: &str) -> Result<Self::Value, E> {
+            // The length is checked before the key is copied.
+            fn visit_str<E: Error>(self, key: &str) -> Result<Self::Value, E> {
+                check_text(key)?;
                 Ok(Key(Cow::Owned(key.to_owned())))
             }
         }

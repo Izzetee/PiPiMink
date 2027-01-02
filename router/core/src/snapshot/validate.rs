@@ -96,7 +96,7 @@ impl Document {
         }
         // Adding zero turns `-0.0` into `0.0` and changes no other value.
         for model in self.models.values_mut() {
-            for result in model.benchmarks.values_mut() {
+            for (_, result) in &mut model.benchmarks {
                 result.score += 0.0;
                 result.margin += 0.0;
             }
@@ -188,7 +188,7 @@ fn profiles(profiles: &BTreeMap<String, Profile>) -> Result<BTreeSet<&str>, Snap
 }
 
 fn evidence(model: &Model, categories: &BTreeMap<String, CategoryEntry>) -> Checked {
-    for (category, result) in &model.benchmarks {
+    for (category, result) in model.benchmarks() {
         require(
             categories.contains_key(category),
             ErrorKind::UnknownReference,

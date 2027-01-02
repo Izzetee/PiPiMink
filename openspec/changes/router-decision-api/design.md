@@ -650,7 +650,8 @@ The following rules also hold, and the builder follows them:
 - **Repeated keys.** No object uses a key twice. The first pass compares 64-bit hashes of the keys with a random seed,
   so a repeated key is always found; the chance that it refuses a valid document is about 1 in 10^11 per object of 20000
   keys, and the next fetch uses another seed.
-- **Tags.** The router keeps each tag list as one lower-cased text with line feeds between the tags.
+- **Tags.** The router keeps each tag list as one lower-cased text with line feeds between the tags,
+  lower-cased character by character, like the terms.
 - **Terms** are judged after folding (D5): 3 to 64 characters, the first one a letter or digit, no white space at the
   end, and no two terms of one category equal. The router takes every alphabetic or numeric character as letter or
   digit; the builder keeps a term only when it starts with a Unicode letter or decimal digit, and drops one that breaks a

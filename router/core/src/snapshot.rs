@@ -54,11 +54,36 @@ pub struct Model {
     /// The tags in lower case with a line feed between them: one text takes much less memory than many.
     strengths: Box<str>,
     weaknesses: Box<str>,
-    /// Category name to the evidence for it.
-    pub benchmarks: BTreeMap<String, BenchmarkResult>,
+    /// Category name and the evidence for it, sorted by name. A map of its own per model would take much more memory.
+    benchmarks: Box<[(Box<str>, BenchmarkResult)]>,
 }
 
 impl Model {
+    /// The evidence for a category.
+    pub fn benchmark(&self, category: &str) -> Option<&BenchmarkResult> {
+        let index = self.position(category)?;
+        self.benchmarks.get(index).map(|(_, result)| result)
+    }
+
+    /// The same, to change a document before it is validated.
+    pub fn benchmark_mut(&mut self, category: &str) -> Option<&mut BenchmarkResult> {
+        let index = self.position(category)?;
+        self.benchmarks.get_mut(index).map(|(_, result)| result)
+    }
+
+    /// The categories with evidence and the evidence, in name order.
+    pub fn benchmarks(&self) -> impl Iterator<Item = (&str, &BenchmarkResult)> {
+        self.benchmarks
+            .iter()
+            .map(|(category, result)| (&**category, result))
+    }
+
+    fn position(&self, category: &str) -> Option<usize> {
+        self.benchmarks
+            .binary_search_by(|(name, _)| (**name).cmp(category))
+            .ok()
+    }
+
     /// Whether one of the strengths contains the term, which is given in lower case.
     pub fn strength_contains(&self, term: &str) -> bool {
         tag_contains(&self.strengths, term)
