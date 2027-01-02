@@ -253,7 +253,7 @@ run every failed unit is tried once more in the same way. A judge that fails 10 
 not called again until that second pass. Cut-off of a **model's** answer is not visible today, because
 `ChatWithModelContext` returns only the text; an empty answer counts as failed. Known limit.
 
-### D5 Judges, families, same treatment (normative; owner question B1)
+### D5 Judges, families, same treatment (normative; owner decision B1)
 
 **Panel.** 1 to 3 judges in `benchmark_judges`; the API refuses two of the same family (`400 judge_family_duplicate`) and
 an unknown family (`400 judge_family_unknown`). No row: the panel is the one judge of today (`BENCHMARK_JUDGE_*`, else
@@ -319,7 +319,7 @@ model of a panel family. The first wins: self-preference is the error that canno
 judge can be allowed for, **if** other answers carry two verdicts or more. Only the full panel gives those everywhere. So
 the cycle is the better use of a fixed number of calls when no judge's family is measured; here they usually are.
 
-Recommended and planned: the full panel; what it costs more is a matter for the owner (B1). `μ` and `δ` of the first
+Recommended and planned: the full panel; the owner accepted its extra cost (B1). `μ` and `δ` of the first
 full run show whether the judges differ at all; if every `|δ|` is below 0.02, a cycle can be planned as its own change.
 It would change the yardstick and so never mix with these results.
 
@@ -349,7 +349,7 @@ It would change the yardstick and so never mix with these results.
   each judged answer has a verdict from every judge not excluded by family, at least one. One model's failure makes
   only its own category incomplete. An incomplete repetition leaves the last complete result in place.
 
-### D7 Estimate and limit (normative; owner question B5)
+### D7 Estimate and limit (normative; owner decision B5)
 
 `calls = Σ over models m of k · (T + Q · J(m))` with `k` answers per task, `T` enabled tasks, `Q` judged ones and `J(m)`
 judges allowed for `m`. Tokens: characters / 4 for prompts; for an answer the mean length of that task's last stored
@@ -444,7 +444,7 @@ at least one. Until then the former one counts and the hint `yardstick_pending` 
 before, 2 are needed; with none before, 1. Version 1 never counts here. The "former" one is the yardstick, other than
 the current, with the newest complete run.
 
-### D9 What the router reads and how it ranks (normative text lives in `router-decision-api` D5, D6, D14; owner questions B2, B4)
+### D9 What the router reads and how it ranks (normative text lives in `router-decision-api` D5, D6, D14; owner decisions B2, B4)
 
 `EvidenceForRouter()` in `internal/database` gives per model and category `score`, `margin`, `tasks` (as `results`),
 `last_run_at`, `latency_ms` from the counting yardstick, `comparable` rows only. This plan corrects the router plan
@@ -474,7 +474,7 @@ the input order; "equal" alone is not transitive.
 interview as the source for such statements. A router filter by facts needs more of the request than the decision reads
 today and is a change of its own. Tags remain for display, for the last tie-break and for the LLM selector of proxy mode.
 
-### D10 Own categories (normative; owner question B3)
+### D10 Own categories (normative; owner decision B3)
 
 - Names: new ones match `^[a-z0-9][a-z0-9_-]{0,39}$`, not `general`; at most 50 beside the seven. Existing tasks with
   another category text go on working in the benchmark; they get the hint `category_name_not_routable`.
@@ -568,12 +568,12 @@ category. The interval also assumes unrelated comparisons, so it is a little too
 In the research even two people agreed in only 53 % of 30 pairs, so 100 % is no target. The console says beside the
 figures: "About 30 comparisons show a clearly bad judge. They do not show which of two good judges is better."
 
-### D13 Code tasks: nothing is executed (owner question B6)
+### D13 Code tasks: nothing is executed (owner decision B6)
 
 Model output is untrusted code. Compiling or testing it inside the Go service would put database access, provider keys
 and the admin key next to it, and compilers run code too. So code tasks stay with judges and text checks here. A separate
 runner (own container without network, secrets or volumes, with time and memory limits, started only when configured)
-is a change of its own with its own security review. Nothing here blocks it: it would add one check kind.
+is a change of its own with its own security review; it stands in the backlog of `openspec/project.md`. Nothing here blocks it: it would add one check kind.
 
 ### D14 New built-in tasks
 
@@ -663,5 +663,15 @@ Rollback: the previous image reads version 1 results and ignores the rest; expec
 
 ## Owner decisions (plan gate)
 
-The questions B1 to B6 are put to the owner; the specs are written for the recommended options. The answers come into this
-table before the review. The research extract arrived after the questions; it changes reasons, not their meaning.
+Answers of the owner, 2027-01-02. They settle these questions; they are not an approval of the plan.
+
+| Id | Question | Answer | Effect |
+| --- | --- | --- | --- |
+| B1 | Who judges? | three judges of different vendors, all rate every answer; none rates its own family | D5 |
+| B2 | What do capability tags still count? | only to break a tie, after benchmark, speed and cost | D9; **replaces the 2:1 ratio of benchmarks to tags** in O7 of `router-decision-api` and `routing-profiles` |
+| B3 | How does the router find own categories? | by words the operator confirmed; example prompts stay in PiPiMink | D10 |
+| B4 | When are two models equal? | within the measured margin, at most 1 point of 10 | D9 |
+| B5 | What may a run cost? | two answers per task, limit 5000 calls; both can be changed | D7, D8 |
+| B6 | Run generated code? | later, in an isolated service of its own; not in this change | D13, backlog |
+
+The research extract arrived after the questions were asked; it changes reasons, not their meaning.

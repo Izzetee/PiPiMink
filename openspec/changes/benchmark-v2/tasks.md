@@ -123,4 +123,4 @@ Merged only together with or right after M2: between them new runs are stored bu
 - **B-H2** `AGENTS.md` (guardrail): "How routing works", the API table, key files and the benchmark defaults join the
   consolidated update of `release-2-0`.
 - **B-H3** Frames for M5 in the `console-2` design session (design D15).
-- A separate runner for generated code is a possible later change (design D13).
+- A separate runner for generated code is a later change in the backlog (owner decision B6, design D13).
