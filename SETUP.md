@@ -349,6 +349,11 @@ Scoring methods:
 
 Both take a Go duration. A value that is not a duration, negative or contradicting the other one stops the start; `PATCH /admin/settings` answers `400` and changes nothing. When lowering the maximum below the default, patch both in one request.
 
+Set both variables in the same place. The process environment wins over `.env`, and a PATCH writes only `.env` and the
+running process: if one of the two also comes from the environment, an accepted PATCH can leave a pair that makes the
+next start fail. With Docker Compose the environment is fixed when the container is created, so recreate the container
+after a PATCH (`up -d --force-recreate`) instead of only restarting it.
+
 ### Shutdown
 
 | Variable | Default | Description |
@@ -501,10 +506,10 @@ The response holds `id`, `token`, `name` and `expiresAt`. The plaintext token is
 stored — copy it immediately.
 
 **Lifetime.** `expires_in` is optional and takes a Go duration (`720h` is 30 days; there is no `d` unit). It must be
-positive and at most `USER_TOKEN_MAX_TTL` (default `8760h`, one year), otherwise the request is answered with
-`400 Bad Request`. Without `expires_in` the token expires after `USER_TOKEN_DEFAULT_TTL` (default `2160h`, 90 days).
+positive and at most `USER_TOKEN_MAX_TTL` (default `8760h`, one year; `0` means there is no upper limit), otherwise
+the request is answered with `400 Bad Request`. So is a body with unknown fields, `null` as the body or as `expires_in`. Without `expires_in` the token expires after `USER_TOKEN_DEFAULT_TTL` (default `2160h`, 90 days).
 `expiresAt` is `null` only when the default is disabled (both settings `0`). An expired token is answered with
-`401 Unauthorized`.
+`401 Unauthorized` on every endpoint that requires a user.
 
 **Upgrading.** Tokens created before lifetimes were introduced have no expiry and keep working until they are revoked.
 To give them one, revoke them and create new ones.

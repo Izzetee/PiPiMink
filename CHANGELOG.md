@@ -18,7 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Upgrade note:** new personal API tokens expire after 90 days by default. Tokens created before keep no expiry;
   revoke and recreate them to give them one.
-- `POST /auth/tokens` answers `400` to a body it cannot decode instead of creating a token with default values.
+- `POST /auth/tokens` answers `400` to a body it cannot decode instead of creating a token with default values. This
+  includes `null` as the body or as `expires_in` and unknown fields: a client that sends extra fields now gets `400`.
 
 ## [0.8.2] — Go Security Update
 
