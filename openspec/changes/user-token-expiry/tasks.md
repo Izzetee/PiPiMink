@@ -54,7 +54,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
   `handleCreateToken` passes `nil` until task 5.1, `cmd/server/auth_middleware_test.go` asserts the call with three
   arguments, and `internal/database/migrate_live_test.go` passes the extra argument; check: `go build ./...` and
   `go test -short ./internal/database/... ./cmd/server/...` pass
-- [ ] 4.2 Live tests in `internal/database/` (spec "Expired tokens are rejected" and "Tokens without expiry stay
+- [x] 4.2 Live tests in `internal/database/` (spec "Expired tokens are rejected" and "Tokens without expiry stay
   valid"); check: they pass under `scripts/df-check.sh --db` (with PostgreSQL)
 
 ## 5. Handler
@@ -80,10 +80,10 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 8. Final checks
 
-- [ ] 8.1 `scripts/df-check.sh --db` covers the `AGENTS.md` check list (gofmt, vet, tests with PostgreSQL,
+- [x] 8.1 `scripts/df-check.sh --db` covers the `AGENTS.md` check list (gofmt, vet, tests with PostgreSQL,
   `go mod tidy`, lint, markdownlint, `openspec validate --all --strict`, secret scan); `./scripts/generate-swagger.sh`
   leaves `docs/` unchanged; check: `scripts/df-check.sh --db` reports `0 fail`
-- [ ] 8.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
+- [x] 8.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
 
