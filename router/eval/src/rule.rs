@@ -264,5 +264,5 @@ fn not_higher(variant: Quality, keywords: Quality) -> bool {
     variant
         .mean()
         .zip(keywords.mean())
-        .is_some_and(|(v, k)| v <= k + MEAN_ALLOWANCE)
+        .is_some_and(|(v, k)| v - k <= MEAN_ALLOWANCE)
 }

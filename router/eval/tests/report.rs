@@ -622,6 +622,45 @@ fn a_loss_below_the_shown_digits_is_higher_than_none() {
     assert_eq!(v.unmet[&B1], [Condition::Quality]);
 }
 
+/// b1 at 736/800 beside keywords at 672/800, all other gates met, with these mean losses.
+fn with_mean_losses(keywords_mean: f64, b1_mean: f64) -> Verdict {
+    let of = |lost| Quality {
+        lost,
+        counted: 1,
+        left_out: 0,
+        p95: 0.0,
+    };
+    verdict(&[
+        (
+            Keywords,
+            Measured {
+                quality: Some(of(keywords_mean)),
+                ..keywords(672)
+            },
+        ),
+        (
+            B1,
+            Measured {
+                quality: Some(of(b1_mean)),
+                ..local(736)
+            },
+        ),
+    ])
+}
+
+#[test]
+fn the_allowance_bounds_the_difference_of_the_means() {
+    // The difference is above 1e-12, though 0.1 + 1e-12 rounds to the mean of b1.
+    let above = with_mean_losses(0.1, 0.100_000_000_001_000_01);
+    assert_eq!(above.choice, Some(Keywords));
+    assert_eq!(above.unmet[&B1], [Condition::Quality]);
+    for mean in [0.0, 0.1] {
+        let within = with_mean_losses(mean, mean + 5e-13);
+        assert_eq!(within.choice, Some(B1));
+        assert_eq!(within.unmet[&B1], []);
+    }
+}
+
 #[test]
 fn equal_losses_on_other_prompts_are_not_higher_in_any_order() {
     let of = |losses: [f64; 3]| {

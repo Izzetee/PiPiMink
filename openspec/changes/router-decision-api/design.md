@@ -949,8 +949,8 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
   0.285714, choosing `m-b` loses 0.
 
 Quality lost is summed from the unrounded values of `core`; only a display rounds. The mean of a variant is "not
-higher" when it is at most the mean of keywords plus 1e-12: without this allowance two variants with equal losses on
-different prompts could differ by the error of floating-point addition alone. When every prompt is left out, mean and
+higher" when the mean of the variant minus the mean of keywords is at most 1e-12: without this allowance two variants
+with equal losses on different prompts could differ by the error of floating-point addition alone. When every prompt is left out, mean and
 p95 are *not measured*.
 
 The ends of the interval are taken by nearest rank, without interpolation: the 250th and the 9750th of the 10000 sorted
