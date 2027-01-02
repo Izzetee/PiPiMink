@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2329 # the c_* check functions are called through step
 # Every Rust check of the router in one command (design D19 of router-decision-api).
+# The step lockfile-unchanged compares router/Cargo.lock with HEAD: after a dependency change it is green only once
+# the lockfile is committed.
 # Usage: scripts/router-check.sh [--ci]
 #   --ci   everything that exists at this commit (what CI calls)
 # The options --eval, --without-model, --http and --fetch-model belong to later tasks and are FAIL until then.
@@ -20,7 +22,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROUTER="$SCRIPT_DIR/../router"
 # cargo reads router/.cargo/config.toml only when it runs below router/.
 cd "$ROUTER" || { echo "FAIL router directory"; exit 1; }
@@ -33,12 +35,14 @@ META="$TMP/metadata.json"
 FAILED=0
 
 fail() { echo "FAIL $1"; FAILED=1; }
-step() { # <name> <function>: the output is shown only when the step fails
+# <name> <function>: the output is shown only when the step fails. It can quote crates, so control characters are
+# dropped and every line gets a prefix: none can be read as a workflow command of CI.
+step() {
   if "$2" >"$OUT" 2>&1; then
     echo "ok $1"
   else
     fail "$1"
-    tail -n 200 "$OUT"
+    tail -n 200 "$OUT" | LC_ALL=C tr -d '\000-\010\013-\037\177' | sed 's/^/| /'
   fi
 }
 lock_sum() { [ -f Cargo.lock ] && cksum <Cargo.lock; }
@@ -47,7 +51,9 @@ c_fmt() { cargo fmt --check; }
 c_clippy() { cargo clippy --locked --all-targets -- -D warnings; }
 c_test() { cargo test --locked; }
 c_build() { cargo build --locked --release; }
-c_lock() { [ -n "$LOCK_BEFORE" ] && [ "$(lock_sum)" = "$LOCK_BEFORE" ]; }
+c_lock() { # unchanged by the steps above, and as committed
+  [ -n "$LOCK_BEFORE" ] && [ "$(lock_sum)" = "$LOCK_BEFORE" ] && python3 "$SCRIPT_DIR/router-metadata.py" lockfile .
+}
 c_metadata() { cargo metadata --locked --format-version 1 >"$META"; }
 c_sources() { python3 "$SCRIPT_DIR/router-metadata.py" sources "$META"; }
 c_licences() { python3 "$SCRIPT_DIR/router-metadata.py" licences "$META"; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of router-metadata.py. With a file of `cargo metadata` output as argument, also checks that a copy of it
+"""Tests of router-metadata.py. The lockfile cases run in throwaway Git repositories in a temporary directory. With a file of `cargo metadata` output as argument, also checks that a copy of it
 with one added GPL-3.0-only crate fails the licence check."""
 
 import contextlib
@@ -7,7 +7,9 @@ import copy
 import importlib.util
 import io
 import json
+import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 
@@ -41,11 +43,62 @@ REFUSED = [
     "(MIT",
     "MIT)",
     "MIT or Apache-2.0",
+    "MIT OR +",
+    "+",
+    "MIT +",
+    "MIT OR -",
+    "MIT OR OR+",
+    "MIT OR Apache-2.0 WITH LLVM-exception+",
 ]
 
 
-def package(licence, source=CRATES_IO, manifest="/registry/x/Cargo.toml"):
-    return {"name": "x", "version": "1.0.0", "license": licence, "source": source, "manifest_path": manifest}
+def package(licence, source=CRATES_IO, manifest="/registry/x/Cargo.toml", name="x"):
+    return {"name": name, "version": "1.0.0", "license": licence, "source": source, "manifest_path": manifest}
+
+
+def git(directory, *arguments):
+    # Only the throwaway repository: no inherited repository, and a fixture identity for its one commit.
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    for role in ("AUTHOR", "COMMITTER"):
+        environment[f"GIT_{role}_NAME"] = "fixture"
+        environment[f"GIT_{role}_EMAIL"] = "fixture@example.com"
+    done = subprocess.run(
+        ["git", "-C", str(directory), *arguments], env=environment, check=True, capture_output=True, text=True
+    )
+    return done.stdout.strip()
+
+
+def lockfile_status(directory):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return checker.main(["lockfile", str(directory)])
+
+
+def lockfile_cases(expect):
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        os.environ.pop(key, None)
+    with tempfile.TemporaryDirectory() as temporary:
+        router = pathlib.Path(temporary) / "router"
+        router.mkdir()
+        lockfile = router / "Cargo.lock"
+        lockfile.write_text("version = 4\n", encoding="utf-8")
+        expect("lockfile without a Git repository", lockfile_status(router), 1)
+        git(temporary, "init", "-q")
+        expect("lockfile before the first commit", lockfile_status(router), 1)
+        git(temporary, "add", "router/Cargo.lock")
+        # commit-tree leaves the signing configuration alone and makes an unsigned fixture commit.
+        commit = git(temporary, "commit-tree", "-m", "base", git(temporary, "write-tree"))
+        git(temporary, "update-ref", "HEAD", commit)
+        expect("committed lockfile", lockfile_status(router), 0)
+
+        lockfile.write_text("version = 4\n# changed\n", encoding="utf-8")
+        expect("unstaged lockfile change", lockfile_status(router), 1)
+        git(temporary, "add", "router/Cargo.lock")
+        expect("staged lockfile change", lockfile_status(router), 1)
+        lockfile.write_text("version = 4\n", encoding="utf-8")
+        expect("staged change, work tree as committed", lockfile_status(router), 1)
+
+        git(temporary, "rm", "-q", "-f", "--cached", "router/Cargo.lock")
+        expect("untracked lockfile", lockfile_status(router), 1)
 
 
 def main():
@@ -63,14 +116,27 @@ def main():
     root = "/repo/router"
     for name, candidate, want in [
         ("crates.io", package("MIT"), 0),
-        ("workspace member", package("MIT", None, "/repo/router/core/Cargo.toml"), 0),
-        ("path outside", package("MIT", None, "/repo/other/Cargo.toml"), 1),
-        ("sibling path", package("MIT", None, "/repo/router-other/Cargo.toml"), 1),
+        ("workspace member", package("MIT", None, "/repo/router/core/Cargo.toml", "pipimink-router-core"), 0),
+        ("unknown name without a source", package("MIT", None, "/repo/router/vendor/x/Cargo.toml"), 1),
+        ("path outside", package("MIT", None, "/repo/other/Cargo.toml", "pipimink-router"), 1),
+        ("sibling path", package("MIT", None, "/repo/router-other/Cargo.toml", "pipimink-router"), 1),
         ("git", package("MIT", "git+https://example.com/x#0"), 1),
         ("other registry", package("MIT", "registry+https://example.com/index"), 1),
     ]:
         metadata = {"workspace_root": root, "packages": [candidate]}
         expect(f"source {name}", len(checker.bad_sources(metadata)), want)
+
+    hostile = package("MIT\n::error::injected\r::warning::x", name="x\n::error::name")
+    with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as handle:
+        json.dump({"workspace_root": root, "packages": [hostile]}, handle)
+        handle.flush()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            checker.main(["licences", handle.name])
+        expect("hostile metadata stays on one line", len(output.getvalue().splitlines()), 1)
+        expect("hostile metadata starts no command", output.getvalue().startswith("::"), False)
+
+    lockfile_cases(expect)
 
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf-8") as handle:

@@ -51,9 +51,7 @@ crates have a build script:
 | Crate | Why it is there | What the build script does |
 | --- | --- | --- |
 | `httparse` 1.10.1 | HTTP/1 parser of `hyper` | runs `rustc --version` and reads the target features to switch on SIMD code |
-| `libc` 0.2.192 | system calls of `tokio`, `mio` and `socket2` | runs `rustc` for its version and sets `cfg` flags by target; can call `freebsd-version` or `emcc` for those targets |
-
-The `libc` row rests on a search of its build script for commands and variables, not on a full reading.
+| `libc` 0.2.192 | system calls of `tokio`, `mio` and `socket2` | runs `rustc --version`, through `RUSTC_WRAPPER` when that is set, and sets `cfg` flags from the target and environment variables; calls `freebsd-version` only for a FreeBSD target with `LIBC_CI` set, and `emcc` for an Emscripten target |
 
 ### Build memory and target size
 
@@ -93,7 +91,9 @@ dependencies and other platforms included; expressions with `OR` need only one a
 Answer: with `ring`, the candidate proposed for M2 as the long-used choice, **yes, a C compiler is needed**. The sandbox
 has one. Static musl and arm64 builds then need a C cross compiler in CI; that was not tried here.
 
-- `rustls-graviola` is the way without a C compiler. By its README it supports only `x86_64` and `aarch64` with certain
+- The `rustls-graviola` probe built natively without a call to the intercepted compiler commands, and it still used
+  GCC as the linker driver. Whether it builds or runs on another target is not verified.
+- `rustls-graviola` is the way without compiling C code. By its README it supports only `x86_64` and `aarch64` with certain
   CPU features (for example AVX2 and ADX on `x86_64`; it names Raspberry Pi 4 as not covered) and calls itself very new.
 - `webpki-roots` 1.0.12 (built-in certificates) is licensed CDLA-Permissive-2.0, which is not on the list. The system
   certificates avoid it.
