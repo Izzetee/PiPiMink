@@ -30,15 +30,21 @@ cannot create successors.
   pair the request would produce (the request's value for a key it carries, the running value for the other) must pass
   the function. Only then does it write `.env` and set the in-memory values, so a `400` writes nothing, and the later
   in-memory set cannot fail on these keys. Rejecting a contradictory pair at start is safer than clamping silently, and
-  one function keeps both entry points identical.
+  one function keeps both entry points identical. Decided while building: the PATCH takes the two values as JSON
+  strings only (a number or `null` is `400`), and a mutex holds validation, file write and in-memory set together, so
+  two concurrent patches cannot combine into a pair neither validated. The handler of `POST /auth/tokens` reads the
+  pair under the same lock.
 - **D2 `expires_in` is a Go duration string** (decided; as `SETUP.md` documents). Not parseable, not positive, or longer
   than a non-zero maximum: `400` with a message naming `expires_in`, before any database call. An absent or empty (`""`)
   field uses the default; a default of `0` gives `NULL`. One behaviour: empty means "not requested", a non-empty value
-  that does not parse is `400`.
+  that does not parse is `400`. Decided while building: only an empty body (or an absent field) means the defaults.
+  Any other body that cannot be decoded, including data after the JSON object, is `400` and no token is created, and the
+  message names `expires_in` when that field has the wrong type. Ignoring the error, as the handler did before, would
+  give `{"expires_in": 3600}` the default lifetime, longer than requested.
 - **D3 The expiry is computed in the handler** (decided). `CreateUserAPIToken(userID, name string, expiresAt
   *time.Time)` in `cmd/server/interfaces.go` and `internal/database/database.go` writes `expires_at` (`NULL` for a nil
   pointer); the handler passes `now + ttl` from one `time.Now()` call, so the response `expiresAt` and the stored value
-  are equal. The mock in `cmd/server/handlers_test.go` follows the interface.
+  are equal (cut to microseconds, the precision of the `TIMESTAMPTZ` column). The mock in `cmd/server/handlers_test.go` follows the interface.
 - **D4 Existing tokens are untouched** (decided). A migration that set an expiry would log users out without warning.
   The upgrade note in `SETUP.md` says old tokens keep working until revoked and tells operators to revoke and recreate
   them for an expiry.

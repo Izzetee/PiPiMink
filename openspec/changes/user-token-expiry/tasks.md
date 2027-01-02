@@ -59,7 +59,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 5. Handler
 
-- [ ] 5.1 Test first: `cmd/server/token_handlers_test.go` (spec "Default token lifetime" both scenarios, "Requested
+- [x] 5.1 Test first: `cmd/server/token_handlers_test.go` (spec "Default token lifetime" both scenarios, "Requested
   lifetime is bounded" all scenarios including "Empty requested lifetime", "Token creation needs a session" both
   scenarios including "Bearer-authenticated token creation stays 403" with and without `expires_in`), then
   `handleCreateToken` with D2, D3 and D5 and the `expiresAt` response field (existing token handler tests are updated

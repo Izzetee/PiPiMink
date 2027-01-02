@@ -2,12 +2,31 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
+	"time"
 
 	"github.com/Izzetee/pipimink/internal/database"
 
 	"github.com/gorilla/mux"
 )
+
+// createTokenRequest is the optional body of POST /auth/tokens.
+type createTokenRequest struct {
+	Name string `json:"name"`
+	// Go duration string; absent or empty means the default lifetime.
+	ExpiresIn string `json:"expires_in"`
+}
+
+// createTokenResponse carries the plaintext token, which is shown only here.
+type createTokenResponse struct {
+	ID    string `json:"id"`
+	Token string `json:"token"`
+	Name  string `json:"name"`
+	// null for a token without expiry
+	ExpiresAt *time.Time `json:"expiresAt"`
+}
 
 // handleCreateToken creates a new API token for the authenticated user.
 // Auth: user (enforced by middleware)
@@ -24,14 +43,38 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var body struct {
-		Name string `json:"name"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		body.Name = ""
+	// Only an empty body means the defaults: a request that cannot be read must not end up
+	// with a longer life than the caller asked for.
+	body, err := decodeCreateTokenRequest(r.Body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
 	}
 
-	tokenID, plaintext, err := s.db.CreateUserAPIToken(userID, body.Name, nil)
+	s.settingsMutex.RLock()
+	ttl, maxTTL := s.config.UserTokenDefaultTTL, s.config.UserTokenMaxTTL
+	s.settingsMutex.RUnlock()
+
+	if body.ExpiresIn != "" {
+		ttl, err = time.ParseDuration(body.ExpiresIn)
+		if err != nil || ttl <= 0 {
+			http.Error(w, "expires_in must be a positive duration, for example 720h", http.StatusBadRequest)
+			return
+		}
+		if maxTTL > 0 && ttl > maxTTL {
+			http.Error(w, "expires_in exceeds the maximum of "+maxTTL.String(), http.StatusBadRequest)
+			return
+		}
+	}
+
+	var expiresAt *time.Time
+	if ttl > 0 {
+		// PostgreSQL keeps microseconds; cut here so the answer equals the stored value.
+		t := time.Now().UTC().Add(ttl).Truncate(time.Microsecond)
+		expiresAt = &t
+	}
+
+	tokenID, plaintext, err := s.db.CreateUserAPIToken(userID, body.Name, expiresAt)
 	if err != nil {
 		http.Error(w, "error creating token", http.StatusInternalServerError)
 		return
@@ -39,11 +82,32 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"id":    tokenID,
-		"token": plaintext,
-		"name":  body.Name,
+	_ = json.NewEncoder(w).Encode(createTokenResponse{
+		ID:        tokenID,
+		Token:     plaintext,
+		Name:      body.Name,
+		ExpiresAt: expiresAt,
 	})
+}
+
+// decodeCreateTokenRequest reads the optional body of a token creation.
+func decodeCreateTokenRequest(r io.Reader) (createTokenRequest, error) {
+	var body createTokenRequest
+	dec := json.NewDecoder(r)
+	if err := dec.Decode(&body); err != nil {
+		if errors.Is(err, io.EOF) {
+			return body, nil
+		}
+		var typeErr *json.UnmarshalTypeError
+		if errors.As(err, &typeErr) && typeErr.Field == "expires_in" {
+			return body, errors.New("expires_in must be a duration string, for example \"720h\"")
+		}
+		return body, errors.New("invalid request body")
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return body, errors.New("invalid request body")
+	}
+	return body, nil
 }
 
 // handleListTokens lists all API tokens for the authenticated user.
