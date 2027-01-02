@@ -5,7 +5,7 @@
   "description": "Check tools of the Dark Factory sandbox image; installed from the lockfile with npm ci --ignore-scripts.",
   "dependencies": {
     "@fission-ai/openspec": "1.17.0",
-    "markdownlint-cli2": "0.24.2"
+    "markdownlint-cli2": "0.25.0"
   },
   "overrides": {
     "cross-spawn": "7.1.2"
