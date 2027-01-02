@@ -26,6 +26,10 @@ pub const MAX_DEPTH: usize = 127;
 /// The most keys of any object, also of one that is ignored: as many as there may be models.
 const MAX_KEYS: usize = MAX_MODELS;
 
+/// The longest text in bytes after decoding, keys included. An error message of `serde_json` can copy a text of the
+/// document, so no longer one gets past the first pass.
+const MAX_TEXT_BYTES: usize = 1024;
+
 const REPEATED_KEY: &str = "repeated key";
 const INVALID_TIME: &str = "invalid time";
 const TOO_MANY: &str = "too many entries";
@@ -276,7 +280,8 @@ fn tags<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Box<str>, D::Error
             joined.push('\n');
         }
         first = false;
-        joined.push_str(&tag.to_lowercase());
+        // Character by character, as `fold` does: `str::to_lowercase` treats a final sigma differently.
+        joined.extend(tag.chars().flat_map(char::to_lowercase));
         Ok(())
     }))?;
     Ok(joined.into_boxed_str())
@@ -313,7 +318,7 @@ fn time<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Timestamp, D::Erro
     Timestamp::parse(&text).ok_or_else(|| D::Error::custom(INVALID_TIME))
 }
 
-/// Reads any value and keeps nothing: no object uses a key twice, no number overflows, the depth is limited.
+/// Reads any value and keeps nothing: no object uses a key twice, no number overflows, depth and texts are limited.
 struct WellFormed;
 
 impl<'de> Deserialize<'de> for WellFormed {
@@ -345,7 +350,10 @@ impl<'de> Visitor<'de> for WellFormed {
         Ok(self)
     }
 
-    fn visit_str<E>(self, _: &str) -> Result<Self, E> {
+    fn visit_str<E: Error>(self, text: &str) -> Result<Self, E> {
+        if text.len() > MAX_TEXT_BYTES {
+            return Err(E::custom(TOO_LONG));
+        }
         Ok(self)
     }
 
@@ -364,6 +372,9 @@ impl<'de> Visitor<'de> for WellFormed {
         let mut keys = HashSet::new();
         let hasher = RandomState::new();
         while let Some(Key(key)) = map.next_key()? {
+            if key.len() > MAX_TEXT_BYTES {
+                return Err(A::Error::custom(TOO_LONG));
+            }
             if keys.len() == MAX_KEYS {
                 return Err(A::Error::custom(TOO_MANY));
             }

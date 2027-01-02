@@ -143,21 +143,27 @@ Largest valid documents, each padded to 16 MiB; "held" holds a snapshot of the s
 | 57 results per model | 2900 | 38 MiB | 61 MiB |
 | 2 × 64 tags of 2 characters and 2 results | 18400 | 43 MiB | 69 MiB |
 | model names of 200 characters, 10000 client names of 128 | 20000 | 31 MiB | 45 MiB |
+| 103287 tags of 64 times `İ` and 1 result per model | 20000 | 55 MiB | 94 MiB |
 
-Rejected documents and documents with a large unknown field; "held" holds the largest snapshot above (tags and results,
-27 MiB resident):
+Rejected documents and documents with a large unknown field. "Held" holds the largest snapshot above (the tags of `İ`,
+39 MiB resident; a character that takes more bytes in lower case):
 
 | Case | Answer | Growth alone | Growth held |
 | --- | --- | --- | --- |
-| one tag list of 5.6 million entries | `too many entries` | 16 MiB | 43 MiB |
-| data after a large document (14 MiB) | `data after the document` | 14 MiB | 43 MiB |
-| unknown list of numbers | loads | 16 MiB | 43 MiB |
-| unknown string with an escape | loads | 32 MiB | 59 MiB |
-| unknown list of objects with 20000 keys each | loads | 17 MiB | 43 MiB |
-| 125 nested unknown objects with 14909 keys each | loads | 52 MiB | 78 MiB |
+| a text of 16 MiB of byte `0x7f` in place of `schema` | `text too long` | 16 MiB | 55 MiB |
+| the same in place of `models` of a profile | `text too long` | 16 MiB | 56 MiB |
+| one tag list of 5.6 million entries | `too many entries` | 16 MiB | 55 MiB |
+| data after a large document (14 MiB) | `data after the document` | 14 MiB | 55 MiB |
+| unknown list of numbers | loads | 16 MiB | 55 MiB |
+| unknown string of 16 MiB with an escape | `text too long` | 32 MiB | 71 MiB |
+| unknown list of texts of 1024 bytes with an escape each | loads | 16 MiB | 55 MiB |
+| unknown list of objects with 20000 keys each | loads | 17 MiB | 55 MiB |
+| 125 nested unknown objects with 14909 keys each | loads | 52 MiB | 90 MiB |
 
-No case misses the target. The nested case reached 115 MiB alone while the first pass kept every key of the enclosing
-objects; it keeps a hash of each key now.
+No case misses the target. The largest growth is 94 MiB: the valid document with the tags of `İ` while a snapshot of it
+is held, 2 MiB below the target. Before texts were limited to 1024 bytes, a long text in place of another type took more
+than 200 MiB, because the error message of `serde_json` copied it. The nested case reached 115 MiB alone while the first
+pass kept every key of the enclosing objects; it keeps a hash of each key now.
 
 ## Task 2.8: ready-made model b2
 

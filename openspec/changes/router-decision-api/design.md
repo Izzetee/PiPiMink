@@ -637,11 +637,20 @@ The following rules also hold, and the builder follows them:
 - **Times** have one form, `YYYY-MM-DDTHH:MM:SSZ`: UTC, whole seconds, upper case, seconds 00 to 59. Offsets,
   fractions, lower case and leap seconds are invalid. The builder converts to UTC and cuts to whole seconds; the 180 days
   of D6 are compared in whole seconds.
-- **Numbers** that do not fit a 64-bit float make the document invalid anywhere, also in an unknown field.
-- **Reading** stops at the first entry beyond a limit: 64 tags per list, 40 terms, 200 models of a profile, 100 profiles,
-  10000 clients, 20000 models, 57 categories and 57 benchmarks of a model. No object, also below an unknown field, has
-  more than 20000 keys, and objects and lists are nested at most 127 levels deep, the document included. No object uses
-  a key twice.
+- **Numbers** must be finite for the router's JSON reader, anywhere, also in an unknown field. Above 1e308 it may refuse
+  a number that would just fit, depending on its spelling. The builder writes scores, margins and counts only, so it
+  never comes near.
+- **Texts**, keys included and also below an unknown field, have at most 1024 bytes after decoding.
+- **Reading** has two steps. A first pass over the whole document checks syntax, repeated keys, nesting (objects and
+  lists at most 127 levels deep, the document included), numbers, the length of texts and the limit of 20000 keys per
+  object, and stores no values. Only then are the fields read into the types, and that stops at the first entry beyond
+  the limit of a field: 64 tags per list, 40 terms, 200 models of a profile, 100 profiles, 10000 clients, 20000 models,
+  57 categories and 57 benchmarks of a model. When a document breaks several rules, which one is reported is not fixed;
+  it is rejected in every case.
+- **Repeated keys.** No object uses a key twice. The first pass compares 64-bit hashes of the keys with a random seed,
+  so a repeated key is always found; the chance that it refuses a valid document is about 1 in 10^11 per object of 20000
+  keys, and the next fetch uses another seed.
+- **Tags.** The router keeps each tag list as one lower-cased text with line feeds between the tags.
 - **Terms** are judged after folding (D5): 3 to 64 characters, the first one a letter or digit, no white space at the
   end, and no two terms of one category equal. The router takes every alphabetic or numeric character as letter or
   digit; the builder keeps a term only when it starts with a Unicode letter or decimal digit, and drops one that breaks a

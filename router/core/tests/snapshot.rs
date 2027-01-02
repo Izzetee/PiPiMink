@@ -976,3 +976,35 @@ fn any_bytes() {
     }
     assert!(loaded > 0);
 }
+
+/// D14: no text is longer than 1024 bytes after decoding, also where it is ignored.
+#[test]
+fn texts_of_any_place() {
+    let later = |value: Value| {
+        let mut document = base();
+        document["later"] = json!([{"deep": value}]);
+        document
+    };
+    let longest = "é".repeat(512);
+    let longer = format!("{longest}a");
+    accepts(&later(json!(longest)));
+    accepts(&later(keyed(1, &json!(0), |_| longest.clone())));
+    rejects(&later(json!(longer)), TooLong);
+    rejects(&later(keyed(1, &json!(0), |_| longer.clone())), TooLong);
+    // Counted after decoding: 1024 escapes are 6144 bytes in the document and 1024 afterwards.
+    let text = base().to_string();
+    let escaped = |count| format!("{{\"later\":\"{}\",{}", "\\u007f".repeat(count), &text[1..]);
+    assert_eq!(kind(Snapshot::from_bytes(escaped(1024).as_bytes())), None);
+    rejects_text(&escaped(1025), TooLong);
+    // Where another type is expected, the text is not handed to an error message.
+    for pointer in ["/schema", "/profiles/p/models"] {
+        rejects(&with(pointer, json!("\u{7f}".repeat(2000))), TooLong);
+    }
+}
+
+#[test]
+fn tags_are_lower_cased_character_by_character() {
+    let document = with("/models/m/strengths", json!(["ΟΔΟΣ"]));
+    let snapshot = load(&document).expect("tags");
+    assert!(snapshot.document().models["m"].strength_contains("οδοσ"));
+}
