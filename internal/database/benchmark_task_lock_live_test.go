@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -24,7 +25,7 @@ func overlap(t *testing.T, db *DB, first benchmark.BenchmarkTaskConfig, second f
 	read, release := make(chan struct{}), make(chan struct{})
 	firstDone, secondDone := make(chan error, 1), make(chan error, 1)
 	go func() {
-		firstDone <- db.SaveBenchmarkTaskConfig(first.TaskID, func(stored *benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error) {
+		firstDone <- db.SaveBenchmarkTaskConfig(context.Background(), first.TaskID, func(stored *benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error) {
 			out, err := prepared(first)(stored)
 			close(read)
 			<-release
@@ -57,7 +58,7 @@ func lockTask() benchmark.BenchmarkTaskConfig {
 }
 
 func save(db *DB, in benchmark.BenchmarkTaskConfig) error {
-	return db.SaveBenchmarkTaskConfig(in.TaskID, prepared(in))
+	return db.SaveBenchmarkTaskConfig(context.Background(), in.TaskID, prepared(in))
 }
 
 // An old-form save must not write back the weight it read before another save.
@@ -106,7 +107,7 @@ func TestLiveBenchmarkTasks_DeleteAndResetWaitForSave(t *testing.T) {
 	db := migratedDB(t)
 	defaults := benchmark.DefaultTaskConfigs()
 	require.NoError(t, save(db, lockTask()))
-	first, second := overlap(t, db, lockTask(), func() error { return db.DeleteBenchmarkTaskConfig("own", defaults) })
+	first, second := overlap(t, db, lockTask(), func() error { return db.DeleteBenchmarkTaskConfig(context.Background(), "own", defaults) })
 	require.NoError(t, first)
 	require.NoError(t, second)
 	require.Empty(t, rows(t, db, `SELECT task_id FROM benchmark_task_configs`))
@@ -114,7 +115,7 @@ func TestLiveBenchmarkTasks_DeleteAndResetWaitForSave(t *testing.T) {
 	edited := defaults[0]
 	require.NoError(t, db.UpsertBenchmarkTaskConfig(edited))
 	edited.Prompt = "mine"
-	first, second = overlap(t, db, edited, func() error { return db.DeleteBenchmarkTaskConfig(edited.TaskID, defaults) })
+	first, second = overlap(t, db, edited, func() error { return db.DeleteBenchmarkTaskConfig(context.Background(), edited.TaskID, defaults) })
 	require.NoError(t, first)
 	require.NoError(t, second)
 	require.Equal(t, defaults[0].Prompt, storedTask(t, db, edited.TaskID).Prompt)
@@ -133,4 +134,78 @@ func TestLiveBenchmarkTasks_UnreadableChecks(t *testing.T) {
 	cfgs, err := db.GetBenchmarkTaskConfigs()
 	require.NoError(t, err)
 	require.Empty(t, cfgs)
+}
+
+// A criterion that cannot be read makes the whole task unusable, not a shorter one.
+func TestLiveBenchmarkTasks_UnreadableCriteria(t *testing.T) {
+	db := migratedDB(t)
+	defaults := benchmark.DefaultTaskConfigs()
+	builtin := defaults[0]
+	require.NoError(t, db.UpsertBenchmarkTaskConfig(builtin))
+	require.NoError(t, save(db, lockTask()))
+	for _, criteria := range []string{
+		`[{"Name":"n","Description":"kept"},{"Name":"m","Description":5}]`,
+		`[{"Name":"n","Description":"kept"},"m"]`,
+		`{"Name":"n"}`,
+	} {
+		_, err := db.Exec(`UPDATE benchmark_task_configs SET judge_criteria = $1::jsonb`, criteria)
+		require.NoError(t, err)
+		before := rows(t, db, `SELECT t::text FROM benchmark_task_configs t ORDER BY task_id`)
+
+		cfgs, err := db.GetBenchmarkTaskConfigs()
+		require.NoError(t, err)
+		require.Empty(t, cfgs, criteria)
+		err = save(db, lockTask())
+		require.ErrorContains(t, err, `"own"`, criteria)
+		require.NotContains(t, err.Error(), "kept")
+		require.Equal(t, before, rows(t, db, `SELECT t::text FROM benchmark_task_configs t ORDER BY task_id`))
+	}
+
+	require.NoError(t, db.DeleteBenchmarkTaskConfig(context.Background(), builtin.TaskID, defaults))
+	require.NoError(t, db.DeleteBenchmarkTaskConfig(context.Background(), "own", defaults))
+	cfgs, err := db.GetBenchmarkTaskConfigs()
+	require.NoError(t, err)
+	require.Len(t, cfgs, 1)
+	require.Equal(t, builtin.TaskID, cfgs[0].TaskID)
+}
+
+func TestLiveBenchmarkTasks_EmptyCriteria(t *testing.T) {
+	db := migratedDB(t)
+	require.NoError(t, save(db, lockTask()))
+	for _, criteria := range []string{`NULL`, `'null'::jsonb`, `'[]'::jsonb`} {
+		_, err := db.Exec(`UPDATE benchmark_task_configs SET judge_criteria = ` + criteria)
+		require.NoError(t, err)
+		require.Empty(t, storedTask(t, db, "own").JudgeCriteria, criteria)
+	}
+}
+
+// A caller that gives up stops waiting for the lock.
+func TestLiveBenchmarkTasks_CancelledWaitEnds(t *testing.T) {
+	db := migratedDB(t)
+	for name, wait := range map[string]func(context.Context) error{
+		"save": func(ctx context.Context) error {
+			return db.SaveBenchmarkTaskConfig(ctx, "own", prepared(lockTask()))
+		},
+		"delete": func(ctx context.Context) error { return db.DeleteBenchmarkTaskConfig(ctx, "own", nil) },
+	} {
+		tx, err := db.Begin()
+		require.NoError(t, err)
+		_, err = tx.Exec(`SELECT 1 FROM benchmark_settings WHERE id = 1 FOR UPDATE`)
+		require.NoError(t, err)
+
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		go func() { done <- wait(ctx) }()
+		time.Sleep(200 * time.Millisecond)
+		cancel()
+		select {
+		case err := <-done:
+			require.Error(t, err, name)
+			require.NoError(t, tx.Rollback())
+		case <-time.After(5 * time.Second):
+			require.NoError(t, tx.Rollback())
+			require.Error(t, <-done, name)
+			t.Fatalf("%s still waited after its context was cancelled", name)
+		}
+	}
 }

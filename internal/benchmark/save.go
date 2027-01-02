@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -15,6 +16,7 @@ const (
 	maxCriteria             = 20
 	maxCriterionName        = 100
 	maxCriterionDescription = 2000
+	maxTaskID               = 200
 )
 
 // The error texts are the codes the API answers with.
@@ -24,6 +26,7 @@ var (
 	ErrInvalidWeight      = errors.New("invalid_weight")
 	ErrNoYardstick        = errors.New("no_yardstick")
 	ErrInvalidText        = errors.New("invalid_text")
+	ErrInvalidTaskID      = errors.New("invalid_task_id")
 )
 
 // ValidateText rejects the NUL character, which the store cannot hold, in every text of a task. It
@@ -54,6 +57,10 @@ func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (Benchmark
 	var old BenchmarkTaskConfig
 	if stored != nil {
 		old = *stored
+	}
+	// A stored id stays usable, whatever it looks like.
+	if stored == nil && (utf8.RuneCountInString(in.TaskID) > maxTaskID || strings.ContainsFunc(in.TaskID, unicode.IsControl)) {
+		return in, ErrInvalidTaskID
 	}
 	if tooLarge(in, old, stored != nil) {
 		return in, ErrTaskTooLarge

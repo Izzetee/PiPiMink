@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -641,5 +642,72 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_CheckRoundTrip() {
 		code, body, again := s.saveTask(read, *saved)
 		s.Require().Equal(http.StatusOK, code, check+" "+body)
 		s.Equal(saved.Checks, again.Checks, check)
+	}
+}
+
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_TaskID() {
+	long := strings.Repeat("ü", 201)
+	for name, c := range map[string]struct {
+		id     string
+		stored bool
+		ok     bool
+	}{
+		"at the limit":      {id: strings.Repeat("ü", 200), ok: true},
+		"too long":          {id: long},
+		"line break":        {id: "a\nb"},
+		"delete character":  {id: "a\x7fb"},
+		"stored long id":    {id: long, stored: true, ok: true},
+		"stored control id": {id: "a\nb", stored: true, ok: true},
+	} {
+		cfg := judgedTask(benchmark.JudgeCriterion{Name: "n"})
+		cfg.TaskID = c.id
+		var stored []benchmark.BenchmarkTaskConfig
+		if c.stored {
+			stored = append(stored, cfg)
+		}
+		code, body, saved := s.saveTask(taskJSON(cfg), stored...)
+		if c.ok {
+			s.Equal(http.StatusOK, code, name)
+			s.NotNil(saved, name)
+			continue
+		}
+		s.Equal(http.StatusBadRequest, code, name)
+		s.Equal(`{"error":"invalid_task_id"}`, body, name)
+		s.Nil(saved, name)
+	}
+}
+
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_LogShortensID() {
+	s.mockDB.On("GetBenchmarkTaskConfigs").Return([]benchmark.BenchmarkTaskConfig(nil), errors.New("down"))
+	cfg := judgedTask(benchmark.JudgeCriterion{Name: "n"})
+	cfg.TaskID = strings.Repeat("a", 5000)
+	var logs bytes.Buffer
+	log.SetOutput(&logs)
+	defer log.SetOutput(os.Stderr)
+	req, _ := http.NewRequest("POST", "/admin/benchmark-tasks", strings.NewReader(taskJSON(cfg)))
+	req.Header.Set("X-API-Key", "test-admin-key")
+	s.server.GetRouter().ServeHTTP(s.recorder, req)
+
+	s.Equal(http.StatusInternalServerError, s.recorder.Code)
+	s.Contains(logs.String(), `"`+strings.Repeat("a", 200)+`"`)
+	s.NotContains(logs.String(), strings.Repeat("a", 201))
+}
+
+// A save and a delete end with their request.
+func (s *ServerTestSuite) TestBenchmarkTaskChanges_UseRequestContext() {
+	s.mockDB.On("GetBenchmarkTaskConfigs").Return([]benchmark.BenchmarkTaskConfig(nil), nil)
+	s.mockDB.On("UpsertBenchmarkTaskConfig", mock.Anything).Return(nil)
+	s.mockDB.On("DeleteBenchmarkTaskConfig", "own", mock.Anything).Return(nil)
+	for _, req := range []*http.Request{
+		httptest.NewRequest("POST", "/admin/benchmark-tasks", strings.NewReader(taskJSON(judgedTask(benchmark.JudgeCriterion{Name: "n"})))),
+		httptest.NewRequest("DELETE", "/admin/benchmark-tasks/own", nil),
+	} {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		req.Header.Set("X-API-Key", "test-admin-key")
+		s.mockDB.taskCtx = nil
+		s.server.GetRouter().ServeHTTP(httptest.NewRecorder(), req.WithContext(ctx))
+		s.Require().NotNil(s.mockDB.taskCtx, req.Method)
+		s.Error(s.mockDB.taskCtx.Err(), req.Method)
 	}
 }

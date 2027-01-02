@@ -36,8 +36,8 @@ type DatabaseInterface interface {
 	// Benchmark task config methods
 	SeedBenchmarkTasksIfEmpty(defaults []benchmark.BenchmarkTaskConfig) error
 	GetBenchmarkTaskConfigs() ([]benchmark.BenchmarkTaskConfig, error)
-	SaveBenchmarkTaskConfig(taskID string, prepare func(stored *benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error)) error
-	DeleteBenchmarkTaskConfig(taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error
+	SaveBenchmarkTaskConfig(ctx context.Context, taskID string, prepare func(stored *benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error)) error
+	DeleteBenchmarkTaskConfig(ctx context.Context, taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error
 
 	// System prompt methods
 	SeedSystemPromptsIfEmpty(defaults map[string]string) error

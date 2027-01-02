@@ -888,8 +888,9 @@ Coordinator decisions, reversible. They fill gaps of this plan.
   `400 no_yardstick` applies only to a save with `enabled: true`.
 - **C7 Pattern size (task 2.2).** 500 characters do not bound the matching time. A `matches` pattern whose compiled
   program (Go `regexp/syntax`) has more than 150 instructions is `400 invalid_check`; a plain literal reaches that at
-  149 characters. Measured on 2 cores with 256 KiB answers and patterns built to be slow: the slowest took 0.14 s at 50
-  instructions, 0.27 s at 100, 0.39 s at 150, 0.51 s at 200 and 1.5 s at 500. Ten checks at the limit stay below 4 s.
+  149 characters. Measured on 2 cores with 256 KiB answers and patterns built to be slow: the slowest took 0.39 s at 150
+  instructions in the implementer's run and 0.56 s in the security review, which measured 5.3 s for ten in sequence.
+  At 500 instructions a single one took 1.5 s.
 - **C8 Check values (task 2.2).** `valid_json` has no value: it may be missing, `null` or the empty string and is stored
   and returned as the empty string; any other value is refused. Every other kind requires one. Counts take a whole
   number, as a number or a string (the API returns a string); the other kinds take a string, which may be empty only for
@@ -897,6 +898,12 @@ Coordinator decisions, reversible. They fill gaps of this plan.
 - **C9 One change at a time (task 2.2).** A save reads, checks and writes its task in one transaction under the row lock
   of `benchmark_settings`, which reset, delete and seeding take too, so they run one after the other in all processes.
   A NUL character in a text of a task is `400 invalid_text`.
+- **C10 Task ids (task 2.2).** A new task id has at most 200 characters and no control characters, else
+  `400 invalid_task_id`. The id of a stored task stays usable and savable. The log of a failed save shortens it.
+- **C11 Unreadable rows (task 2.2).** Stored `judge_criteria` or `checks` that cannot be decoded make the task
+  unreadable: it is left out and logged by its id, and a save of it is `500` and writes nothing. SQL `NULL` and JSON
+  `null` criteria are empty criteria. Delete and reset work on such a row. Save and delete end with their request, after
+  30 s at the latest.
 - **For 2.3: small weights.** D3 allows every weight above 0, so a save keeps tiny ones. The answer score divides all
   weights by the largest one before it sums them.
 - **Upgrade wait (for the upgrade notes of task 5.5).** The `ALTER TABLE` of migration 2 waits behind a long reader of

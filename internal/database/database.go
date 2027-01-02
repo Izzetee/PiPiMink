@@ -62,6 +62,12 @@ type execQuerier interface {
 	QueryRow(query string, args ...any) *sql.Row
 }
 
+// contextExecQuerier is what a change of the benchmark tasks needs from *sql.DB or *sql.Tx.
+type contextExecQuerier interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // initSchema is the baseline schema (migration 1). It is idempotent and returns every error it
 // meets, so the migration transaction rolls back instead of recording a half-applied schema.
 func initSchema(q execQuerier) error {
@@ -679,9 +685,9 @@ const selectBenchmarkTasks = `
 	       expectation, good_example, bad_example, strip_markdown, checks
 	FROM benchmark_task_configs`
 
-// errUnreadableChecks marks a stored task that must neither be scored nor overwritten: without its
-// checks it is not the task the operator wrote.
-var errUnreadableChecks = errors.New("unreadable checks")
+// errUnreadableTask marks a stored task that must neither be scored nor overwritten: without all of
+// its criteria and checks it is not the task the operator wrote.
+var errUnreadableTask = errors.New("unreadable benchmark task")
 
 func scanBenchmarkTask(row interface{ Scan(...any) error }) (benchmark.BenchmarkTaskConfig, error) {
 	var c benchmark.BenchmarkTaskConfig
@@ -697,11 +703,10 @@ func scanBenchmarkTask(row interface{ Scan(...any) error }) (benchmark.Benchmark
 		return c, err
 	}
 	c.UpdatedAt = updatedAt.Format(time.RFC3339)
-	if len(criteriaJSON) > 0 && string(criteriaJSON) != "null" {
-		_ = json.Unmarshal(criteriaJSON, &c.JudgeCriteria)
-	}
-	if err := json.Unmarshal(checksJSON, &c.Checks); err != nil {
-		return c, fmt.Errorf("%w of benchmark task %q", errUnreadableChecks, c.TaskID)
+	// SQL NULL is selected as JSON null; both mean no criteria. The decode errors may quote task
+	// text, so they are not passed on.
+	if json.Unmarshal(criteriaJSON, &c.JudgeCriteria) != nil || json.Unmarshal(checksJSON, &c.Checks) != nil {
+		return c, fmt.Errorf("%w %.200q", errUnreadableTask, c.TaskID)
 	}
 	return c, nil
 }
@@ -717,7 +722,7 @@ func (db *DB) GetBenchmarkTaskConfigs() ([]benchmark.BenchmarkTaskConfig, error)
 	var cfgs []benchmark.BenchmarkTaskConfig
 	for rows.Next() {
 		c, err := scanBenchmarkTask(rows)
-		if errors.Is(err, errUnreadableChecks) {
+		if errors.Is(err, errUnreadableTask) {
 			log.Printf("db: %v, left out", err)
 			continue
 		}
@@ -735,15 +740,15 @@ func (db *DB) GetBenchmarkTaskConfigs() ([]benchmark.BenchmarkTaskConfig, error)
 
 // changeBenchmarkTasks runs change in a transaction under the row lock of the benchmark settings,
 // so that saves, resets, deletes and the seeding of all processes run one after the other.
-func (db *DB) changeBenchmarkTasks(change func(tx *sql.Tx) error) error {
-	ctx, cancel := context.WithTimeout(context.Background(), seedTimeout)
+func (db *DB) changeBenchmarkTasks(parent context.Context, change func(ctx context.Context, tx *sql.Tx) error) error {
+	ctx, cancel := context.WithTimeout(parent, seedTimeout)
 	defer cancel()
 	tx, err := db.lockBenchmarkSettings(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := change(tx); err != nil {
+	if err := change(ctx, tx); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
@@ -754,10 +759,10 @@ func (db *DB) changeBenchmarkTasks(change func(tx *sql.Tx) error) error {
 
 // SaveBenchmarkTaskConfig hands the stored task of that id to prepare, nil for a new one, and
 // writes what it returns. No other change of the tasks happens between the two.
-func (db *DB) SaveBenchmarkTaskConfig(taskID string, prepare func(stored *benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error)) error {
-	return db.changeBenchmarkTasks(func(tx *sql.Tx) error {
+func (db *DB) SaveBenchmarkTaskConfig(ctx context.Context, taskID string, prepare func(stored *benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error)) error {
+	return db.changeBenchmarkTasks(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		var stored *benchmark.BenchmarkTaskConfig
-		c, err := scanBenchmarkTask(tx.QueryRow(selectBenchmarkTasks+` WHERE task_id=$1`, taskID))
+		c, err := scanBenchmarkTask(tx.QueryRowContext(ctx, selectBenchmarkTasks+` WHERE task_id=$1`, taskID))
 		switch {
 		case err == nil:
 			stored = &c
@@ -768,19 +773,19 @@ func (db *DB) SaveBenchmarkTaskConfig(taskID string, prepare func(stored *benchm
 		if err != nil {
 			return err
 		}
-		return upsertBenchmarkTask(tx, cfg)
+		return upsertBenchmarkTask(ctx, tx, cfg)
 	})
 }
 
 // UpsertBenchmarkTaskConfig inserts or replaces a benchmark task config row as given. A save by the
 // operator goes through SaveBenchmarkTaskConfig.
 func (db *DB) UpsertBenchmarkTaskConfig(cfg benchmark.BenchmarkTaskConfig) error {
-	return upsertBenchmarkTask(db.DB, cfg)
+	return upsertBenchmarkTask(context.Background(), db.DB, cfg)
 }
 
 // upsertBenchmarkTask writes a task row. Of the fields of migration 2 it writes only those that are
 // not nil; the others keep their stored value.
-func upsertBenchmarkTask(q execQuerier, cfg benchmark.BenchmarkTaskConfig) error {
+func upsertBenchmarkTask(ctx context.Context, q contextExecQuerier, cfg benchmark.BenchmarkTaskConfig) error {
 	criteriaJSON, err := json.Marshal(cfg.JudgeCriteria)
 	if err != nil {
 		return fmt.Errorf("error marshalling judge criteria: %w", err)
@@ -814,7 +819,7 @@ func upsertBenchmarkTask(q execQuerier, cfg benchmark.BenchmarkTaskConfig) error
 		add("checks", string(checksJSON))
 	}
 	// Only fixed column names and placeholders are put into the statement.
-	_, err = q.Exec(`
+	_, err = q.ExecContext(ctx, `
 		INSERT INTO benchmark_task_configs
 			(task_id, category, prompt, scoring_method, expected_answer, judge_criteria, judge_strictness, enabled, is_builtin, updated_at`+columns.String()+`)
 		VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,NOW()`+values.String()+`)
@@ -835,16 +840,16 @@ func upsertBenchmarkTask(q execQuerier, cfg benchmark.BenchmarkTaskConfig) error
 
 // DeleteBenchmarkTaskConfig removes a custom (non-builtin) task or resets a builtin task to its defaults.
 // If the task is builtin, defaults must be provided so the row can be restored.
-func (db *DB) DeleteBenchmarkTaskConfig(taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error {
-	return db.changeBenchmarkTasks(func(tx *sql.Tx) error {
-		return deleteBenchmarkTask(tx, taskID, defaultCfgs)
+func (db *DB) DeleteBenchmarkTaskConfig(ctx context.Context, taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error {
+	return db.changeBenchmarkTasks(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		return deleteBenchmarkTask(ctx, tx, taskID, defaultCfgs)
 	})
 }
 
-func deleteBenchmarkTask(q execQuerier, taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error {
+func deleteBenchmarkTask(ctx context.Context, q contextExecQuerier, taskID string, defaultCfgs []benchmark.BenchmarkTaskConfig) error {
 	// Check if builtin.
 	var isBuiltin bool
-	err := q.QueryRow(`SELECT is_builtin FROM benchmark_task_configs WHERE task_id=$1`, taskID).Scan(&isBuiltin)
+	err := q.QueryRowContext(ctx, `SELECT is_builtin FROM benchmark_task_configs WHERE task_id=$1`, taskID).Scan(&isBuiltin)
 	if err == sql.ErrNoRows {
 		return nil // already gone
 	}
@@ -853,7 +858,7 @@ func deleteBenchmarkTask(q execQuerier, taskID string, defaultCfgs []benchmark.B
 	}
 
 	if !isBuiltin {
-		_, err = q.Exec(`DELETE FROM benchmark_task_configs WHERE task_id=$1`, taskID)
+		_, err = q.ExecContext(ctx, `DELETE FROM benchmark_task_configs WHERE task_id=$1`, taskID)
 		return err
 	}
 
@@ -866,7 +871,7 @@ func deleteBenchmarkTask(q execQuerier, taskID string, defaultCfgs []benchmark.B
 			var strip bool
 			d.Expectation, d.GoodExample, d.BadExample, d.StripMarkdown = &expectation, &good, &bad, &strip
 			d.Checks = []benchmark.Check{}
-			return upsertBenchmarkTask(q, d)
+			return upsertBenchmarkTask(ctx, q, d)
 		}
 	}
 	return fmt.Errorf("default config for builtin task %q not found", taskID)

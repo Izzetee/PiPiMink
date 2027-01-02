@@ -97,8 +97,8 @@ func TestLiveBenchmarkTasks_ResetClearsNewFields(t *testing.T) {
 	}
 	untouched := []benchmark.BenchmarkTaskConfig{storedTask(t, db, second.TaskID), storedTask(t, db, "own-2")}
 
-	require.NoError(t, db.DeleteBenchmarkTaskConfig(first.TaskID, defaults))
-	require.NoError(t, db.DeleteBenchmarkTaskConfig("own", defaults))
+	require.NoError(t, db.DeleteBenchmarkTaskConfig(context.Background(), first.TaskID, defaults))
+	require.NoError(t, db.DeleteBenchmarkTaskConfig(context.Background(), "own", defaults))
 
 	first.JudgeStrictness = benchmark.NormalizeStrictness(first.JudgeStrictness)
 	require.Equal(t, emptyFields(first), storedTask(t, db, first.TaskID))
