@@ -34,7 +34,7 @@ func (s *ServerTestSuite) TestHandleUpsertBenchmarkTask() {
 	s.mockDB.On("GetBenchmarkTaskConfigs").Return([]benchmark.BenchmarkTaskConfig{}, nil)
 	s.mockDB.On("UpsertBenchmarkTaskConfig", mock.Anything).Return(nil)
 
-	body, _ := json.Marshal(benchmark.BenchmarkTaskConfig{TaskID: "fizzbuzz", Category: "coding", ScoringMethod: "deterministic", ExpectedAnswer: "FizzBuzz"})
+	body, _ := json.Marshal(benchmark.BenchmarkTaskConfig{TaskID: "fizzbuzz", Category: "coding", ScoringMethod: "deterministic"})
 	req, _ := http.NewRequest("POST", "/admin/benchmark-tasks", bytes.NewBuffer(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-API-Key", "test-admin-key")
@@ -314,8 +314,8 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_Checks() {
 		`[{"kind":"max_words","value":0}]`,
 		`[{"kind":"min_words","value":"100000"}]`,
 		`[{"kind":"max_lines","value":100000}]`,
-		`[{"kind":"valid_json"}]`,
-		`[{"kind":"matches","value":"` + long(500) + `"}]`,
+		`[{"kind":"valid_json","value":""}]`,
+		`[{"kind":"matches","value":"[` + long(498) + `]"}]`,
 		`[` + strings.Repeat(`{"kind":"contains","value":"a"},`, 9) + `{"kind":"contains","value":"a"}]`,
 	}
 	for _, checks := range valid {
@@ -328,14 +328,13 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_Checks() {
 		`[{"kind":"contains"}]`,
 		`[{"kind":"contains","value":""}]`,
 		`[{"kind":"not_contains","value":"` + long(1001) + `"}]`,
-		`[{"kind":"equals","value":""}]`,
 		`[{"kind":"max_words"}]`,
 		`[{"kind":"max_words","value":-1}]`,
 		`[{"kind":"min_words","value":100001}]`,
 		`[{"kind":"max_lines","value":1.5}]`,
 		`[{"kind":"max_lines","value":"+1"}]`,
 		`[{"kind":"matches","value":"("}]`,
-		`[{"kind":"matches","value":"` + long(501) + `"}]`,
+		`[{"kind":"matches","value":"[` + long(499) + `]"}]`,
 		`[{"kind":"contains","value":"a","weight":0}]`,
 		`[{"kind":"contains","value":"a","weight":-1}]`,
 		`[{"kind":"contains","value":"a","weight":10.5}]`,
@@ -392,7 +391,12 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_Yardstick() {
 		"own format with check":         {save: format("own", "p", check), ok: true},
 		"unknown method":                {save: unknown},
 	} {
-		// Also when the operator only switches it off.
+		c.save.Enabled = false
+		code, _, saved := s.saveTask(taskJSON(c.save), c.stored...)
+		s.Equal(http.StatusOK, code, name+" switched off")
+		s.NotNil(saved, name+" switched off")
+
+		c.save.Enabled = true
 		code, body, saved := s.saveTask(taskJSON(c.save), c.stored...)
 		if c.ok {
 			s.Equal(http.StatusOK, code, name)
@@ -427,7 +431,6 @@ func (s *ServerTestSuite) TestLoadBenchmarkTasks_LeavesOutTasksWithoutYardstick(
 		builtinFormat[0],
 		judgedTask(benchmark.JudgeCriterion{Name: "n"}),
 		{TaskID: "fixed", ScoringMethod: "deterministic", ExpectedAnswer: "a", Enabled: true},
-		{TaskID: "other-method", ScoringMethod: "other", Enabled: true},
 	}
 	// Expectation, weights and checks have no effect on a judged task here.
 	kept[1].TaskID, kept[1].Checks = "judged", []benchmark.Check{{Kind: "valid_json"}}
@@ -441,6 +444,8 @@ func (s *ServerTestSuite) TestLoadBenchmarkTasks_LeavesOutTasksWithoutYardstick(
 		edited, checked, onlyExpectation,
 		{TaskID: "own-format", ScoringMethod: "format", Prompt: "SECRET-TEXT", Enabled: true},
 		{TaskID: "fixed-empty", ScoringMethod: "deterministic", Prompt: "SECRET-TEXT", Enabled: true},
+		{TaskID: "other-method", ScoringMethod: "other", Prompt: "SECRET-TEXT", ExpectedAnswer: "a", Enabled: true},
+		{TaskID: "line\nbreak", ScoringMethod: "deterministic", Enabled: true},
 	}
 	disabled := benchmark.BenchmarkTaskConfig{TaskID: "switched-off", ScoringMethod: "deterministic"}
 
@@ -459,19 +464,13 @@ func (s *ServerTestSuite) TestLoadBenchmarkTasks_LeavesOutTasksWithoutYardstick(
 		}
 		return ids
 	}
-	s.Equal(ids(benchmark.TasksFromConfigs(kept)), ids(tasks))
+	s.Equal([]string{"instruction-exact-word", "judged", "fixed"}, ids(tasks))
 	s.NotNil(tasks[0].FormatValidator)
 	s.NotContains(logs.String(), "SECRET-TEXT")
 	s.NotContains(logs.String(), "switched-off")
 	for _, c := range out {
-		var lines []string
-		for _, line := range strings.Split(logs.String(), "\n") {
-			if strings.HasSuffix(line, " "+c.TaskID) {
-				lines = append(lines, line)
-			}
-		}
-		s.Require().Len(lines, 1, c.TaskID)
-		s.Contains(lines[0], "benchmark: task without yardstick left out: "+c.TaskID)
+		line := fmt.Sprintf("benchmark: task without yardstick left out: %q\n", c.TaskID)
+		s.Equal(1, strings.Count(logs.String(), line), c.TaskID)
 	}
 	s.Equal(len(out), strings.Count(logs.String(), "left out"))
 }
@@ -484,4 +483,129 @@ func (s *ServerTestSuite) TestLoadBenchmarkTasks_AllLeftOut() {
 	tasks := s.server.loadBenchmarkTasksFromDB()
 	s.NotNil(tasks)
 	s.Empty(tasks)
+}
+
+// Neither a store error nor an empty table brings in the built-in tasks.
+func (s *ServerTestSuite) TestLoadBenchmarkTasks_NoFallback() {
+	for name, c := range map[string]struct {
+		cfgs []benchmark.BenchmarkTaskConfig
+		err  error
+	}{
+		"store error": {err: errors.New("down")},
+		"empty":       {cfgs: []benchmark.BenchmarkTaskConfig{}},
+	} {
+		s.SetupTest()
+		s.mockDB.On("GetBenchmarkTaskConfigs").Return(c.cfgs, c.err)
+		var logs bytes.Buffer
+		log.SetOutput(&logs)
+		tasks := s.server.loadBenchmarkTasksFromDB()
+		log.SetOutput(os.Stderr)
+		s.NotNil(tasks, name)
+		s.Empty(tasks, name)
+		s.Contains(logs.String(), "measuring nothing", name)
+	}
+}
+
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_ValueTypes() {
+	save := func(checks string) (int, string) {
+		code, body, _ := s.saveTask(`{"task_id":"own","category":"coding","prompt":"p",
+			"scoring_method":"llm-judge","enabled":true,"checks":` + checks + `}`)
+		return code, body
+	}
+	for _, checks := range []string{
+		`[{"kind":"equals","value":""}]`,
+		`[{"kind":"valid_json","value":""}]`,
+		`[{"kind":"max_words","value":"7"}]`,
+		`[{"kind":"max_words","value":7}]`,
+	} {
+		code, _ := save(checks)
+		s.Equal(http.StatusOK, code, checks)
+	}
+	for _, checks := range []string{
+		`[{"kind":"equals"}]`,
+		`[{"kind":"equals","value":null}]`,
+		`[{"kind":"valid_json"}]`,
+		`[{"kind":"contains","value":5}]`,
+		`[{"kind":"not_contains","value":true}]`,
+		`[{"kind":"equals","value":1}]`,
+		`[{"kind":"matches","value":1}]`,
+		`[{"kind":"valid_json","value":1}]`,
+		`[{"kind":"max_words","value":true}]`,
+		`[{"kind":"max_words","value":[1]}]`,
+		`[{"kind":"max_words","value":""}]`,
+		`[{"kind":"max_words","value":"1.0"}]`,
+		`[{"kind":"max_words","value":1e3}]`,
+		`[{"kind":1,"value":"a"}]`,
+		`[{"kind":"contains","value":"a","weight":"1"}]`,
+		`["contains"]`,
+		`[null]`,
+		`{"kind":"contains","value":"a"}`,
+		`"contains"`,
+	} {
+		code, body := save(checks)
+		s.Equal(http.StatusBadRequest, code, checks)
+		s.Equal(`{"error":"invalid_check"}`, body, checks)
+	}
+}
+
+// The limit is the size of the compiled program: a literal of n characters has n+2 instructions.
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_PatternSize() {
+	for length, want := range map[int]int{148: http.StatusOK, 149: http.StatusBadRequest} {
+		cfg := judgedTask()
+		cfg.Checks = []benchmark.Check{{Kind: "matches", Value: benchmark.CheckValue(strings.Repeat("a", length))}}
+		code, body, _ := s.saveTask(taskJSON(cfg))
+		s.Equal(want, code, length)
+		if want != http.StatusOK {
+			s.Equal(`{"error":"invalid_check"}`, body)
+		}
+	}
+}
+
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_DescriptionOverLimit() {
+	long := strings.Repeat("ü", 2001)
+	stored := judgedTask(
+		benchmark.JudgeCriterion{Name: "a", Description: long},
+		benchmark.JudgeCriterion{Name: "b", Description: "short"},
+	)
+	code, _, _ := s.saveTask(taskJSON(stored), stored)
+	s.Equal(http.StatusOK, code)
+	for _, criteria := range [][]benchmark.JudgeCriterion{
+		{{Name: "a", Description: long}, {Name: "b", Description: long}},
+		{{Name: "c", Description: long}},
+	} {
+		code, body, saved := s.saveTask(taskJSON(judgedTask(criteria...)), stored)
+		s.Equal(http.StatusBadRequest, code)
+		s.Equal(`{"error":"task_too_large"}`, body)
+		s.Nil(saved)
+	}
+}
+
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_NUL() {
+	for name, set := range map[string]func(*benchmark.BenchmarkTaskConfig, string){
+		"task_id":               func(c *benchmark.BenchmarkTaskConfig, v string) { c.TaskID = v },
+		"category":              func(c *benchmark.BenchmarkTaskConfig, v string) { c.Category = v },
+		"prompt":                func(c *benchmark.BenchmarkTaskConfig, v string) { c.Prompt = v },
+		"scoring_method":        func(c *benchmark.BenchmarkTaskConfig, v string) { c.ScoringMethod = v },
+		"expected_answer":       func(c *benchmark.BenchmarkTaskConfig, v string) { c.ExpectedAnswer = v },
+		"expectation":           func(c *benchmark.BenchmarkTaskConfig, v string) { c.Expectation = &v },
+		"good_example":          func(c *benchmark.BenchmarkTaskConfig, v string) { c.GoodExample = &v },
+		"bad_example":           func(c *benchmark.BenchmarkTaskConfig, v string) { c.BadExample = &v },
+		"criterion name":        func(c *benchmark.BenchmarkTaskConfig, v string) { c.JudgeCriteria[0].Name = v },
+		"criterion description": func(c *benchmark.BenchmarkTaskConfig, v string) { c.JudgeCriteria[0].Description = v },
+		"check kind": func(c *benchmark.BenchmarkTaskConfig, v string) {
+			c.Checks = []benchmark.Check{{Kind: v, Value: "a"}}
+		},
+		"check value": func(c *benchmark.BenchmarkTaskConfig, v string) {
+			c.Checks = []benchmark.Check{{Kind: "contains", Value: benchmark.CheckValue(v)}}
+		},
+	} {
+		cfg := judgedTask(benchmark.JudgeCriterion{Name: "n"})
+		cfg.Enabled = false
+		set(&cfg, "a\x00b")
+		code, body, saved := s.saveTask(taskJSON(cfg))
+		s.Equal(http.StatusBadRequest, code, name)
+		s.Equal(`{"error":"invalid_text"}`, body, name)
+		s.Nil(saved, name)
+		s.mockDB.AssertNotCalled(s.T(), "GetBenchmarkTaskConfigs")
+	}
 }

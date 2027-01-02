@@ -3,6 +3,7 @@ package benchmark
 import (
 	"errors"
 	"slices"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -22,10 +23,32 @@ var (
 	ErrDuplicateCriterion = errors.New("duplicate_criterion")
 	ErrInvalidWeight      = errors.New("invalid_weight")
 	ErrNoYardstick        = errors.New("no_yardstick")
+	ErrInvalidText        = errors.New("invalid_text")
 )
 
+// ValidateText rejects the NUL character, which the store cannot hold, in every text of a task. It
+// runs before the store is asked for the task.
+func ValidateText(c BenchmarkTaskConfig) error {
+	texts := []string{c.TaskID, c.Category, c.Prompt, c.ScoringMethod, c.ExpectedAnswer}
+	for _, p := range []*string{c.Expectation, c.GoodExample, c.BadExample} {
+		if p != nil {
+			texts = append(texts, *p)
+		}
+	}
+	for _, j := range c.JudgeCriteria {
+		texts = append(texts, j.Name, j.Description)
+	}
+	for _, k := range c.Checks {
+		texts = append(texts, k.Kind, string(k.Value))
+	}
+	if slices.ContainsFunc(texts, func(s string) bool { return strings.ContainsRune(s, 0) }) {
+		return ErrInvalidText
+	}
+	return nil
+}
+
 // PrepareSave checks a save against the stored task of the same id (nil for a new one) and returns
-// what to store. A criterion without weight gets the stored one of that name. The other new fields
+// what to store. Only a task that is switched on needs a yardstick. A criterion without weight gets the stored one of that name. The other new fields
 // stay nil when not given, which the store keeps. The error never holds task text.
 func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (BenchmarkTaskConfig, error) {
 	var old BenchmarkTaskConfig
@@ -64,7 +87,7 @@ func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (Benchmark
 	if result.Checks == nil {
 		result.Checks = old.Checks
 	}
-	if !hasYardstick(result) {
+	if result.Enabled && !hasYardstick(result) {
 		return in, ErrNoYardstick
 	}
 	return in, nil
@@ -96,7 +119,7 @@ func tooLarge(in, old BenchmarkTaskConfig, exists bool) bool {
 			return true
 		}
 		if utf8.RuneCountInString(c.Description) > maxCriterionDescription &&
-			!slices.ContainsFunc(old.JudgeCriteria, func(o JudgeCriterion) bool { return o.Description == c.Description }) {
+			!slices.ContainsFunc(old.JudgeCriteria, func(o JudgeCriterion) bool { return o.Name == c.Name && o.Description == c.Description }) {
 			return true
 		}
 	}

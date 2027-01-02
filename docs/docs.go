@@ -142,7 +142,7 @@ const docTemplate = `{
         },
         "/admin/benchmark-tasks": {
             "post": {
-                "description": "Creates or updates a task. A missing or null field among expectation, good_example, bad_example, strip_markdown and checks keeps the stored value; an empty string, empty list or false clears it. A criterion without Weight keeps the weight of the stored criterion of that name.\nA check has a kind (contains, not_contains, equals, max_words, min_words, max_lines, valid_json, matches), a value and an optional weight above 0 to 10. This check counts exactly as written, even if it contradicts your expectation.\nLimits in characters: prompt 32000, expectation and expected answer 8000, each example 16000; at most 20 criteria (name 100, description 2000) and 10 checks. A stored value above its limit may be repeated unchanged.\nError codes: task_too_large, duplicate_criterion, invalid_weight (criterion), invalid_check, no_yardstick (nothing to score the task by, also when the save only switches it off).",
+                "description": "Creates or updates a task. A missing or null field among expectation, good_example, bad_example, strip_markdown and checks keeps the stored value; an empty string, empty list or false clears it. A criterion without Weight keeps the weight of the stored criterion of that name.\nA check has a kind (contains, not_contains, equals, max_words, min_words, max_lines, valid_json, matches), a value and an optional weight above 0 to 10. The value is required: for max_words, min_words and max_lines a whole number from 0 to 100000, as number or string; for the others a string, which may be empty for equals and valid_json. A matches pattern is RE2, at most 500 characters and 150 compiled instructions. This check counts exactly as written, even if it contradicts your expectation.\nLimits in characters: prompt 32000, expectation and expected answer 8000, each example 16000; at most 20 criteria (name 100, description 2000) and 10 checks. A stored value above its limit may be repeated unchanged.\nError codes: task_too_large, duplicate_criterion, invalid_weight (criterion), invalid_check, invalid_text (NUL character), no_yardstick (nothing to score an enabled task by; a task that is switched off may lack a yardstick).",
                 "consumes": [
                     "application/json"
                 ],
@@ -1651,15 +1651,15 @@ const docTemplate = `{
         "benchmark.JudgeCriterion": {
             "type": "object",
             "properties": {
-                "description": {
+                "Description": {
                     "description": "what the judge should look for",
                     "type": "string"
                 },
-                "name": {
+                "Name": {
                     "description": "short label, e.g. \"Correctness\"",
                     "type": "string"
                 },
-                "weight": {
+                "Weight": {
                     "description": "above 0 to 10; nil = 1",
                     "type": "number"
                 }

@@ -36,5 +36,5 @@ func PresentRunnerScores(c BenchmarkTaskConfig) bool {
 	case ScoringFormat:
 		return len(c.Checks) == 0 && builtinFormatPrompt(c.TaskID, c.Prompt)
 	}
-	return true
+	return false
 }

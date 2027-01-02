@@ -3,7 +3,7 @@ package benchmark
 import (
 	"encoding/json"
 	"errors"
-	"regexp"
+	"regexp/syntax"
 	"strconv"
 	"unicode/utf8"
 )
@@ -18,17 +18,33 @@ type Check struct {
 // CheckValue is the text or count a check compares with.
 type CheckValue string
 
-// UnmarshalJSON accepts a string, and a number for the counts.
-func (v *CheckValue) UnmarshalJSON(data []byte) error {
-	var n json.Number
-	if len(data) > 0 && data[0] != '"' {
-		if err := json.Unmarshal(data, &n); err != nil {
-			return err
-		}
-		*v = CheckValue(n)
-		return nil
+// UnmarshalJSON requires a value of the type of the kind: a count is a whole number, also written as
+// a string; every other kind takes a string. ValidateChecks judges the content.
+func (c *Check) UnmarshalJSON(data []byte) error {
+	var in struct {
+		Kind   string          `json:"kind"`
+		Value  json.RawMessage `json:"value"`
+		Weight *float64        `json:"weight"`
 	}
-	return json.Unmarshal(data, (*string)(v))
+	if err := json.Unmarshal(data, &in); err != nil || len(in.Value) == 0 || string(in.Value) == "null" {
+		return ErrInvalidCheck
+	}
+	var value string
+	if isCount(in.Kind) && in.Value[0] != '"' {
+		var n json.Number
+		if err := json.Unmarshal(in.Value, &n); err != nil {
+			return ErrInvalidCheck
+		}
+		value = string(n)
+	} else if err := json.Unmarshal(in.Value, &value); err != nil {
+		return ErrInvalidCheck
+	}
+	*c = Check{Kind: in.Kind, Value: CheckValue(value), Weight: in.Weight}
+	return nil
+}
+
+func isCount(kind string) bool {
+	return kind == "max_words" || kind == "min_words" || kind == "max_lines"
 }
 
 const (
@@ -36,7 +52,10 @@ const (
 	maxCheckValue   = 1000
 	maxCheckPattern = 500
 	maxCheckCount   = 100000
-	maxWeight       = 10
+	// maxPatternProgram bounds the compiled size of a pattern, which with the length of the answer
+	// decides the matching time (build note C7 of benchmark-v2).
+	maxPatternProgram = 150
+	maxWeight         = 10
 )
 
 // ErrInvalidCheck reports a check outside the kinds and bounds of design D3.
@@ -56,7 +75,8 @@ func ValidateChecks(checks []Check) error {
 			return ErrInvalidCheck
 		}
 		switch c.Kind {
-		case "contains", "not_contains", "equals":
+		case "equals", "valid_json":
+		case "contains", "not_contains":
 			if value == "" {
 				return ErrInvalidCheck
 			}
@@ -65,12 +85,8 @@ func ValidateChecks(checks []Check) error {
 			if n, err := strconv.ParseUint(value, 10, 32); err != nil || n > maxCheckCount {
 				return ErrInvalidCheck
 			}
-		case "valid_json":
 		case "matches":
-			if value == "" || length > maxCheckPattern {
-				return ErrInvalidCheck
-			}
-			if _, err := regexp.Compile(value); err != nil {
+			if value == "" || length > maxCheckPattern || !boundedPattern(value) {
 				return ErrInvalidCheck
 			}
 		default:
@@ -78,4 +94,14 @@ func ValidateChecks(checks []Check) error {
 		}
 	}
 	return nil
+}
+
+// boundedPattern tells whether pattern is RE2, as package regexp takes it, and small enough.
+func boundedPattern(pattern string) bool {
+	re, err := syntax.Parse(pattern, syntax.Perl)
+	if err != nil {
+		return false
+	}
+	prog, err := syntax.Compile(re.Simplify())
+	return err == nil && len(prog.Inst) <= maxPatternProgram
 }

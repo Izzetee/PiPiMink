@@ -48,11 +48,11 @@ const (
 )
 
 // JudgeCriterion is a single evaluation dimension for the LLM judge.
-// Name and Description have no JSON tags: their stored spelling is capitalised.
+// The capitalised JSON keys are the stored spelling.
 type JudgeCriterion struct {
-	Name        string   // short label, e.g. "Correctness"
-	Description string   // what the judge should look for
-	Weight      *float64 `json:",omitempty"` // above 0 to 10; nil = 1
+	Name        string   `json:"Name"`             // short label, e.g. "Correctness"
+	Description string   `json:"Description"`      // what the judge should look for
+	Weight      *float64 `json:"Weight,omitempty"` // above 0 to 10; nil = 1
 }
 
 // DefaultJudgeStrictness is the neutral judge-strictness level applied when a task

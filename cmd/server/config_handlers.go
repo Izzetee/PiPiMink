@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
-	"slices"
+	"strings"
 
 	"github.com/Izzetee/pipimink/internal/benchmark"
 
@@ -32,9 +33,9 @@ const maxTaskBody = 1 << 20
 //
 // @Summary      Save a benchmark task
 // @Description  Creates or updates a task. A missing or null field among expectation, good_example, bad_example, strip_markdown and checks keeps the stored value; an empty string, empty list or false clears it. A criterion without Weight keeps the weight of the stored criterion of that name.
-// @Description  A check has a kind (contains, not_contains, equals, max_words, min_words, max_lines, valid_json, matches), a value and an optional weight above 0 to 10. This check counts exactly as written, even if it contradicts your expectation.
+// @Description  A check has a kind (contains, not_contains, equals, max_words, min_words, max_lines, valid_json, matches), a value and an optional weight above 0 to 10. The value is required: for max_words, min_words and max_lines a whole number from 0 to 100000, as number or string; for the others a string, which may be empty for equals and valid_json. A matches pattern is RE2, at most 500 characters and 150 compiled instructions. This check counts exactly as written, even if it contradicts your expectation.
 // @Description  Limits in characters: prompt 32000, expectation and expected answer 8000, each example 16000; at most 20 criteria (name 100, description 2000) and 10 checks. A stored value above its limit may be repeated unchanged.
-// @Description  Error codes: task_too_large, duplicate_criterion, invalid_weight (criterion), invalid_check, no_yardstick (nothing to score the task by, also when the save only switches it off).
+// @Description  Error codes: task_too_large, duplicate_criterion, invalid_weight (criterion), invalid_check, invalid_text (NUL character), no_yardstick (nothing to score an enabled task by; a task that is switched off may lack a yardstick).
 // @Tags         benchmark
 // @Accept       json
 // @Produce      json
@@ -59,6 +60,11 @@ func (s *Server) handleUpsertBenchmarkTask(w http.ResponseWriter, r *http.Reques
 	}
 	var cfg benchmark.BenchmarkTaskConfig
 	if err := json.NewDecoder(bytes.NewReader(body)).Decode(&cfg); err != nil {
+		var wrongType *json.UnmarshalTypeError
+		if errors.Is(err, benchmark.ErrInvalidCheck) || errors.As(err, &wrongType) && strings.HasPrefix(wrongType.Field, "checks") {
+			http.Error(w, `{"error":"invalid_check"}`, http.StatusBadRequest)
+			return
+		}
 		http.Error(w, `{"error":"invalid JSON"}`, http.StatusBadRequest)
 		return
 	}
@@ -67,22 +73,23 @@ func (s *Server) handleUpsertBenchmarkTask(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	cfgs, err := s.db.GetBenchmarkTaskConfigs()
-	if err != nil {
-		http.Error(w, `{"error":"failed to load benchmark tasks"}`, http.StatusInternalServerError)
-		return
-	}
-	var stored *benchmark.BenchmarkTaskConfig
-	if i := slices.IndexFunc(cfgs, func(c benchmark.BenchmarkTaskConfig) bool { return c.TaskID == cfg.TaskID }); i >= 0 {
-		stored = &cfgs[i]
-	}
-	cfg, err = benchmark.PrepareSave(cfg, stored)
-	if err != nil {
+	if err := benchmark.ValidateText(cfg); err != nil {
 		http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusBadRequest)
 		return
 	}
 
-	if err := s.db.UpsertBenchmarkTaskConfig(cfg); err != nil {
+	var invalid error
+	err = s.db.SaveBenchmarkTaskConfig(cfg.TaskID, func(stored *benchmark.BenchmarkTaskConfig) (benchmark.BenchmarkTaskConfig, error) {
+		var out benchmark.BenchmarkTaskConfig
+		out, invalid = benchmark.PrepareSave(cfg, stored)
+		return out, invalid
+	})
+	if invalid != nil {
+		http.Error(w, `{"error":"`+invalid.Error()+`"}`, http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		log.Printf("benchmark: could not save task %q: %v", cfg.TaskID, err)
 		http.Error(w, `{"error":"failed to save task"}`, http.StatusInternalServerError)
 		return
 	}
