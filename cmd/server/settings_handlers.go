@@ -55,8 +55,12 @@ type getSettingsResponse struct {
 // handleGetSettings returns all settings grouped by category plus provider options.
 // Auth: admin (enforced by middleware)
 func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
+	s.settingsMutex.RLock()
+	settings := s.buildSettingsMap()
+	s.settingsMutex.RUnlock()
+
 	resp := getSettingsResponse{
-		Settings:        s.buildSettingsMap(),
+		Settings:        settings,
 		ProviderOptions: s.buildProviderOptions(),
 	}
 
@@ -191,6 +195,7 @@ func validateUserTokenTTLChanges(cfg *config.Config, changes []settingChange) er
 }
 
 // buildSettingsMap constructs the settings response from the registry and current config.
+// The caller holds settingsMutex.
 func (s *Server) buildSettingsMap() settingsMapResponse {
 	byCategory := config.RegistryByCategory()
 	toResponses := func(cat config.SettingCategory) []settingResponse {

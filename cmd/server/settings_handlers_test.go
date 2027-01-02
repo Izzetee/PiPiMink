@@ -1,7 +1,9 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
+	"os"
 	"sync"
 	"testing"
 	"time"
@@ -88,24 +90,58 @@ func TestSettingsPatchUserTokenTTLAccepted(t *testing.T) {
 	})
 }
 
-// Two patches that are each valid alone but contradictory together must not both apply.
+// Two patches that are each valid alone but contradictory together: exactly one applies.
 func TestSettingsPatchUserTokenTTLConcurrent(t *testing.T) {
-	r, _ := newTTLRig(t)
+	r, envPath := newTTLRig(t)
 	for range 20 {
+		require.NoError(t, os.WriteFile(envPath, []byte("A=1\n"), 0600))
 		r.config.UserTokenDefaultTTL = 100 * time.Hour
 		r.config.UserTokenMaxTTL = 1000 * time.Hour
+		var defCode, maxCode int
 		var wg sync.WaitGroup
-		for _, c := range []map[string]interface{}{
-			change("USER_TOKEN_DEFAULT_TTL", "900h"),
-			change("USER_TOKEN_MAX_TTL", "500h"),
-		} {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				r.patchSettings(c)
-			}()
-		}
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			defCode = r.patchSettings(change("USER_TOKEN_DEFAULT_TTL", "900h"))
+		}()
+		go func() {
+			defer wg.Done()
+			maxCode = r.patchSettings(change("USER_TOKEN_MAX_TTL", "500h"))
+		}()
 		wg.Wait()
-		require.LessOrEqual(t, r.config.UserTokenDefaultTTL, r.config.UserTokenMaxTTL)
+
+		require.ElementsMatch(t, []int{http.StatusOK, http.StatusBadRequest}, []int{defCode, maxCode})
+		env := readFile(t, envPath)
+		if defCode == http.StatusOK {
+			require.Equal(t, 900*time.Hour, r.config.UserTokenDefaultTTL)
+			require.Equal(t, 1000*time.Hour, r.config.UserTokenMaxTTL)
+			require.Contains(t, env, `USER_TOKEN_DEFAULT_TTL="900h"`)
+			require.NotContains(t, env, "USER_TOKEN_MAX_TTL")
+		} else {
+			require.Equal(t, 100*time.Hour, r.config.UserTokenDefaultTTL)
+			require.Equal(t, 500*time.Hour, r.config.UserTokenMaxTTL)
+			require.Contains(t, env, `USER_TOKEN_MAX_TTL="500h"`)
+			require.NotContains(t, env, "USER_TOKEN_DEFAULT_TTL")
+		}
 	}
+}
+
+// For go test -race: GET reads the pair while a PATCH writes it.
+func TestSettingsGetDuringPatch(t *testing.T) {
+	r, _ := newTTLRig(t)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for i := range 20 {
+			assert.Equal(t, http.StatusOK, r.patchSettings(change("USER_TOKEN_DEFAULT_TTL", fmt.Sprintf("%dh", i+1))))
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range 20 {
+			assert.Equal(t, http.StatusOK, r.adminDo("GET", "/admin/settings", nil).Code)
+		}
+	}()
+	wg.Wait()
 }
