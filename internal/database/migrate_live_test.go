@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Izzetee/pipimink/internal/benchmark"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
@@ -95,14 +96,24 @@ func TestLiveMigrate_FreshAndRerun(t *testing.T) {
 
 	from, to, err := db.Migrate(ctx)
 	require.NoError(t, err)
-	require.Equal(t, [2]int64{0, 1}, [2]int64{from, to})
+	require.Equal(t, [2]int64{0, 2}, [2]int64{from, to})
 	require.Equal(t, 1, appliedCount(t, db, 1))
+	require.Equal(t, 1, appliedCount(t, db, 2))
 	require.NoError(t, db.CheckSchema(ctx))
+	require.True(t, freshMark(t, db), "a new installation is marked")
 
 	from, to, err = db.Migrate(ctx)
 	require.NoError(t, err)
-	require.Equal(t, [2]int64{1, 1}, [2]int64{from, to})
+	require.Equal(t, [2]int64{2, 2}, [2]int64{from, to})
 	require.Equal(t, 1, appliedCount(t, db, 1))
+	require.Equal(t, 1, appliedCount(t, db, 2))
+	require.True(t, freshMark(t, db), "a rerun before the first seeding keeps the mark")
+
+	require.NoError(t, db.SeedBenchmarkTasksIfEmpty(benchmark.DefaultTaskConfigs()))
+	require.False(t, freshMark(t, db))
+	_, _, err = db.Migrate(ctx)
+	require.NoError(t, err)
+	require.False(t, freshMark(t, db), "the mark never returns")
 }
 
 func TestLiveMigrate_DatabaseAhead(t *testing.T) {
@@ -138,7 +149,8 @@ func TestLiveMigrate_UpgradeFromPreviousRelease(t *testing.T) {
 
 	_, to, err := old.Migrate(ctx)
 	require.NoError(t, err)
-	require.Equal(t, int64(1), to)
+	require.Equal(t, int64(2), to)
+	require.False(t, freshMark(t, old), "an upgrade is not a new installation")
 
 	var models, results, decisions int
 	require.NoError(t, old.QueryRow(`SELECT COUNT(*) FROM models`).Scan(&models))
@@ -157,9 +169,9 @@ func TestLiveMigrate_UpgradeFromPreviousRelease(t *testing.T) {
 	require.Equal(t, schemaDump(t, fresh), schemaDump(t, old))
 }
 
-func TestLiveMigrate_ConcurrentRunners(t *testing.T) {
-	first := newLiveDB(t)
-	// A second handle on the same database: a separate connection pool, like a second replica.
+// secondHandle opens a separate connection pool on the same database, like a second replica.
+func secondHandle(t *testing.T, first *DB) *DB {
+	t.Helper()
 	var dbName string
 	require.NoError(t, first.QueryRow(`SELECT current_database()`).Scan(&dbName))
 	u, err := url.Parse(os.Getenv("DATABASE_URL"))
@@ -168,7 +180,12 @@ func TestLiveMigrate_ConcurrentRunners(t *testing.T) {
 	sdb, err := sql.Open("postgres", u.String())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = sdb.Close() })
-	second := &DB{DB: sdb}
+	return &DB{DB: sdb}
+}
+
+func TestLiveMigrate_ConcurrentRunners(t *testing.T) {
+	first := newLiveDB(t)
+	second := secondHandle(t, first)
 
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
@@ -177,12 +194,20 @@ func TestLiveMigrate_ConcurrentRunners(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			_, _, errs[i] = d.Migrate(context.Background())
+			if errs[i] == nil {
+				errs[i] = d.SeedBenchmarkTasksIfEmpty(benchmark.DefaultTaskConfigs())
+			}
 		}()
 	}
 	wg.Wait()
 	require.NoError(t, errs[0], fmt.Sprint(errs))
 	require.NoError(t, errs[1], fmt.Sprint(errs))
 	require.Equal(t, 1, appliedCount(t, first, 1))
+	require.Equal(t, 1, appliedCount(t, first, 2))
+	require.False(t, freshMark(t, first))
+	var tasks int
+	require.NoError(t, first.QueryRow(`SELECT COUNT(*) FROM benchmark_task_configs`).Scan(&tasks))
+	require.Equal(t, len(benchmark.DefaultTaskConfigs()), tasks)
 }
 
 // Regression: a personal Bearer token must resolve to its user (GetUserByID once selected a

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
+	"github.com/Izzetee/pipimink/internal/database/migrations"
 	"github.com/stretchr/testify/require"
 )
 
@@ -16,6 +17,8 @@ func expectMigrationStart(mock sqlmock.Sqlmock) {
 		mock.ExpectQuery(`SELECT version_id, is_applied from goose_db_version`).
 			WillReturnRows(sqlmock.NewRows([]string{"version_id", "is_applied"}).AddRow(0, true))
 	}
+	mock.ExpectQuery(`to_regclass`).WillReturnRows(sqlmock.NewRows([]string{"x"}).AddRow(false))
+	// Is there a PiPiMink table yet?
 	mock.ExpectQuery(`to_regclass`).WillReturnRows(sqlmock.NewRows([]string{"x"}).AddRow(false))
 	// HasPending: creates the version table (unlocked), lists versions.
 	mock.ExpectQuery(`pg_tables`).WillReturnRows(sqlmock.NewRows([]string{"x"}).AddRow(false))
@@ -28,6 +31,21 @@ func expectMigrationStart(mock sqlmock.Sqlmock) {
 	mock.ExpectQuery(`pg_try_advisory_lock`).WillReturnRows(sqlmock.NewRows([]string{"x"}).AddRow(true))
 	versions()
 	mock.ExpectBegin()
+}
+
+// The embedded migrations end at version 2 and are numbered without a gap: goose refuses a lower
+// number that appears later.
+func TestMigrations_LatestVersionAndNoGap(t *testing.T) {
+	db, _ := newMockDB(t)
+	defer func() { _ = db.Close() }()
+	p, err := migrations.NewProvider(db.DB, nil)
+	require.NoError(t, err)
+
+	var versions []int64
+	for _, src := range p.ListSources() {
+		versions = append(versions, src.Version)
+	}
+	require.Equal(t, []int64{1, 2}, versions)
 }
 
 // A failing baseline must roll back and never write version 1 (the mock has no INSERT
@@ -81,6 +99,7 @@ func TestMigrate_RetryAfterFailureAppliesBaseline(t *testing.T) {
 	version := func(v int64) *sqlmock.Rows { return row(v) }
 	mock.ExpectQuery("").WillReturnRows(row(true))  // to_regclass
 	mock.ExpectQuery("").WillReturnRows(version(0)) // current version
+	mock.ExpectQuery("").WillReturnRows(row(false)) // no PiPiMink table yet
 	mock.ExpectQuery("").WillReturnRows(row(true))  // HasPending: version table exists
 	mock.ExpectQuery("").WillReturnRows(sqlmock.NewRows([]string{"v", "a"}).AddRow(0, true))
 	mock.ExpectQuery("").WillReturnRows(row(true)) // advisory lock
@@ -104,14 +123,26 @@ func TestMigrate_RetryAfterFailureAppliesBaseline(t *testing.T) {
 	}
 	mock.ExpectExec("").WithArgs(1, true).WillReturnResult(sqlmock.NewResult(1, 1)) // record version 1
 	mock.ExpectCommit()
-	mock.ExpectQuery("").WillReturnRows(version(1)) // goose reads the new version
+	// migration 2: the ALTER, ten tables, the settings row and one index, then its version
+	mock.ExpectBegin()
+	for range 13 {
+		mock.ExpectExec("").WillReturnResult(sqlmock.NewResult(0, 0))
+	}
+	mock.ExpectExec("").WithArgs(2, true).WillReturnResult(sqlmock.NewResult(2, 1))
+	mock.ExpectCommit()
+	mock.ExpectQuery("").WillReturnRows(version(2)) // goose reads the new version
 	mock.ExpectQuery("").WillReturnRows(row(true))  // unlock
-	mock.ExpectQuery("").WillReturnRows(row(true))  // to_regclass
-	mock.ExpectQuery("").WillReturnRows(version(1))
+	mock.ExpectQuery("").WillReturnRows(row(true)) // to_regclass
+	mock.ExpectQuery("").WillReturnRows(version(2))
+	// mark the new installation: lock the settings row, then update it
+	mock.ExpectBegin()
+	mock.ExpectQuery("").WillReturnRows(row(false))
+	mock.ExpectExec("").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
 
 	from, to, err := db.Migrate(context.Background())
 	require.NoError(t, err)
 	require.Equal(t, int64(0), from)
-	require.Equal(t, int64(1), to)
+	require.Equal(t, int64(2), to)
 	require.NoError(t, mock.ExpectationsWereMet())
 }

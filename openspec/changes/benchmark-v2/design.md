@@ -856,6 +856,21 @@ Only where this plan makes them wrong:
 | `release-2-0` design, spec, tasks | migrations 2 to 6; depends on this change | number and order |
 | `openspec/project.md` | convention and Roadmap rows | the one place for the order |
 
+## Build notes (M1)
+
+Coordinator decisions, reversible. They fill gaps of this plan.
+
+- **C1 `fresh` and today's seeding.** Until M4 the seeding stays as it is for the operator: only an empty task table is
+  filled, all tasks enabled. It clears `fresh` in the same transaction as the insert. Otherwise an instance first started
+  between M1 and M4 would still count as new when M4 arrives and would get the new examples switched on.
+- **C2 One changed test (task 2.2).** `TestHandleUpsertBenchmarkTask` saves a fixed-answer task without an expected
+  answer and expects 200; D3 makes that `400 no_yardstick`. D3 wins: that test gets an expected answer and the mock for
+  reading the stored task. No other existing test of that file changes.
+- **C3 The present runner until M2 (task 2.2).** It keeps running and stores version 1 results, and never scores by a
+  yardstick the operator did not write: it leaves out a judged task without criteria, a format task with checks or
+  without a built-in rule, and a fixed-answer task with an empty expected answer, with one log line that names only the
+  task id. Expectation, weights and checks have no effect there before M2.
+
 ## Risks / Trade-offs
 
 - [Runs cost more: three judges, two answers] → estimate, limit, and one judge stays possible.

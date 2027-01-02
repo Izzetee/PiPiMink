@@ -17,9 +17,7 @@ import (
 	"github.com/pressly/goose/v3/lock"
 )
 
-// all: keeps the .gitkeep that holds the directory while it has no SQL file yet.
-//
-//go:embed all:sql
+//go:embed sql
 var sqlFiles embed.FS
 
 // TableName is the bookkeeping table that records applied migrations.
