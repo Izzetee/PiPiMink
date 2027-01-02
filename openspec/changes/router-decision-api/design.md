@@ -617,20 +617,49 @@ with the cause.
 **Evidence** comes from `EvidenceForRouter()` of `benchmark-v2` D9: complete categories of one yardstick per category,
 never results of the old benchmark. There is no query of its own here.
 
-**Versions.** `schema` is an integer. Management emits exactly one; a router accepts its own and the previous one. A new
-field that would change a decision when ignored needs a new number; other unknown fields are ignored. Upgrade the router
-first, then Management. An unsupported schema counts as `unsupported_schema` and the last good snapshot stays. This
-breaks the former dependency cycle: **schema 1 carries the profiles of the file** and needs nothing from
-`routing-profiles`; that change later raises the schema to 2 (weights, tags, overrides, subjects, cost tiers) and feeds
-it from the database.
+**Versions.** `schema` is an integer from 0 to 2^64 − 1. Management emits exactly one; a router accepts its own and the
+previous one (schema 1 has none). Another value in that range is `unsupported_schema`; anything else (negative, larger,
+not an integer, missing) makes the document invalid. A new field that would change a decision when ignored needs a new
+number; other unknown fields are ignored. Upgrade the router first, then Management. An unsupported schema counts as
+`unsupported_schema` and the last good snapshot stays. This breaks the former dependency cycle: **schema 1 carries the
+profiles of the file** and needs nothing from `routing-profiles`; that change later raises the schema to 2 (weights,
+tags, overrides, subjects, cost tiers) and feeds it from the database.
 
 **Validation** in `core`, the same for network and disk: the limits of D3, scores and margins finite in 0 to 1, `results` 0
 to 1000000, RFC 3339 times, at most 57 categories whose names are built-in or match `^[a-z0-9][a-z0-9_-]{0,39}$` and are
 not `general`, at most 40 terms of 3 to 64 characters without control characters each and none for a built-in one,
 `benchmarks` only for listed categories, the tag limits above, `default_model` in `models` of its profile, at
 most 20000 models. An invalid snapshot is rejected as a whole; the last good one stays active. A body whose SHA-256 is
-not its `ETag` is invalid. The router sends `If-None-Match` only with the `ETag` of the active, validated snapshot; a
-`304` to a request without it counts as `invalid`.
+not its `ETag` is invalid.
+
+The following rules also hold, and the builder follows them:
+
+- **Times** have one form, `YYYY-MM-DDTHH:MM:SSZ`: UTC, whole seconds, upper case, seconds 00 to 59. Offsets,
+  fractions, lower case and leap seconds are invalid. The builder converts to UTC and cuts to whole seconds; the 180 days
+  of D6 are compared in whole seconds.
+- **Numbers** must be finite for the router's JSON reader, anywhere, also in an unknown field. Above 1e308 it may refuse
+  a number that would just fit, depending on its spelling. The builder writes scores, margins and counts only, so it
+  never comes near.
+- **Texts**, keys included and also below an unknown field, have at most 1024 bytes after decoding.
+- **Reading** has two steps. A first pass over the whole document checks syntax, repeated keys, nesting (objects and
+  lists at most 127 levels deep, the document included), numbers, the length of texts and the limit of 20000 keys per
+  object, and stores no values. Only then are the fields read into the types, and that stops at the first entry beyond
+  the limit of a field: 64 tags per list, 40 terms, 200 models of a profile, 100 profiles, 10000 clients, 20000 models,
+  57 categories and 57 benchmarks of a model. When a document breaks several rules, which one is reported is not fixed;
+  it is rejected in every case.
+- **Repeated keys.** No object uses a key twice. The first pass compares 64-bit hashes of the keys with a random seed,
+  so a repeated key is always found; the chance that it refuses a valid document is about 1 in 10^11 per object of 20000
+  keys, and the next fetch uses another seed.
+- **Tags.** The router keeps each tag list as one lower-cased text with line feeds between the tags,
+  lower-cased character by character, like the terms.
+- **Terms** are judged after folding (D5): 3 to 64 characters, the first one a letter or digit, no white space at the
+  end, and no two terms of one category equal. The router takes every alphabetic or numeric character as letter or
+  digit; the builder keeps a term only when it starts with a Unicode letter or decimal digit, and drops one that breaks a
+  rule. Folding lower-cases character by character, so `İ` becomes two characters.
+- A score or margin of `-0.0` is read as `0.0`.
+
+The router sends `If-None-Match` only with the `ETag` of the active, validated snapshot; a `304` to a request without it
+counts as `invalid`.
 
 **File.** After each accepted change, and at most every 5 minutes to renew the confirmation time, the router writes
 `ROUTER_SNAPSHOT_FILE`: line 1 `pipimink-snapshot 1 <confirmed_at> <hmac>`, then the body. `<hmac>` is HMAC-SHA256 over

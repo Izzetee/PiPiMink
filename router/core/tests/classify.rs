@@ -357,3 +357,11 @@ fn category_names() {
         ]
     );
 }
+
+#[test]
+fn sharp_s_is_folded() {
+    assert_all(&[
+        ("Faße das", Summarization),
+        ("ZUSAMMENFAẞUNG", Summarization),
+    ]);
+}

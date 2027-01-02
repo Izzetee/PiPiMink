@@ -66,7 +66,7 @@ the `AGENTS.md` section "Dark Factory runs".
   counts and the overlap test
 - [x] 2.3 Test first: `router/core/tests/classify.rs` and the request-to-input part of `request.rs`, then the keyword
   classifier and the decision input (D4, D5); check: `cargo test --locked -p pipimink-router-core` passes
-- [ ] 2.4a Test first: `router/core/tests/snapshot.rs`, then snapshot types and validation (D14) and the hand-written
+- [x] 2.4a Test first: `router/core/tests/snapshot.rs`, then snapshot types and validation (D14) and the hand-written
   contract file `router/testdata/contract/snapshot-v1.json`; check: the named tests pass
 - [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, all chains, properties), then candidates, evidence, rank
   and reason, and own categories before the classifier in `detect_category`
