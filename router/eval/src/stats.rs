@@ -1,5 +1,7 @@
 //! The paired bootstrap of D18: the same input gives the same result on every run and machine.
 
+use crate::evaluate::Evaluation;
+
 const SEED: u64 = 0x0D18;
 const SAMPLES: usize = 10_000;
 /// The two ends are taken by nearest rank from the sorted sample sums, without interpolation: the 250th and the
@@ -36,6 +38,47 @@ impl Generator {
                 return (product >> 64) as u64;
             }
         }
+    }
+}
+
+/// The difference of a variant to keywords over the prompts both answered. Only `new` makes one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Paired {
+    difference: i64,
+    interval: Interval,
+}
+
+impl Paired {
+    /// `None` without a prompt, or unless both answered the same prompts in the same order.
+    pub fn new(variant: &Evaluation, keywords: &Evaluation) -> Option<Self> {
+        let ids = |e: &Evaluation| e.outcomes.iter().map(|o| o.id.clone()).collect::<Vec<_>>();
+        if ids(variant) != ids(keywords) {
+            return None;
+        }
+        // Per prompt, +1 when only the variant is correct, -1 when only keywords are.
+        let differences: Vec<i8> = variant
+            .outcomes
+            .iter()
+            .zip(&keywords.outcomes)
+            .map(|(v, k)| i8::from(v.correct) - i8::from(k.correct))
+            .collect();
+        Some(Self {
+            difference: differences.iter().map(|d| i64::from(*d)).sum(),
+            interval: interval(&differences)?,
+        })
+    }
+
+    pub fn n(&self) -> u32 {
+        self.interval.n
+    }
+
+    /// Correct prompts of the variant minus those of keywords.
+    pub fn difference(&self) -> i64 {
+        self.difference
+    }
+
+    pub fn interval(&self) -> Interval {
+        self.interval
     }
 }
 

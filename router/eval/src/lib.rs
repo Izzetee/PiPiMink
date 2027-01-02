@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 
 use crate::evaluate::{Evaluation, LABELS, LANGS, evaluate};
 use crate::prompts::parse_prompts;
-use crate::report::{Part, SHA_LINE, decision, render, replace_section, section};
+use crate::report::{Part, SHA_LINE, decision, render, replace_file, replace_section, section};
 use crate::rule::{Measured, Variant, apply};
 
 const MODELS: &str = "router/testdata/eval/models.json";
@@ -51,7 +51,9 @@ fn git(root: &Path, arguments: &[&str]) -> Result<String, String> {
     ] {
         command.env_remove(name);
     }
+    // No command writes the index or starts a file system monitor of the configuration.
     let output = command
+        .args(["--no-optional-locks", "-c", "core.fsmonitor=false"])
         .arg("-C")
         .arg(root)
         .args(arguments)
@@ -102,16 +104,18 @@ fn accuracy(evaluation: &Evaluation) -> String {
 
 fn quality(evaluation: &Evaluation) -> String {
     let quality = evaluation.quality();
+    let shown =
+        |value: Option<f64>| value.map_or_else(|| "not measured".to_owned(), |v| format!("{v:.6}"));
     let mut text = format!(
-        "tuning part, keywords\nmean {:.6}\np95 {:.6}\ncounted {}\nleft out {}\n",
-        quality.mean_nano().unwrap_or_default() as f64 / 1e9,
-        quality.p95_nano as f64 / 1e9,
+        "tuning part, keywords\nmean {}\np95 {}\ncounted {}\nleft out {}\n",
+        shown(quality.mean()),
+        shown(quality.p95()),
         quality.counted,
         quality.left_out
     );
     for outcome in &evaluation.outcomes {
-        if let Some(lost) = outcome.lost_nano.filter(|l| *l > 0) {
-            text.push_str(&format!("lost {} {:.6}\n", outcome.id, lost as f64 / 1e9));
+        if let Some(lost) = outcome.lost.filter(|l| *l > 0.0) {
+            text.push_str(&format!("lost {} {lost:.6}\n", outcome.id));
         }
     }
     text
@@ -123,7 +127,13 @@ fn commit(root: &Path, last: bool) -> Result<String, String> {
     let mut status = vec!["status", "--porcelain", "--untracked-files=all"];
     if !last {
         // The report's own output does not count, so that a second run writes the same bytes.
-        status.extend(["--", ".", ":(exclude)router/eval/RESULT.md"]);
+        // The test part is left out because Git reads a file whose stored times are stale.
+        status.extend([
+            "--",
+            ".",
+            ":(exclude)router/eval/RESULT.md",
+            ":(exclude)router/testdata/eval/prompts.jsonl",
+        ]);
     }
     // A lower-case tag or `S` marks a file whose changes Git does not look at.
     let hidden = git(root, &["ls-files", "-v"])?
@@ -139,6 +149,9 @@ fn commit(root: &Path, last: bool) -> Result<String, String> {
 }
 
 fn write_report(root: &Path, last: bool) -> Result<String, String> {
+    if !std::fs::symlink_metadata(root.join(RESULT)).is_ok_and(|m| m.is_file()) {
+        return Err(format!("{RESULT} is not a regular file"));
+    }
     let file = read(root, RESULT)?;
     let old = String::from_utf8_lossy(file.get(section(&file)?).unwrap_or_default()).into_owned();
     let recorded = old
@@ -174,7 +187,9 @@ fn write_report(root: &Path, last: bool) -> Result<String, String> {
     let measured = BTreeMap::from([(Variant::Keywords, measured)]);
 
     let new = replace_section(&file, &render(&part, &commit, &measured))?;
-    std::fs::write(root.join(RESULT), new).map_err(|_| format!("{RESULT} cannot be written"))?;
+    replace_file(&root.join(RESULT), &new).map_err(|_| {
+        format!("{RESULT} cannot be written; {RESULT}.new must not exist before a run")
+    })?;
     Ok(match part {
         Part::Tuning => format!("{RESULT}: report on the tuning part written; no decision\n"),
         Part::Final { sha256 } => format!(

@@ -1,6 +1,8 @@
 //! The generated part of `router/eval/RESULT.md`: its text and the replacement between the two markers.
 
 use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::Path;
 
 use crate::evaluate::{LABELS, LANGS, Tally};
 use crate::rule::{Measured, Variant, Verdict, apply};
@@ -54,6 +56,22 @@ pub fn replace_section(file: &[u8], body: &str) -> Result<Vec<u8>, String> {
     Ok(new)
 }
 
+/// Writes a new file beside `path` and renames it over `path`, so the old bytes stay until the new ones are whole.
+pub fn replace_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut beside = path.as_os_str().to_owned();
+    beside.push(".new");
+    let mut file = std::fs::File::create_new(&beside)?;
+    let written = file
+        .write_all(bytes)
+        .and_then(|()| file.sync_all())
+        .and_then(|()| std::fs::rename(&beside, path));
+    if written.is_err() {
+        // The first error is the one to report.
+        let _ = std::fs::remove_file(&beside);
+    }
+    written
+}
+
 fn share(tally: Tally) -> String {
     let (correct, total) = (u64::from(tally.correct), u64::from(tally.total));
     match (1000 * correct + total / 2).checked_div(total) {
@@ -67,9 +85,8 @@ fn points(count: i64, n: u32) -> String {
     format!("{:+.1}", 100.0 * count as f64 / f64::from(n))
 }
 
-fn lost(nano: u64) -> String {
-    let micro = (nano + 500) / 1000;
-    format!("{}.{:06}", micro / 1_000_000, micro % 1_000_000)
+fn lost(value: f64) -> String {
+    format!("{value:.6}")
 }
 
 fn milliseconds(us: u64) -> String {
@@ -186,19 +203,18 @@ pub fn render(part: &Part, commit: &str, measured: &BTreeMap<Variant, Measured>)
         measured,
         |variant, m| {
             let mut row = vec![
-                or_not_measured(m.quality.and_then(|q| q.mean_nano()), lost),
-                or_not_measured(m.quality.filter(|q| q.counted > 0), |q| lost(q.p95_nano)),
+                or_not_measured(m.quality.and_then(|q| q.mean()), lost),
+                or_not_measured(m.quality.and_then(|q| q.p95()), lost),
                 or_not_measured(m.quality, |q| q.left_out.to_string()),
             ];
             if variant == Variant::Keywords {
                 row.extend(names(&["reference", "reference"]));
             } else {
-                let keywords = measured.get(&Variant::Keywords).map(|k| k.shares.overall);
-                row.push(or_not_measured(keywords, |k| {
-                    let difference = i64::from(m.shares.overall.correct) - i64::from(k.correct);
-                    points(difference, m.shares.overall.total)
-                }));
-                row.push(or_not_measured(m.interval, |i| {
+                let paired = measured
+                    .get(&Variant::Keywords)
+                    .and_then(|k| m.paired_with(k));
+                row.push(or_not_measured(paired, |p| points(p.difference(), p.n())));
+                row.push(or_not_measured(paired.map(|p| p.interval()), |i| {
                     format!("{} to {}", points(i.low, i.n), points(i.high, i.n))
                 }));
             }

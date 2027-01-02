@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::evaluate::{Quality, Shares, Tally};
-use crate::stats::Interval;
+use crate::stats::Paired;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Variant {
@@ -72,8 +72,8 @@ pub struct Runtime {
 pub struct Measured {
     pub shares: Shares,
     pub quality: Option<Quality>,
-    /// The difference to keywords.
-    pub interval: Option<Interval>,
+    /// The difference to keywords. `paired_with` says whether it belongs to these shares.
+    pub paired: Option<Paired>,
     pub runtime: Runtime,
     /// The licences of D13.
     pub licences: Option<bool>,
@@ -88,12 +88,22 @@ impl Measured {
         Self {
             shares,
             quality: None,
-            interval: None,
+            paired: None,
             runtime: Runtime::default(),
             licences: None,
             files: None,
             delivery: None,
         }
+    }
+
+    /// The paired value, only when its number of prompts and its difference are those of the two shares.
+    pub fn paired_with(&self, keywords: &Measured) -> Option<Paired> {
+        let (v, k) = (self.shares.overall, keywords.shares.overall);
+        self.paired.filter(|p| {
+            p.n() == v.total
+                && p.n() == k.total
+                && p.difference() == i64::from(v.correct) - i64::from(k.correct)
+        })
     }
 
     pub fn latency_met(&self, variant: Variant) -> Option<bool> {
@@ -202,11 +212,12 @@ fn unmet(variant: Variant, m: &Measured, keywords: Option<&Measured>) -> Vec<Con
     if variant != Variant::Keywords {
         // Only the same prompts compare.
         let k = keywords.filter(|k| k.shares.overall.total == m.shares.overall.total);
+        let paired = k.and_then(|k| m.paired_with(k));
+        check(paired.is_some_and(gain), Condition::Gain);
         check(
-            k.is_some_and(|k| gain(&m.shares, &k.shares)),
-            Condition::Gain,
+            paired.is_some_and(|p| p.interval().low > 0),
+            Condition::Interval,
         );
-        check(m.interval.is_some_and(|i| i.low > 0), Condition::Interval);
         check(
             k.is_some_and(|k| no_language_worse(&m.shares, &k.shares)),
             Condition::Language,
@@ -230,9 +241,8 @@ fn unmet(variant: Variant, m: &Measured, keywords: Option<&Measured>) -> Vec<Con
 }
 
 /// At least 5 percentage points more correct categories.
-fn gain(variant: &Shares, keywords: &Shares) -> bool {
-    let (v, k) = (variant.overall, keywords.overall);
-    v.total > 0 && 100 * i64::from(v.correct) - 100 * i64::from(k.correct) >= 5 * i64::from(v.total)
+fn gain(paired: Paired) -> bool {
+    100 * paired.difference() >= 5 * i64::from(paired.n())
 }
 
 fn no_language_worse(variant: &Shares, keywords: &Shares) -> bool {
@@ -247,10 +257,12 @@ fn no_language_worse(variant: &Shares, keywords: &Shares) -> bool {
         })
 }
 
-/// Mean against mean, as fractions of whole numbers.
+/// What the error of floating-point addition may put between two equal means (D18).
+const MEAN_ALLOWANCE: f64 = 1e-12;
+
 fn not_higher(variant: Quality, keywords: Quality) -> bool {
-    variant.counted > 0
-        && keywords.counted > 0
-        && u128::from(variant.lost_nano) * u128::from(keywords.counted)
-            <= u128::from(keywords.lost_nano) * u128::from(variant.counted)
+    variant
+        .mean()
+        .zip(keywords.mean())
+        .is_some_and(|(v, k)| v <= k + MEAN_ALLOWANCE)
 }

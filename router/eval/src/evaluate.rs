@@ -22,11 +22,9 @@ pub const LANGS: [&str; 2] = ["de", "en"];
 
 /// The time at which every decision and value is taken: two weeks after the benchmarks of `models.json`.
 const TEST_TIME: &str = "2026-12-15T00:00:00Z";
-const NANO: f64 = 1e9;
 
-#[allow(clippy::expect_used, reason = "a constant that the tests parse")]
-pub fn fixed_test_time() -> Timestamp {
-    Timestamp::parse(TEST_TIME).expect("the test time is valid")
+pub fn fixed_test_time() -> Result<Timestamp, String> {
+    Timestamp::parse(TEST_TIME).ok_or_else(|| "the fixed test time is not valid".to_owned())
 }
 
 pub struct Outcome {
@@ -36,8 +34,8 @@ pub struct Outcome {
     pub lang: usize,
     pub detected: String,
     pub correct: bool,
-    /// Quality lost in billionths; `None` when no allowed model has evidence and the prompt is left out.
-    pub lost_nano: Option<u64>,
+    /// Quality lost, unrounded; `None` when no allowed model has evidence and the prompt is left out.
+    pub lost: Option<f64>,
 }
 
 pub struct Evaluation {
@@ -66,21 +64,26 @@ pub struct Shares {
     pub languages: [Tally; 2],
 }
 
-/// Sums are whole numbers, so that two variants compare without rounding.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Unrounded, as `core` gives the values; only a display rounds.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Quality {
-    pub lost_nano: u64,
+    /// The sum over the counted prompts.
+    pub lost: f64,
     pub counted: u32,
     pub left_out: u32,
     /// Nearest rank: the smallest loss that at least 95 % of the counted prompts do not exceed.
-    pub p95_nano: u64,
+    pub p95: f64,
 }
 
 impl Quality {
-    /// For display only; rounded.
-    pub fn mean_nano(&self) -> Option<u64> {
-        let counted = u64::from(self.counted);
-        (self.lost_nano + counted / 2).checked_div(counted)
+    /// `None` when every prompt was left out.
+    pub fn mean(&self) -> Option<f64> {
+        (self.counted > 0).then(|| self.lost / f64::from(self.counted))
+    }
+
+    /// `None` when every prompt was left out.
+    pub fn p95(&self) -> Option<f64> {
+        (self.counted > 0).then_some(self.p95)
     }
 }
 
@@ -104,15 +107,15 @@ impl Evaluation {
     }
 
     pub fn quality(&self) -> Quality {
-        let mut lost: Vec<u64> = self.outcomes.iter().filter_map(|o| o.lost_nano).collect();
-        lost.sort_unstable();
+        let mut lost: Vec<f64> = self.outcomes.iter().filter_map(|o| o.lost).collect();
+        lost.sort_unstable_by(f64::total_cmp);
         let rank = (95 * lost.len()).div_ceil(100);
         let counted = u32::try_from(lost.len()).unwrap_or(u32::MAX);
         Quality {
-            lost_nano: lost.iter().sum(),
+            lost: lost.iter().sum(),
             counted,
             left_out: u32::try_from(self.outcomes.len() - lost.len()).unwrap_or(u32::MAX),
-            p95_nano: rank
+            p95: rank
                 .checked_sub(1)
                 .and_then(|i| lost.get(i))
                 .copied()
@@ -132,7 +135,7 @@ pub fn evaluate(
         .profiles
         .get(&document.default_profile)
         .ok_or("models.json: no default profile")?;
-    let now = fixed_test_time();
+    let now = fixed_test_time()?;
     let outcomes = prompts
         .iter()
         .map(|prompt| {
@@ -149,7 +152,7 @@ pub fn evaluate(
                 lang: prompt.lang,
                 detected: detected.as_str().to_owned(),
                 correct: detected.as_str() == prompt.category.as_str(),
-                lost_nano: lost(prompt.category, chosen, profile, snapshot, now),
+                lost: lost(prompt.category, chosen, profile, snapshot, now),
             }
         })
         .collect();
@@ -163,7 +166,7 @@ fn lost(
     profile: &Profile,
     snapshot: &Snapshot,
     now: Timestamp,
-) -> Option<u64> {
+) -> Option<f64> {
     // The evidence of the scorer: `score` is `value(m, c)`, 0 at level none.
     let candidates = rank(Detected::Classified(category), profile, snapshot, now);
     let level = candidates.iter().map(|c| c.level).max()?;
@@ -179,20 +182,5 @@ fn lost(
         .iter()
         .find(|c| Some(c.model) == chosen)
         .map_or(0.0, |c| c.score);
-    // Both are between 0 and 1.
-    Some(((reference - value).max(0.0) * NANO).round() as u64)
-}
-
-/// Per prompt, +1 when only the variant is correct, -1 when only keywords are. `None` unless both answered the same
-/// prompts in the same order.
-pub fn difference(variant: &Evaluation, keywords: &Evaluation) -> Option<Vec<i8>> {
-    let ids = |e: &Evaluation| e.outcomes.iter().map(|o| o.id.clone()).collect::<Vec<_>>();
-    (ids(variant) == ids(keywords)).then(|| {
-        variant
-            .outcomes
-            .iter()
-            .zip(&keywords.outcomes)
-            .map(|(v, k)| i8::from(v.correct) - i8::from(k.correct))
-            .collect()
-    })
+    Some((reference - value).max(0.0))
 }

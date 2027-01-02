@@ -899,6 +899,8 @@ its test:
   0 only when its lower end does. The latency gate is strict (`p95 <` limit) and holds for both input sizes.
 - A gate without a value is not met; so is a floor slice without a prompt.
 - A local variant is compared with keywords only over the same number of prompts per language and overall.
+- The difference and its interval come from the paired outcomes only. They count when their number of prompts and
+  their difference are those of the two shares; otherwise gain and interval are not met and neither is shown.
 - "The one with the highest share" is the best of the local variants that may ship.
 - A request without a safe default has no answer: its value is 0, so the whole reference is lost.
 
@@ -945,6 +947,11 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
   model has level 1 or 2, the prompt is left out and counted in its own column. Two cases for `coding`, seven active
   categories: `m-a` has only four others at 0.90, so 3.6 / 7 = 0.514286, `m-b` has `coding` 0.80. Choosing `m-a` loses
   0.285714, choosing `m-b` loses 0.
+
+Quality lost is summed from the unrounded values of `core`; only a display rounds. The mean of a variant is "not
+higher" when it is at most the mean of keywords plus 1e-12: without this allowance two variants with equal losses on
+different prompts could differ by the error of floating-point addition alone. When every prompt is left out, mean and
+p95 are *not measured*.
 
 The ends of the interval are taken by nearest rank, without interpolation: the 250th and the 9750th of the 10000 sorted
 sample differences. The generator is SplitMix64 with seed `0x0D18`, written in `router/eval`. The fixed test time is

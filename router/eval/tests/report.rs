@@ -17,13 +17,13 @@ use pipimink_router_core::classify::{Category, Detected, KeywordClassifier};
 use pipimink_router_core::score::{Decision, decide};
 use pipimink_router_core::snapshot::Snapshot;
 use pipimink_router_eval::evaluate::{
-    Evaluation, LABELS, LANGS, Quality, Shares, Tally, difference, evaluate, fixed_test_time,
+    Evaluation, LABELS, LANGS, Outcome, Quality, Shares, Tally, evaluate, fixed_test_time,
 };
 use pipimink_router_eval::prompts::parse_prompts;
-use pipimink_router_eval::report::{BEGIN, END, Part, render, replace_section};
+use pipimink_router_eval::report::{BEGIN, END, Part, render, replace_file, replace_section};
 use pipimink_router_eval::rule::{Condition, Latency, Measured, Runtime, Variant, Verdict, apply};
 use pipimink_router_eval::run;
-use pipimink_router_eval::stats::{Interval, interval};
+use pipimink_router_eval::stats::{Interval, Paired, interval};
 use serde_json::{Value, json};
 
 const FOUR: [&str; 4] = ["coding", "factual-qa", "instruction-following", "reasoning"];
@@ -103,6 +103,11 @@ fn tally(correct: u32, total: u32) -> Tally {
     Tally { correct, total }
 }
 
+#[track_caller]
+fn close(value: Option<f64>, expected: f64) {
+    assert!((value.unwrap() - expected).abs() < 1e-12, "{value:?}");
+}
+
 fn label(name: &str) -> usize {
     LABELS
         .iter()
@@ -141,16 +146,10 @@ fn four_prompts_with_hand_computed_shares_and_quality_lost() {
     assert_eq!(shares.categories[label("reasoning")], tally(0, 0));
     assert_eq!(LANGS, ["de", "en"]);
     assert_eq!(shares.languages, [tally(1, 2), tally(2, 2)]);
-    assert_eq!(
-        result.quality(),
-        Quality {
-            lost_nano: 300_000_000,
-            counted: 3,
-            left_out: 1,
-            p95_nano: 300_000_000,
-        }
-    );
-    assert_eq!(result.quality().mean_nano(), Some(100_000_000));
+    let quality = result.quality();
+    assert_eq!((quality.counted, quality.left_out), (3, 1));
+    close(quality.mean(), 0.1);
+    close(quality.p95(), 0.3);
     let wrong: Vec<_> = result
         .outcomes
         .iter()
@@ -167,10 +166,10 @@ fn a_default_answer_and_a_missing_safe_default_count_as_their_choice() {
     // "Hello there" is detected as general, which has no evidence: the default answers.
     let prompt = [line("en", "coding", 1, "Hello there")];
     let default = run_on(&snapshot(models, "m-b", &[]), &prompt);
-    assert_eq!(default.quality().lost_nano, 300_000_000);
+    close(default.quality().mean(), 0.3);
     // No safe default: there is no answer, so the whole reference is lost.
     let none = run_on(&snapshot(models, "m-b", &["m-b"]), &prompt);
-    assert_eq!(none.quality().lost_nano, 900_000_000);
+    close(none.quality().mean(), 0.9);
     assert_eq!(none.quality().counted, 1);
 }
 
@@ -188,7 +187,7 @@ fn a_negative_difference_counts_as_zero() {
     // For coding m-a is measured (0.3), m-b has only the overall value 0.514, which is higher than the reference.
     let snapshot = snapshot(&[("m-a", &[("coding", 0.3)]), ("m-b", &four)], "m-a", &[]);
     let result = run_on(&snapshot, &[line("en", "coding", 1, "What is a tide?")]);
-    assert_eq!(result.quality().lost_nano, 0);
+    assert_eq!(result.quality().mean(), Some(0.0));
     assert_eq!(result.quality().counted, 1);
 }
 
@@ -202,9 +201,9 @@ fn both_cases_of_the_design() {
     let snapshot = snapshot(&[("m-a", &four), ("m-b", &[("coding", 0.8)])], "m-a", &[]);
     // Detected as factual-qa: m-a is chosen and 0.8 - 3.6 / 7 = 0.285714 is lost.
     let m_a = run_on(&snapshot, &[line("en", "coding", 1, "What is a tide?")]);
-    assert_eq!(m_a.quality().lost_nano, 285_714_286);
+    close(m_a.quality().mean(), 0.8 - 3.6 / 7.0);
     let m_b = run_on(&snapshot, &[line("en", "coding", 1, "Debug this code")]);
-    assert_eq!(m_b.quality().lost_nano, 0);
+    assert_eq!(m_b.quality().mean(), Some(0.0));
 }
 
 #[test]
@@ -220,7 +219,7 @@ fn the_categories_of_the_fixture_make_a_difference() {
                 Detected::Classified(category),
                 profile,
                 &snapshot,
-                fixed_test_time(),
+                fixed_test_time().unwrap(),
             ) {
                 Decision::Scored { model, .. } => model,
                 _ => panic!("not scored"),
@@ -286,9 +285,32 @@ fn the_difference_to_keywords_is_paired_by_prompt() {
     let snapshot = snapshot(&[("m-a", &[("coding", 0.9)])], "m-a", &[]);
     let keywords = run_on(&snapshot, &[line("en", "coding", 1, "Hello")]);
     let better = run_on(&snapshot, &[line("en", "coding", 1, "Debug this code")]);
-    assert_eq!(difference(&better, &keywords), Some(vec![1]));
+    let paired = Paired::new(&better, &keywords).unwrap();
+    assert_eq!((paired.n(), paired.difference()), (1, 1));
+    assert_eq!(Some(paired.interval()), interval(&[1]));
     let other = run_on(&snapshot, &[line("en", "coding", 2, "Debug this code")]);
-    assert_eq!(difference(&other, &keywords), None);
+    assert_eq!(Paired::new(&other, &keywords), None);
+    assert_eq!(Paired::new(&answers(0, 0), &answers(0, 0)), None);
+}
+
+/// `n` answered prompts of which the first `correct` are right.
+fn answers(correct: u32, n: u32) -> Evaluation {
+    Evaluation {
+        outcomes: (0..n)
+            .map(|i| Outcome {
+                id: i.to_string(),
+                category: Category::Coding,
+                lang: 0,
+                detected: String::new(),
+                correct: i < correct,
+                lost: None,
+            })
+            .collect(),
+    }
+}
+
+fn paired(variant: u32, keywords: u32, n: u32) -> Option<Paired> {
+    Paired::new(&answers(variant, n), &answers(keywords, n))
 }
 
 // --- decision rule -----------------------------------------------------------------------------------------------
@@ -302,12 +324,13 @@ fn shares(overall: u32) -> Shares {
     }
 }
 
-fn quality(lost_nano: u64) -> Quality {
+/// 100 prompts that lose `lost` in total.
+fn quality(lost: f64) -> Quality {
     Quality {
-        lost_nano,
+        lost,
         counted: 100,
         left_out: 0,
-        p95_nano: 0,
+        p95: 0.0,
     }
 }
 
@@ -327,7 +350,7 @@ fn fast() -> Runtime {
 /// `correct` of 800.
 fn keywords(correct: u32) -> Measured {
     Measured {
-        quality: Some(quality(5_000)),
+        quality: Some(quality(5.0)),
         runtime: fast(),
         ..Measured::new(shares(correct))
     }
@@ -336,12 +359,7 @@ fn keywords(correct: u32) -> Measured {
 /// A local variant that meets all of step 2 against keywords with at most `correct - 40`.
 fn local(correct: u32) -> Measured {
     Measured {
-        quality: Some(quality(5_000)),
-        interval: Some(Interval {
-            low: 1,
-            high: 99,
-            n: 800,
-        }),
+        quality: Some(quality(5.0)),
         runtime: fast(),
         licences: Some(true),
         files: Some(true),
@@ -350,8 +368,17 @@ fn local(correct: u32) -> Measured {
     }
 }
 
+/// The rule, with every local variant that brings no paired value paired against the keywords beside it.
 fn verdict(variants: &[(Variant, Measured)]) -> Verdict {
-    apply(&variants.iter().cloned().collect::<BTreeMap<_, _>>())
+    let mut measured: BTreeMap<_, _> = variants.iter().cloned().collect();
+    if let Some(k) = measured.get(&Keywords).map(|k| k.shares.overall) {
+        for (_, m) in measured.iter_mut().filter(|(v, _)| **v != Keywords) {
+            m.paired = m
+                .paired
+                .or_else(|| paired(m.shares.overall.correct, k.correct, k.total));
+        }
+    }
+    apply(&measured)
 }
 
 fn choice(variants: &[(Variant, Measured)]) -> Option<Variant> {
@@ -445,25 +472,18 @@ fn the_gain_exactly_met_and_just_missed() {
         ships(b1)
     };
     assert!(with(&|_| {}));
-    // The interval lies above 0.
-    assert!(!with(&|m| m.interval = Some(Interval {
-        low: 0,
-        high: 99,
-        n: 800
-    })));
-    assert!(!with(&|m| m.interval = None));
     // No language more than 2 points worse: keywords have 336 of 400.
     for language in 0..2 {
         assert!(with(&|m| m.shares.languages[language] = tally(328, 400)));
         assert!(!with(&|m| m.shares.languages[language] = tally(327, 400)));
     }
     // Quality lost not higher: keywords have a sum of 5000 over 100 prompts.
-    assert!(with(&|m| m.quality = Some(quality(5_000))));
-    assert!(!with(&|m| m.quality = Some(quality(5_001))));
+    assert!(with(&|m| m.quality = Some(quality(5.0))));
+    assert!(!with(&|m| m.quality = Some(quality(5.001))));
     assert!(!with(&|m| m.quality = None));
     assert!(!with(&|m| m.quality = Some(Quality {
         counted: 0,
-        ..quality(0)
+        ..quality(0.0)
     })));
     // The floor binds local variants too.
     assert!(!with(&|m| m.shares.categories[3] = tally(64, 100)));
@@ -490,6 +510,174 @@ fn the_gain_exactly_met_and_just_missed() {
     assert_eq!(choice(&[(B1, local(736))]), None);
     // The same number of prompts, or nothing can be compared.
     assert!(!with(&|m| m.shares.overall = tally(736, 801)));
+}
+
+/// 40 prompts, keywords with 34 correct; every slice of both meets the floor.
+fn forty(overall: u32) -> Shares {
+    let extra = overall - 32;
+    let mut categories = [tally(4, 5); 8];
+    for slice in categories.iter_mut().take(extra as usize) {
+        slice.correct = 5;
+    }
+    Shares {
+        overall: tally(overall, 40),
+        categories,
+        languages: [tally(overall / 2, 20); 2],
+    }
+}
+
+/// b1 with `correct` of 40 beside keywords with 34, with the paired value as given.
+fn of_forty(correct: u32, paired: Option<Paired>) -> Vec<Condition> {
+    let k = Measured {
+        shares: forty(34),
+        ..keywords(672)
+    };
+    let b1 = Measured {
+        shares: forty(correct),
+        paired,
+        ..local(736)
+    };
+    apply(&BTreeMap::from([(Keywords, k), (B1, b1)])).unmet[&B1].clone()
+}
+
+#[test]
+fn the_interval_lies_above_zero() {
+    // Computed apart from this code: 2 prompts gained of 40 give 0 to 5, 4 give 1 to 8.
+    let low = |correct| paired(correct, 34, 40).unwrap().interval().low;
+    assert_eq!((low(36), low(38)), (0, 1));
+    assert_eq!(of_forty(36, paired(36, 34, 40)), [Condition::Interval]);
+    assert_eq!(of_forty(38, paired(38, 34, 40)), []);
+}
+
+#[test]
+fn a_paired_value_counts_only_for_its_own_shares() {
+    let both = [Condition::Gain, Condition::Interval];
+    assert_eq!(of_forty(38, None), both);
+    assert_eq!(of_forty(38, paired(0, 0, 0)), both);
+    assert_eq!(of_forty(38, paired(1, 0, 1)), both);
+    // Another pair of variants: another difference, or the same difference over other prompts.
+    assert_eq!(of_forty(38, paired(39, 34, 40)), both);
+    assert_eq!(of_forty(38, paired(5, 1, 41)), both);
+
+    // The report shows neither cell then.
+    let row = |paired| {
+        let measured = BTreeMap::from([
+            (Keywords, keywords(672)),
+            (
+                B1,
+                Measured {
+                    paired,
+                    ..local(736)
+                },
+            ),
+        ]);
+        let text = render(&Part::Tuning, "abc", &measured);
+        let table = text.split("### Quality and difference").nth(1).unwrap();
+        table
+            .lines()
+            .find(|l| l.starts_with("| (b1)"))
+            .unwrap()
+            .to_owned()
+    };
+    assert!(row(self::paired(736, 672, 800)).contains("| +8.0 |"));
+    for other in [None, self::paired(1, 0, 1), self::paired(737, 672, 800)] {
+        assert!(row(other).ends_with("| *not measured* | *not measured* |"));
+    }
+}
+
+// --- quality lost, unrounded -------------------------------------------------------------------------------------
+
+#[test]
+fn a_loss_below_the_shown_digits_is_higher_than_none() {
+    // "Hello there" goes to the default m-b, which is 4e-10 below m-a.
+    let models: &[(&str, &[(&str, f64)])] = &[
+        ("m-a", &[("coding", 0.500_000_000_4)]),
+        ("m-b", &[("coding", 0.5)]),
+    ];
+    let result = run_on(
+        &snapshot(models, "m-b", &[]),
+        &[line("en", "coding", 1, "Hello there")],
+    );
+    let quality = result.quality();
+    assert!(quality.mean().unwrap() > 0.0 && quality.p95().unwrap() > 0.0);
+    let v = verdict(&[
+        (
+            Keywords,
+            Measured {
+                quality: Some(Quality {
+                    lost: 0.0,
+                    ..quality
+                }),
+                ..keywords(672)
+            },
+        ),
+        (
+            B1,
+            Measured {
+                quality: Some(quality),
+                ..local(736)
+            },
+        ),
+    ]);
+    assert_eq!(v.unmet[&B1], [Condition::Quality]);
+}
+
+#[test]
+fn equal_losses_on_other_prompts_are_not_higher_in_any_order() {
+    let of = |losses: [f64; 3]| {
+        let mut evaluation = answers(0, 3);
+        for (outcome, lost) in evaluation.outcomes.iter_mut().zip(losses) {
+            outcome.lost = Some(lost);
+        }
+        evaluation.quality()
+    };
+    let not_higher = |variant: Quality, against: Quality| {
+        let v = verdict(&[
+            (
+                Keywords,
+                Measured {
+                    quality: Some(against),
+                    ..keywords(672)
+                },
+            ),
+            (
+                B1,
+                Measured {
+                    quality: Some(variant),
+                    ..local(736)
+                },
+            ),
+        ]);
+        !v.unmet[&B1].contains(&Condition::Quality)
+    };
+    let orders = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let a = [97.0 / 700.0, 97.0 / 700.0, 107.0 / 700.0];
+    let b = [0.14, 0.29, 0.0];
+    for one in orders {
+        for other in orders {
+            let (a, b) = (of(one.map(|i| a[i])), of(other.map(|i| b[i])));
+            assert!(not_higher(a, b) && not_higher(b, a), "{a:?} {b:?}");
+        }
+    }
+}
+
+#[test]
+fn p95_is_the_nearest_rank_of_the_unrounded_losses() {
+    let mut evaluation = answers(0, 20);
+    for (i, outcome) in evaluation.outcomes.iter_mut().enumerate() {
+        outcome.lost = Some(i as f64 * 1e-10);
+    }
+    // The 19th of 20.
+    assert_eq!(evaluation.quality().p95(), Some(18.0 * 1e-10));
+    assert_eq!(answers(0, 2).quality().p95(), None);
+    assert_eq!(answers(0, 2).quality().mean(), None);
 }
 
 #[test]
@@ -654,6 +842,34 @@ fn only_the_part_between_the_markers_changes() {
     }
     // The new part must not bring a marker of its own.
     assert!(replace_section(&file, &format!("{END}\n")).is_err());
+}
+
+#[test]
+fn a_failed_write_leaves_the_old_file_and_no_other() {
+    let repo = Repo::new("write");
+    let list = || {
+        let mut names: Vec<_> = std::fs::read_dir(repo.0.join("router/eval"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = (list(), repo.read(RESULT));
+    // A directory cannot be replaced by a file: the new file is written, the rename fails.
+    std::fs::create_dir(repo.0.join("router/eval/dir")).unwrap();
+    assert!(replace_file(&repo.0.join("router/eval/dir"), b"new").is_err());
+    std::fs::remove_dir(repo.0.join("router/eval/dir")).unwrap();
+    assert_eq!((list(), repo.read(RESULT)), before);
+    // A file that is already where the new one would go is not written over.
+    repo.write("router/eval/RESULT.md.new", "kept");
+    assert!(replace_file(&repo.0.join(RESULT), b"new").is_err());
+    assert!(repo.run(&["report"]).is_err());
+    assert_eq!(repo.read("router/eval/RESULT.md.new"), "kept");
+    assert_eq!(repo.read(RESULT), before.1);
+    std::fs::remove_file(repo.0.join("router/eval/RESULT.md.new")).unwrap();
+    replace_file(&repo.0.join(RESULT), b"new").unwrap();
+    assert_eq!((list(), repo.read(RESULT).as_str()), (before.0, "new"));
 }
 
 // --- the program in throwaway repositories -----------------------------------------------------------------------
@@ -830,4 +1046,93 @@ fn a_bad_marker_changes_nothing() {
     repo.write(RESULT, &content);
     assert!(repo.run(&["report"]).is_err());
     assert_eq!(repo.read(RESULT), content);
+}
+
+// --- what Git is told to read and write --------------------------------------------------------------------------
+
+impl Repo {
+    /// Appends to the configuration of the throwaway repository.
+    fn configure(&self, content: &str) {
+        let file = self.0.join(".git/config");
+        let mut config = std::fs::read_to_string(&file).unwrap();
+        config.push_str(content);
+        std::fs::write(file, config).unwrap();
+    }
+
+    /// A new modification time for a tracked file, so that Git's stored entry no longer matches it.
+    fn touch(&self, file: &str) {
+        let file = std::fs::File::options()
+            .write(true)
+            .open(self.0.join(file))
+            .unwrap();
+        file.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000))
+            .unwrap();
+    }
+
+    fn exists(&self, file: &str) -> bool {
+        self.0.join(file).exists()
+    }
+}
+
+#[test]
+fn a_tuning_report_never_reads_the_test_part_through_git() {
+    let repo = Repo::new("frozen");
+    repo.write(PROMPTS, &final_prompts());
+    // Git runs a clean filter whenever it reads the content of the file, so the filter shows every read.
+    repo.configure("[filter \"watch\"]\n\tclean = touch .git/opened; cat\n");
+    repo.write(".git/info/attributes", &format!("{PROMPTS} filter=watch\n"));
+    repo.commit();
+    std::fs::remove_file(repo.0.join(".git/opened")).unwrap();
+    repo.touch(PROMPTS);
+    repo.run(&["report"]).unwrap();
+    assert!(!repo.exists(".git/opened"));
+    assert!(!repo.read(RESULT).contains("with changes"));
+    // The filter does see a read.
+    repo.git(&["status", "--porcelain"]);
+    assert!(repo.exists(".git/opened"));
+}
+
+#[test]
+fn git_runs_no_file_system_monitor_and_keeps_its_index() {
+    let repo = Repo::new("locks");
+    repo.configure("[core]\n\tfsmonitor = touch .git/monitored; false\n");
+    repo.touch("router/testdata/eval/tune.jsonl");
+    let index = std::fs::read(repo.0.join(".git/index")).unwrap();
+    let _ = std::fs::remove_file(repo.0.join(".git/monitored"));
+    repo.run(&["report"]).unwrap();
+    assert!(!repo.exists(".git/monitored"));
+    assert_eq!(std::fs::read(repo.0.join(".git/index")).unwrap(), index);
+}
+
+#[test]
+fn a_result_file_that_is_a_link_is_refused() {
+    let repo = Repo::new("link");
+    let content = repo.read(RESULT);
+    repo.write("target", &content);
+    std::fs::remove_file(repo.0.join(RESULT)).unwrap();
+    std::os::unix::fs::symlink(repo.0.join("target"), repo.0.join(RESULT)).unwrap();
+    assert!(repo.run(&["report"]).is_err());
+    assert_eq!(repo.read("target"), content);
+    assert!(repo.0.join(RESULT).is_symlink());
+}
+
+#[test]
+fn quality_without_any_evidence_is_not_measured() {
+    let repo = Repo::new("no-evidence");
+    repo.write(
+        "router/testdata/eval/models.json",
+        &json!({"schema": 1, "default_profile": "all", "clients": {}, "categories": {},
+            "profiles": {"all": {"models": ["m-a"], "default_model": "m-a", "reasoning_effort": ""}},
+            "models": {"m-a": {"strengths": [], "weaknesses": [], "benchmarks": {}}}})
+        .to_string(),
+    );
+    repo.write(
+        "router/testdata/eval/tune.jsonl",
+        &format!("{}\n", line("en", "general", 1, "Hello there")),
+    );
+    let output = repo.run(&["quality"]).unwrap();
+    assert!(
+        output.contains("mean not measured\np95 not measured\n"),
+        "{output}"
+    );
 }
