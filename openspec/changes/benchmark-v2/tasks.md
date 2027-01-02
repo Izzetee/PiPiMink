@@ -86,6 +86,7 @@ Merged only together with or right after M2: between them new runs are stored bu
 - [ ] 4.3 Test first: evaluation part of `benchmark_v2_live_test.go`, then `benchmark_scores`, `benchmark_counting` and
   `EvidenceForRouter()` (D8, D9); check: "One missing judgement", "Yardstick change", "Two edits in a row",
   "Judges of a result", "Judge joins later", "Two evaluations at once", "Family corrected during and after a run",
+  "Two judges of one family after a correction", "Crash after a complete category",
   "Two families without a link", "Never itself", "Family corrected by the operator", "Old and too many names" and
   "What leaves" pass under `scripts/df-check.sh --db`
 - [ ] 4.4 Test first: "After the upgrade", "New model" and `cmd/server/benchmark_access_test.go`, then the readers of

@@ -11,8 +11,9 @@ replacing it.
 
 ## What Changes
 
-- **The operator's expectation is the only measure** (design "First rule"): judges get it word for word and must ignore
-  their own taste. PiPiMink gives hints; it never adds, removes, rewrites or reweights tasks by itself.
+- **The operator's expectation is the judges' only measure** (design "First rule"): they get it word for word and must
+  ignore their own taste. His own checks by code count beside it, exactly as written. PiPiMink gives hints; it
+  never adds, removes, rewrites or reweights tasks by itself.
 - **A failure is "no result", never 0**: judgements are repeated, causes are shown, every run ends as `complete`,
   `incomplete` or `interrupted`, and an incomplete category does not count for the router.
 - **A panel of up to three judges** from different vendor families; no judge rates its own family; every model is

@@ -345,9 +345,15 @@ stored answers again, also during a run:
 
 - a verdict from what is now the own family is left out;
 - a model that now lacks a due verdict is incomplete until it is measured, even when its run is `complete`;
-- when two judges of the panel now share a family, the results stay, for the families that are left, as in the panel
-  table below; new estimates, starts and resumes are refused (above);
+- two judges of one family after a correction: see the next paragraph;
 - a judge of now unknown family is treated like the single one above: its category is `comparable = false`.
+
+**Two judges of one family after a correction.** When two judges of a yardstick's panel now share a family, every result
+of that yardstick in a category with a judged task gets `comparable = false`, hint `judge_family_duplicate`, and does not
+reach the router. No subset of the judges is picked: scores and verdicts stay stored and visible as they were, and new
+results get no score. This ends when a further correction makes the families different again (the stored answers are then
+evaluated as usual), or when the category is measured again with a valid panel, which is a new yardstick. Categories
+scored by code alone are not affected.
 
 **Same treatment.** Leaving a strict judge out would help that family. So the missing judge is allowed for by its
 measured severity. Within one yardstick and category, over the judged answers `a` of all **complete** results and the
@@ -379,6 +385,8 @@ D12 can show that; the formula cannot.
 With three families the judges always hang together, because every complete answer has at least two of them. A judge
 that fails makes results incomplete, and those are not in the fit. So while a judge is out from the start the scale is
 the mean of the others; when it takes part later, the scale moves for all at once, as in the last row.
+
+This table is about panels configured with that many families, not about a later correction (above):
 
 | Panel | What happens |
 | --- | --- |
@@ -424,7 +432,8 @@ It would change the yardstick and so never mix with these results.
   by id; the verdicts of one answer in parallel; models in parallel as `BENCHMARK_CONCURRENCY` says.
 - **Clean-up of a lost run**: a `running` row with a heartbeat older than 2 minutes becomes `interrupted` (`lost`). This
   runs first in every start, resume, reset and delete, at each scheduler tick and when the service starts. So after a
-  crash nothing is blocked for longer than 2 minutes. The heartbeat is written every 30 seconds.
+  crash nothing is blocked for longer than 2 minutes. It also evaluates the categories the run touched (D8), in the same
+  transaction. The heartbeat is written every 30 seconds.
 - **Start**: after the clean-up, in the same transaction, the new row is inserted; if the index refuses it, the answer
   is `409 {"error":"run_active"}`.
 - **Owner token**: start and resume write a new `owner`. Heartbeat, call reservation (D7), every stored answer and
@@ -451,6 +460,7 @@ It would change the yardstick and so never mix with these results.
 - **Complete category of a model**: every task of the plan in that category has all planned answers with state `ok`, and
   each judged answer has a verdict from every judge not excluded by the families of now, at least one. One model's
   failure makes only its own category incomplete. An incomplete repetition leaves the last complete result in place.
+  Complete is not yet comparable: that follows from D5, also when two judges now share a family.
 
 ### D7 Estimate and limit (normative; owner decision B5)
 
@@ -547,17 +557,20 @@ carries yardstick, method version, the judges whose verdicts are in it (none for
 and source; a floating alias of a vendor cannot be seen). An edited task, a switched-off task or another judge gives a
 new yardstick for that category only.
 
-**Evaluation** is a pure function of stored rows, run after each run, edit of a task, judge or family, reset, deletion
-or switch of a model. In one transaction it computes the touched yardsticks and categories again from the latest
-complete result of each model and then chooses the yardstick that counts. Others' scores can move slightly when a new
+**Evaluation** is a pure function of stored rows, the stored choice among them, run after each run, edit of a task, judge
+or family, reset, deletion or switch of a model. In one transaction it computes the touched yardsticks and categories again
+from the latest complete result of each model and then chooses the yardstick that counts. Others' scores can move slightly when a new
 model changes `δ`. Every transaction that evaluates takes one advisory transaction lock before it first reads or
-writes (after the lock of D2 when it needs both), so two evaluations never work on old rows of each other.
+writes (after the lock of D2 when it needs both), so two evaluations never work on old rows of each other: the
+outcome is that of the same transactions one after the other in the order of their commits. Another order can end in
+another stored choice.
 
 **Which yardstick counts.** All models of a category are read from one yardstick, and the choice is **stored**
 (`benchmark_counting`), so it changes only by this rule: the *current* yardstick replaces the stored one as soon as at
 least `floor(N/2) + 1` models have a complete, comparable result under it. `N` is the number of models that have one
-under the stored yardstick; both counts take only models enabled now. Nothing stored, or `N = 0`: one is enough. Until
-then the stored one counts and the hint `yardstick_pending` shows the progress. Version 1 never counts here.
+under the stored yardstick; both counts take only models enabled now. Nothing stored, or `N = 0`, also because two judges
+of the stored one now share a family (D5): one is enough. Until then the stored one counts and the hint `yardstick_pending` shows
+the progress. Version 1 never counts here.
 
 | Step (5 enabled models) | Counts |
 | --- | --- |
@@ -708,8 +721,8 @@ categories in which the model has comparable evidence under the counting yardsti
   id, `a`, `b` or `equal` and, if he likes, his own score for each answer. One vote per comparison, else `409
   already_reviewed`. Only then are names and verdicts shown. Limit: an answer can give its model away by what it says.
 - **Agreement per judge** = over comparisons with choice `a` or `b` where the judge rated both answers: first 0.5 when
-  its two scores differ by at most 0.05, in either direction; else 1 when it scored that answer higher, else 0; mean
-  with a 95 % Wilson interval and the count. From corrections: the mean absolute difference, separately. Below 10
+  its two scores differ by at most 0.05 + 1e-9, in either direction; else 1 when it scored that answer higher, else 0;
+  mean with a 95 % Wilson interval and the count. From corrections: the mean absolute difference, separately. Below 10
   comparisons only the count is shown.
 - Nothing follows by itself. He changes the panel himself, and a good answer can be copied into the task as good or bad
   example; that is an edit of the task and so a new yardstick.
@@ -821,7 +834,7 @@ cause code.
 | `check_conflict` | over the complete results of the current yardstick, at least 6 answers to the task have a judged value `μ` of 0.8 or more, and a check fails on more than half of them: "most answers the judges rate high fail this check; do the check and your expectation mean the same?" |
 | `wide_margin`, `yardstick_pending` | D8 |
 | `newer_run_incomplete` | an older result counts although a newer run asked this model and category and is incomplete |
-| `family_unknown`, `judge_family_unknown`, `few_families`, `not_comparable` | D5 |
+| `family_unknown`, `judge_family_unknown`, `judge_family_duplicate`, `few_families`, `not_comparable` | D5 |
 | `category_name_not_routable`, `category_without_terms`, `category_too_small` | D10 |
 
 ## Edits of neighbouring changes

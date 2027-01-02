@@ -43,8 +43,8 @@ expected answers and examples SHALL change only by a request of the operator. Hi
 
 #### Scenario: Check against expectation
 
-- **WHEN** a task expects `no heading` and has the check `contains` `#`, both with weight 1, and 6 answers without a
-  heading are judged with 10 points
+- **WHEN** a task expects `no heading` and has the check `contains` `#`, both with weight 1, and 6 answers without any
+  `#` are judged with 10 points
 - **THEN** each scores 0.5, the stored task is unchanged and the hint `check_conflict` names task and check; with 5 such
   answers, or 3 of 6 that pass the check, there is no hint (`internal/benchmark/checks_test.go`, `hints_test.go`)
 
@@ -151,8 +151,8 @@ failed with its cause and without a score. It SHALL never count as 0. The same S
 
 The panel SHALL hold 1 to 3 judges of different known vendor families. No judge SHALL rate a model of its own family,
 and no model SHALL judge itself whatever its family. Without a stored panel the present judge setting SHALL be the
-panel. The missing judge SHALL be allowed for by the severity fit of design D5; when that fit is not unique, no result
-SHALL be comparable.
+panel. The missing judge SHALL be allowed for by the severity fit of design D5; when that fit is not unique, or
+two judges share a family after a correction, no judged result SHALL be comparable.
 
 #### Scenario: Own family excluded
 
@@ -210,11 +210,20 @@ SHALL be comparable.
 #### Scenario: Family corrected during and after a run
 
 - **WHEN** a model of unknown family is set to family A while a run with the judges A, B and C asks it, then back to
-  another family D after the run; and for a second run C is set to the family of B after it is complete
-- **THEN** the first run goes on asking A, its evidence uses only B and C and then all three; the second one's results
-  stay, without the verdicts of B and C on models of their common family, and estimate, start and resume are `409
-  judge_family_duplicate`; a model to which A was not asked and that is then set from A to D has no evidence until it is
-  measured (`cmd/server/benchmark_runs_test.go`, `internal/database/benchmark_v2_live_test.go`)
+  another family D after the run
+- **THEN** the first run goes on asking A, its evidence uses only B and C and then all three; a model to
+  which A was not asked and that is then set from A to D has no evidence until it is measured
+  (`cmd/server/benchmark_runs_test.go`, `internal/database/benchmark_v2_live_test.go`)
+
+#### Scenario: Two judges of one family after a correction
+
+- **WHEN** a model of family A has 0.7 and 0.8 from B and C and an outside model 0.9, 0.55 and 0.65 from A, B and C, both
+  also have a category scored by code alone, and C is corrected to family B and then back
+- **THEN** after the first correction both judged results are `comparable` false with the hint `judge_family_duplicate`,
+  the router gets neither, their scores 0.85 and 0.7 and all verdicts are still shown, and the other category is
+  unchanged; after the second the same scores reach the router again. In a fresh database, C is replaced by a judge of
+  family D instead of corrected back, and one model measured again reaches the router
+  (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
 ### Requirement: Run states
 
@@ -242,23 +251,31 @@ active per database. Each result SHALL be stored at once. A category SHALL count
 
 #### Scenario: Worker that lost its run
 
-- **WHEN** a worker stalls for 3 minutes, its run is marked `lost` and resumed by another process, and the first wakes
-  up
+- **WHEN** a worker stalls for 3 minutes before the heartbeat check, its run is marked `lost` and resumed by
+  another process, and the first wakes up
 - **THEN** it makes no further request and stores nothing, and the resumed run ends `complete` with one row per unit
   (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
 #### Scenario: Worker stopped before sending
 
 - **WHEN** a worker stops between reservation and the heartbeat check, its run is marked `lost` and resumed by another
-  process, and it wakes up; and a second worker stops after that check instead
+  process, and it wakes up; and a second worker stops after that check instead, with
+  one reservation
 - **THEN** the stub gets no request of the first and one of the second, `used_calls` counts both, and neither stores a
   result (`cmd/server/benchmark_runs_test.go`, `internal/database/benchmark_v2_live_test.go`)
 
 #### Scenario: Crash does not block
 
-- **WHEN** the service crashes during a run, starts again after 10 seconds, and 3 minutes after the crash a model of the
-  run is deleted and the run is resumed
+- **WHEN** the service crashes during a run, starts again after 10 seconds, and 3 minutes after the crash one of two
+  models with unfinished units is deleted and the run is resumed
 - **THEN** both succeed without a new run (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
+
+#### Scenario: Crash after a complete category
+
+- **WHEN** a model is complete in `coding` but not in another category, the service crashes, and 3 minutes later the
+  scheduler ticks
+- **THEN** the run is `lost` and the score for `coding` is there, the other is not
+  (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
 #### Scenario: Reset before a resume
 
@@ -343,8 +360,10 @@ for all models of a category from one yardstick, chosen by the rule of design D8
 
 #### Scenario: Two evaluations at once
 
-- **WHEN** a run ends and a family is saved at the same time, in each order of their transactions
-- **THEN** the stored scores and the choice equal those of one evaluation over all rows
+- **WHEN** Y1 counts with one complete model, a run under Y2 with judges of A and B ends for a target of family B, and at
+  the same time that target is corrected to family D, once with the run's end committed first, once the correction
+- **THEN** scores and choice equal those of the same transactions run one after the other in the order of their commits:
+  Y2 counts in the first case, Y1 in the second
   (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
 #### Scenario: Judges of a result
@@ -445,8 +464,8 @@ agreement of each judge with its number and 95 % interval by design D12.
 
 - **WHEN** a judge agrees in 18, 21, 24 and 27 of 30 comparisons, and in 8 of 9
 - **THEN** the intervals are 42.320 to 75.409, 52.124 to 83.335, 62.694 to 90.495 and 74.379 to 96.540 percent within
-  0.001, and the last shows only the count; a judge difference of 0.05 counts 0.5 in both directions, one of 0.06 counts
-  1 or 0 (`internal/benchmark/agreement_test.go`)
+  0.001, and the last shows only the count; a judge with 0.80 and 0.75 counts 0.5 in both directions, one with a
+  difference of 0.06 counts 1 or 0 (`internal/benchmark/agreement_test.go`)
 
 ### Requirement: Hints
 
