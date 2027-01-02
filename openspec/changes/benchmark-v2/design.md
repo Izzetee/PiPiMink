@@ -648,7 +648,7 @@ today and is a change of its own. Tags remain for display, for the last tie-brea
   `steuererklaerung`); each counts once, one with a space counts 2; the own category with most points wins when it has at
   least 2, equal points by name; only without such a winner the classifier of the router runs. So the operator's words
   come before the built-in ones, and the router's learned model and its M0 measurement stay untouched. Built-in
-  categories take no terms.
+  categories take no terms. What the beginning of a word is, is defined in router D5 ("Own categories").
 
 **Per variant of the router's M0.** The way to own categories must not depend on which classifier wins:
 

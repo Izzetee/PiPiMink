@@ -167,11 +167,13 @@ of the pair, 28 MiB resident):
 | 125 nested unknown objects with 14909 keys each | loads | 52 MiB | 79 MiB |
 | 125 nested unknown objects with 14337 keys each, then a key of 2.8 MiB with an escape | `text too long` | 55 MiB | 82 MiB |
 
-No case misses the target. The largest growth is 82 MiB, the last case while a snapshot is held: 14 MiB below the target.
-The largest growth of a valid document is 72 MiB. A model keeps its results in one slice of the exact length; with a map
-per model, its smallest node had room for 11 results. Before texts were limited to 1024 bytes, a long text in place of
-another type took more than 200 MiB, because the error message of `serde_json` copied it. The nested case reached 115 MiB
-alone while the first pass kept every key of the enclosing objects; it keeps a hash of each key now.
+No case misses the target. The largest growth is 82 MiB, the last case while a snapshot is held: 14 MiB below the
+target; the reviews measured up to 85 MiB for that case. The largest growth of an accepted document is 72 MiB in the first
+table and 79 MiB in all, the case with 125 nested unknown objects that loads. A model keeps its results in one slice of
+the exact length; with a map per model, its smallest node had room for 11 results. Before texts were limited to 1024
+bytes, a long text in place of another type took more than 200 MiB, because the error message of `serde_json` copied it.
+The nested case reached 115 MiB alone while the first pass kept every key of the enclosing objects; it keeps a hash of
+each key now.
 
 ## Task 2.8: ready-made model b2
 
