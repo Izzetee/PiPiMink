@@ -66,7 +66,7 @@ the `AGENTS.md` section "Dark Factory runs".
   classifier and the decision input (D4, D5); check: `cargo test --locked -p pipimink-router-core` passes
 - [ ] 2.4a Test first: `router/core/tests/snapshot.rs`, then snapshot types and validation (D14) and the hand-written
   contract file `router/testdata/contract/snapshot-v1.json`; check: the named tests pass
-- [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, both chains, properties), then candidates, evidence, rank
+- [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, all chains, properties), then candidates, evidence, rank
   and reason, and own categories before the classifier in `detect_category`
   (D5), the production scorer; check: the named tests pass
 - [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
@@ -228,6 +228,8 @@ Owner items that DF cannot push (guardrail or DF-protected paths) or cannot do:
 - **H6** `AGENTS.md`: "What NOT to assume" and "How routing works" say that model selection is done by an LLM (true only
   for proxy mode without a router); key files, API table, test commands. Joins the consolidated update of
   `release-2-0`.
+- **H6a before any router answers real traffic**: `benchmark-v2` M1 to M4 are on `main` and its B-H1 (judges,
+  expectations, one complete run) is done. Without it every answer is the `default_model`.
 - **H7 after M4, before the first deployment that uses the example and again before the release**: run the example
   against agentgateway v1.8.1 with both built images and confirm that `model: "auto"` is answered by the chosen model,
   the fallback answers with the router stopped and during a `403` and a `503`, a configuration without `failureMode`

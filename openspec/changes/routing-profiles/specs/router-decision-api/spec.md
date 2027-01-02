@@ -177,9 +177,9 @@ The router SHALL resolve the profile as `routing-profiles` "Profile resolution" 
 
 The answer SHALL be a pure function of decision input, snapshot and time, by design D6 of `router-decision-api` and
 `routing-profiles` "Weighted scoring": candidates rank by evidence level, then by the weighted score; among those equal
-to the best remaining one speed SHALL decide, then the cost tier, then profile tags, then tags, then the name. A
-candidate without evidence SHALL never win a scored decision. The `reason` SHALL show the evidence level, the score parts
-and what decided.
+to the best remaining one speed SHALL decide, then the cost tier, then, only among equal benchmarks, profile tags, then
+tags, then the name. A candidate without evidence SHALL never win a scored decision. The `reason` SHALL show the
+evidence level, the score parts and what decided.
 
 #### Scenario: Scoring table
 
@@ -188,7 +188,7 @@ and what decided.
 
 #### Scenario: Chain of near-equal scores
 
-- **WHEN** the two chains of `router-decision-api` design D6 are ranked in every input order
+- **WHEN** the three chains of `router-decision-api` design D6 are ranked in every input order
 - **THEN** the rank is the listed one each time (`router/core/tests/score.rs`)
 
 #### Scenario: Tags never beat a clearly better benchmark
@@ -206,8 +206,9 @@ and what decided.
 #### Scenario: Old results
 
 - **WHEN** `m-a` has 0.80 from 5 tasks 200 days ago and `m-b` 0.75 from 5 tasks 10 days ago, margins 0.01, all else equal
-- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a`; with one of the five tasks of `m-a` (0.80) repeated 10
-  days ago it is `m-a`, because the newest result sets the age (`router/core/tests/score.rs`)
+- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a`; with `coding` of `m-a` measured again completely 10 days
+  ago (0.80) it is `m-a`; an incomplete repeat leaves `last_run_at` and so the answer `m-b`
+  (`router/core/tests/score.rs`)
 
 #### Scenario: Stable result
 
@@ -243,11 +244,12 @@ time; that token SHALL open no other path.
 
 #### Scenario: One bad model does not stop updates
 
-- **WHEN** one model has 10000 strengths, another a stored score of 7, a third a result in the inactive category `my-own`
+- **WHEN** one model has 10000 strengths, another stored entries with score 7, margin 1.52 and NaN beside
+  a good one, a third a result in the inactive category `my-own`
   beside one in `coding`, and a client is removed
-- **THEN** the document is served without that client, the first model has 64 strengths, the second is missing and named
-  in the log, the third is there with `coding` and without `my-own`, and the router accepts the document
-  (`internal/routersync/snapshot_test.go`)
+- **THEN** the document is served without that client, the first model has 64 strengths, the second keeps its other
+  categories and is named in the log, the third is there with `coding` and without `my-own`, and the router accepts the
+  document (`internal/routersync/snapshot_test.go`)
 
 #### Scenario: Evidence of the benchmark
 

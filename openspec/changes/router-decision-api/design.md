@@ -249,23 +249,26 @@ missing, wrong (SHA-256 compiled in) or failing model never stops the router: it
 
 Candidates = the profile's `models` that the snapshot lists as available. For category `c` and the decision time `now`:
 
-**Evidence.** The snapshot holds per model and category `score`, `margin` (half the 95 % interval), `results` (number of
-distinct tasks), `latency_ms` and `last_run_at`, all from the yardstick that counts (`benchmark-v2` D8). A category
-counts as *measured* when `results ≥ 2`. **Age is the age of the category's newest result.**
+**Evidence.** The snapshot holds per model and category `score`, `margin` (half the 95 % interval, at most 1), `results`
+(number of distinct tasks), `latency_ms` and `last_run_at`, all from the yardstick that counts (`benchmark-v2` D8). A
+category counts as *measured* when `results ≥ 2`. `last_run_at` belongs to the newest complete measurement of the
+category; an incomplete repeat changes nothing.
 
 | Level | Condition | B and its margin h |
 | --- | --- | --- |
 | 2 `category` | `c` is measured | `score(c)` and `margin(c)`, both times 0.9 when `last_run_at` is older than 180 days |
-| 1 `overall` | `c` is not measured (or is `general`) and more than half of the active categories are (4 of the built-in 7) | mean of the `n` measured categories' values, each with the same age factor; `h = sqrt(Σ h²) / n` |
+| 1 `overall` | `c` is not measured (or is `general`) and more than half of the active categories are (4 of the built-in 7) | sum of the measured categories' values, each with the same age factor, divided by the number `N` of **all** active categories; `h = sqrt(Σ h²) / N` |
 | 0 `none` | neither | no B; the model cannot win |
 
-Active categories are those of the snapshot field `categories`. `general` has no benchmarks of its own, so level 2
+Active categories are those of the snapshot field `categories`. At level 1 a missing category counts as 0, so that all
+models share one basis and a failed or skipped category never helps. `general` has no benchmarks of its own, so level 2
 cannot occur for it; named categories and `general` may both use level 1 before the default answers. Candidates are
 ranked by **level first**. So a model without results for a category never beats one that has them, whatever its
 self-assessed tags say. When every candidate has level 0 the answer is the profile's `default_model` with cause
 `no_evidence`: the operator's own choice, not chance. A future `last_run_at` counts as `now`.
 
-**Latency**: level 2 `latency_ms` of `c`, level 1 the mean of the known ones of the measured categories, else unknown.
+**Latency**: level 2 `latency_ms` of `c`, level 1 the mean over all active categories when every one is
+measured with a known latency, else unknown.
 
 **T** (tags): lower-case each string of `strengths` and `weaknesses`. `1.0` if a strength contains a term of `c`; else
 `0.0` if a weakness contains one; else `0.5`. `general` and own categories → `0.5`.
@@ -286,18 +289,20 @@ self-assessed tags say. When every candidate has level 0 the answer is the profi
 2. **Equal to the best** is every model `m` of that level with
    `B(best) − B(m) ≤ min(0.10, sqrt(h(best)² + h(m)²)) + 1e-9`. The others are out of this round.
 3. **Speed**: of these keep the ones with a latency up to 1.2 times the lowest known one; when none is known, keep all.
-4. **Tags**: keep those with the highest `T`.
-5. The first by name (byte order) gets this rank.
+4. **Benchmark again**: of what is left keep those equal (rule of step 2) to its model with the highest `B`. So tags
+   decide only between models with equal benchmarks.
+5. **Tags**: keep those with the highest `T`.
+6. The first by name (byte order) gets this rank.
 
 Every comparison is against the best or the fastest of the round, never between neighbours, so the result is a total
 order that does not depend on the input order. "Equal" for pairs is not transitive and must not be used in a sort. The
 cap 0.10 (one point of the judge's scale) keeps a badly measured model from being equal to everything. No cost term
-here; `routing-profiles` adds it between speed and tags.
+here; `routing-profiles` adds it right after speed.
 
 **Reason** (at most 200 ASCII characters): `category=<c> evidence=<level> candidates=<n> score=<B> margin=<h> ms=<latency
 or none> decided=<d>`, two decimals for `score` and `margin`. `<d>` says what decided against the runner-up (rank 2):
-`only` (one candidate), `evidence` (it has a lower level), `benchmark` (it was not equal to the best of round 1), `latency`
-(it fell out in step 3), `tags` (step 4), `name`. Default answers: `default=<cause>`.
+`only` (one candidate), `evidence` (it has a lower level), `benchmark` (it was not equal to the best of round 1, or fell
+out in step 4), `latency` (step 3), `tags` (step 5), `name`. Default answers: `default=<cause>`.
 
 Test cases (`router/core/tests/score.rs`; `m-a`, `m-b`, no tags, latency 1000 ms, margin 0.04 per category unless
 stated, category `coding`, seven active categories):
@@ -308,10 +313,11 @@ stated, category `coding`, seven active categories):
 | unmeasured with best tags | 0.4 (5), no tag | none at all, strength `code-generation` | `m-a`, `evidence` |
 | unmeasured with good other categories | 0.4 (5) | four others at 0.95 | `m-a`, `evidence` |
 | single lucky result | 0.6 (5) | 1.0 (1) | `m-a`, `evidence` |
-| both only `overall` | four others at 0.7 (5 each) | four others at 0.8 (5 each) | `m-b`, `benchmark` (interval 0.028) |
+| both only `overall` | four others at 0.7 (5 each) | four others at 0.8 (5 each) | `m-b`, `benchmark` (0.457 vs 0.400, interval 0.016) |
+| `general`, one with fewer categories | four at 0.9 (5 each) | the same four at 0.9, three at 0.4 (5 each) | `m-b`, `benchmark` (0.686 vs 0.514) |
 | old result discounted | 0.80 (5), 200 days old, margin 0.01 | 0.75 (5), 10 days old, margin 0.01 | `m-b`, `benchmark` (0.72 vs 0.75) |
 | old but clearly better | 0.95 (5), 200 days old | 0.60 (5), 10 days old | `m-a`, `benchmark` (0.855 vs 0.60) |
-| mixed ages | 0.80 (5), newest 10 days, others 200, margin 0.01 | 0.75 (5), 10 days old, margin 0.01 | `m-a`, `benchmark` (no factor) |
+| old, then measured again | 0.80 (5), again complete 10 days ago, margin 0.01 | 0.75 (5), 10 days old, margin 0.01 | `m-a`, `benchmark` (no factor) |
 | equal, one faster | 0.80, 1500 ms | 0.77, margin 0.03, 600 ms | `m-b`, `latency` (interval 0.05) |
 | equal, same speed | 0.80, 1000 ms | 0.77, 1100 ms, strength `code-generation` | `m-b`, `tags` |
 | equal, latency unknown | 0.80, unknown | 0.78, 900 ms | `m-b`, `latency` |
@@ -323,12 +329,13 @@ stated, category `coding`, seven active categories):
 | `general`, nobody | three at 0.99 (5 each) | none | `default_model`, `no_evidence` |
 | equal in everything | 0.7 (5) | 0.7 (5) | `m-a`, `name` |
 
-Two chains, each with every input order:
+Three chains, each with every input order:
 
 | `m-a` | `m-b` | `m-c` | Rank |
 | --- | --- | --- | --- |
 | 0.80, 1500 ms | 0.76, 1000 ms | 0.72, 500 ms (interval between any two 0.057) | `m-b`, `m-a`, `m-c` (by pairs `m-c` would beat `m-b`, `m-b` `m-a` and `m-a` `m-c`) |
 | 0.7 − 1.6e-9 | 0.7 − 0.8e-9 | 0.7, all with margin 0 | `m-b`, `m-c`, `m-a` |
+| 0.80, margin 0.09, 1500 ms | 0.76, margin 0.01, 1000 ms | 0.71, margin 0.01, 1000 ms, strength `code-generation` | `m-b`, `m-c`, `m-a` (all equal to `m-a`, but `m-c` not to `m-b`, so its tag does not win) |
 
 ### D7 No LLM in the decision (decided by the owner)
 
@@ -585,19 +592,21 @@ build time; `ETag` = quoted SHA-256 of the body):
 ```
 
 `models` holds only available models that a profile names; unreadable tags become empty lists; `latency_ms` may be
-`null`; the order of `models` in a profile is kept. `categories` holds every active category (`benchmark-v2` D10) as
-an object with the optional field `terms`, the words the operator confirmed; built-in ones have none. It is an object and
-not a list, so a later way of detection gets a field of its own beside `terms`. `margin`, the latency per category and `categories`
-were added to schema 1 before anything was built, so the number stays 1. It holds no prompt, also no example prompt of a
-category, no benchmark answer, provider address, key or user
-data. Builder `internal/routersync/snapshot.go`; source is the database (models and the evidence below) plus the profiles,
-so every Management replica gives the same bytes; a result is reused for 5 seconds. A database error → `503`.
+`null`; the order of `models` in a profile is kept. `categories` holds every routable category (`benchmark-v2` D10),
+called active here, as an object with the optional field `terms`, the words the operator confirmed; built-in ones have
+none. It is an object and not a list, so a later way of detection gets a field of its own beside `terms`. `margin`, the
+latency per category and `categories` were added to schema 1 before anything was built, so the number stays 1. It holds
+no prompt, also no example prompt of a category, no benchmark answer, provider address, key or user data. Builder
+`internal/routersync/snapshot.go`; source is the database (models and the evidence below) plus the profiles, so every
+Management replica gives the same bytes; a result is reused for 5 seconds. A database error → `503`.
 
 **Untrusted values.** Tags and scores come from models and judges, so one bad value must not stop all updates, client
-removals included. The builder keeps at most 64 strings per tag list, each at most 64 characters, and drops the rest.
-It leaves out results of categories that are not active; the model stays. It leaves out a model with an unusable value
-(score or margin outside 0 to 1) and logs the model's name. Then it checks its own result with the limits below, the 16
-MiB included; a result that fails is not served: `503` and one error line with the cause.
+removals included. The builder keeps at most 64 strings per tag list, each at most 64 characters, and drops the rest. It
+leaves out results of categories that are not active, and a single category entry with an unusable value (score or
+margin not finite or outside 0 to 1, `results` or latency out of range) and logs the model's name; the model and its
+other entries stay. A category with a bad name is left out with its results, and a bad term is dropped. Then it checks
+its own result with the limits below, the 16 MiB included; a result that fails is not served: `503` and one error line
+with the cause.
 
 **Evidence** comes from `EvidenceForRouter()` of `benchmark-v2` D9: complete categories of one yardstick per category,
 never results of the old benchmark. There is no query of its own here.
@@ -866,7 +875,8 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
   the true category (0 to 1; `general`: the overall mean); reported as mean and p95. A default answer counts like any
   other choice. A chosen model without `B` for that category counts with its overall mean, without that with 0. The
   loss is never negative: a difference below 0 counts as 0. A prompt for which no allowed model has `B` is left out and
-  counted in its own column.
+  counted in its own column. A model that won by speed, although another had a slightly higher `B`, counts with that
+  difference, even if D6 calls the two equal. So no variant reaches 0; the figure compares variants.
 
 ### D19 Build, checks, image, release (decided; the separate image is owner decision O5)
 

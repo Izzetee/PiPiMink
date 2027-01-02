@@ -42,11 +42,12 @@ least exposure; strings safe to hand to a configuration renderer.
 - **D5 Freshness window** (decided). `BENCHMARK_EXPORT_MAX_AGE` default `168h` (a weekly benchmark schedule plus slack).
   `stale` per category and per model, `max_age` in the document; PiPiMink does not hide stale data, the consumer
   decides.
-- **D6 Source and judge provenance** (decided; changed by `benchmark-v2`). The export reads the evidence the router reads
-  (`benchmark-v2` D9), joined in Go with `GetAllModels()` for `enabled`: complete categories of one yardstick each, own
-  ones included, never results of the old benchmark. So it may differ from the leaderboard until everything is measured
-  anew. `results` is the number of tasks; `judges` per category lists the judges of that yardstick (R11). The former
-  single top-level `judge` field was dropped, because it did not describe historical results.
+- **D6 Source and judge provenance** (decided; changed by `benchmark-v2`). The export reads the evidence the router
+  reads (`benchmark-v2` D9), joined in Go with `GetAllModels()` for `enabled`: complete categories of one yardstick
+  each, own ones included, never results of the old benchmark. So it may differ from the leaderboard until everything is
+  measured anew. `results` is the number of tasks; `judges` per category lists the judges whose verdicts are in that
+  result, which the evidence carries: a judge of the model's own family is missing, and code-scored categories have none
+  (R11). The former single top-level `judge` field was dropped, because it did not describe historical results.
 - **D7 Schema file, constraints and validation** (decided). `docs/schemas/benchmark-export.v1.json` (JSON Schema
   2020-12) is hand-written and reviewed (it is a contract, not generated). Constraints (S12): `source` and category
   names `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`; `model` and judge names `^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$`; `id` is

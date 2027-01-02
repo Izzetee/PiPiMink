@@ -72,17 +72,17 @@ alone; M2 depends on M1.
 | `GATEWAY_CATALOG_EXCLUDE` | `GatewayCatalogExclude []string` | `["auto"]` | split on `,`, trim, drop empty items; each must match the model name pattern (D4), else load error |
 
 Both are parsed whether or not a gateway provider exists (a typo fails early). Both go into `reservedNames`. Neither
-goes into the settings registry. Selection default: after providers are loaded and validated, when
-`GatewayProvider` returns a provider and `os.LookupEnv("MODEL_SELECTION_PROVIDER")` is absent or empty (the `.env` file
-is already applied to the environment by then), `cfg.ModelSelectionProvider` is set to the gateway provider's name.
-`BENCHMARK_JUDGE_PROVIDER` keeps its fallback to the selection provider, so the judge follows. Start-up logs one line
-from a helper `gatewayCatalogStatusLine(cfg)`: `Gateway catalog: provider=<name> refresh=<d> exclude=<n>` or
-`Gateway catalog: no agentgateway provider configured`. When an enabled gateway provider exists and
-`REQUIRE_AUTH_FOR_CHAT` is false, start-up also logs `Gateway catalog: warning: REQUIRE_AUTH_FOR_CHAT=false lets
-anonymous chat requests reach gateway models with PiPiMink's gateway key` (helper `gatewayCatalogWarnings(cfg)`, checked
-by the config test). The proxy chat endpoints stay open in every routing mode (`release-2-0`), so SETUP recommends
-`REQUIRE_AUTH_FOR_CHAT=true` with a gateway provider. No status flag: `GET /admin/status` is public and would advertise
-the open path.
+goes into the settings registry. Selection default: after providers are loaded and validated, when `GatewayProvider`
+returns a provider and `os.LookupEnv("MODEL_SELECTION_PROVIDER")` is absent or empty (the `.env` file is already applied
+to the environment by then), `cfg.ModelSelectionProvider` is set to the gateway provider's name.
+`BENCHMARK_JUDGE_PROVIDER` keeps its fallback to the selection provider, so the judge follows until a panel is saved
+(`benchmark-v2` D5). Start-up logs one line from a helper `gatewayCatalogStatusLine(cfg)`: `Gateway catalog:
+provider=<name> refresh=<d> exclude=<n>` or `Gateway catalog: no agentgateway provider configured`. When an enabled
+gateway provider exists and `REQUIRE_AUTH_FOR_CHAT` is false, start-up also logs `Gateway catalog: warning:
+REQUIRE_AUTH_FOR_CHAT=false lets anonymous chat requests reach gateway models with PiPiMink's gateway key` (helper
+`gatewayCatalogWarnings(cfg)`, checked by the config test). The proxy chat endpoints stay open in every routing mode
+(`release-2-0`), so SETUP recommends `REQUIRE_AUTH_FOR_CHAT=true` with a gateway provider. No status flag: `GET
+/admin/status` is public and would advertise the open path.
 
 ### D4 Fetch and classification (normative)
 
@@ -204,7 +204,8 @@ New `cmd/server/gateway_catalog.go`:
   success `providers++` and `discovered += Added`. Other providers unchanged.
 - `fetchAndTagModels`: for the gateway provider run `refreshGatewayCatalog`, then tag each concrete name of that
   refresh with the existing tagging code; non-chat → `SaveModel(name, source, "{}", false, hasReasoning)` instead of
-  `DeleteModel`. `tagModels` does the same for gateway-source targets.
+  `DeleteModel`. `tagModels` does the same for gateway-source targets. Switching a model off for missing
+  tags goes through the one function of `benchmark-v2` D9, so a measured model keeps its state.
 - `handleTestProvider`: for a gateway provider call `FetchGatewayCatalog` (no database write); `models_found` =
   concrete count; adds `not_discoverable` = its count; errors use the fixed code text.
 
@@ -249,8 +250,8 @@ untagged model is in the catalog; a removed or absent one is not).
   fields `profile`, `model`.
 - When `cfg.ModelSelectionProvider` is the gateway provider and `cfg.ModelSelectionModel` is not in the catalog:
   `selection_model_not_in_catalog` with `model`.
-- When the resolved judge provider (as `resolveJudge`) is the gateway provider and the judge model is not in the
-  catalog: `judge_model_not_in_catalog` with `model`.
+- For each judge of the effective panel (`benchmark-v2` D5; without a saved panel the one of `resolveJudge`) whose
+  provider is the gateway provider and whose model is not in the catalog: `judge_model_not_in_catalog` with `model`.
 - Sorted by kind, then profile, then model (byte order). Without router profiles (no `ROUTER_SYNC_TOKEN`) the profile
   kinds are absent. Issues never fail a request or the start.
 

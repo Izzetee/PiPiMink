@@ -184,10 +184,10 @@ subject's, else the global default.
 
 ### Requirement: Weighted scoring
 
-Candidates SHALL rank by P1's evidence level first, whatever tags and weights say, then by the score
-`wq·B + wl·L + wc·C` of design D7 with weights normalised to sum 1 and `C = (5 − tier)/4`, or 0.5 without a tier. Among
-candidates equal to the best remaining one within the interval of D7, speed SHALL decide, then the cost tier, then the
-profile's tags, then P1's tags, then the name.
+Candidates SHALL rank by P1's evidence level first, whatever tags and weights say, then by the score `wq·B + wl·L +
+wc·C` of design D7 with weights normalised to sum 1 and `C = (5 − tier)/4`, or 0.5 without a tier. Among candidates
+equal to the best remaining one within the interval of D7, speed SHALL decide, then the cost tier; then, only among
+models whose benchmark is equal by P1's rule whatever the weights, the profile's tags, P1's tags and the name.
 
 #### Scenario: Default weights
 
@@ -211,6 +211,18 @@ profile's tags, then P1's tags, then the name.
 - **WHEN** profile `auto-cheap` has weights quality 0.2, latency 0, cost 0.8, and `m-a` (tier 5) has better benchmarks
   than `m-b` (tier 1), both measured for the category
 - **THEN** the answer is `m-b` with `decided=cost` (`router/core/tests/score.rs`)
+
+#### Scenario: Tags under own weights
+
+- **WHEN** the example of design D7 is decided, with the strength once as P1 tag and once as profile tag, and 500 random
+  snapshots with random weights are decided with and without tags
+- **THEN** the example gives `m-a` with `decided=benchmark`, and no model wins by `tags` or `profile_tags` against one
+  whose benchmark is better by P1's rule (`router/core/tests/score.rs`)
+
+#### Scenario: Unknown latency never helps
+
+- **WHEN** with weights quality 0, latency 1, cost 0 `m-a` has 3000 ms, `m-b` 1000 ms and `m-c` no known latency
+- **THEN** `m-b` wins and `m-c` gets the latency part 0 (`router/core/tests/score.rs`)
 
 #### Scenario: Evidence before cost
 
@@ -329,7 +341,7 @@ without an LLM call, a decision log row or a metric change. Without a reachable 
 
 - **WHEN** an admin previews "Refactor this golang function" for client `chat-ui` with default profile `auto`
 - **THEN** the answer names profile `auto`, `resolvedBy` `subject:client`, category `coding`, outcome `scored` and lists
-  each candidate with `evidence`, `score`, `quality`, `benchmark`, `tags`, `latency`, `cost`, `results`, `lastRunAt`
+  each candidate with `evidence`, `score`, `benchmark`, `margin`, `tags`, `latency`, `cost`, `results`, `lastRunAt`
   (`cmd/server/routing_handlers_test.go`, stub router)
 
 #### Scenario: Preview has no side effects

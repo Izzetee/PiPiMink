@@ -26,8 +26,8 @@ freshness and judge provenance, so an external AI gateway can choose models from
 ### Requirement: Per-category scores with stable identity
 
 Each model entry SHALL carry `id` as `<source>/<model>`, the upstream `model` name, `source`, `enabled`, and for each
-category its average `score` in [0, 1], the number of scored `results`, the sorted distinct `judges` of those results and
-the latest `last_run_at`.
+category its average `score` in [0, 1], the number of scored `results`, the sorted distinct `judges` whose verdicts are
+in them and the latest `last_run_at`.
 
 #### Scenario: Scores match stored results
 
@@ -37,8 +37,9 @@ the latest `last_run_at`.
 
 #### Scenario: Mixed judges
 
-- **WHEN** the yardstick of the `coding` result of `p/m` has the judges `judge-b` and `judge-a`
-- **THEN** `categories.coding.judges` is `["judge-a","judge-b"]`
+- **WHEN** the panel is `judge-c`, `judge-b` and `judge-a`, `judge-c` is of the family of `p/m`, and `p/m` has complete
+  results in `coding` and in a category of fixed answers
+- **THEN** `categories.coding.judges` is `["judge-a","judge-b"]` and that of the other category is `[]`
 
 ### Requirement: Constrained strings
 

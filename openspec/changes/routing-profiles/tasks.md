@@ -93,7 +93,8 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 5.2 Test first: `router/core/tests/resolve.rs` (D6 table) and `candidates.rs` (spec "Candidate rules" all
   scenarios), then `resolve.rs` and `candidates.rs` in `core` (D6, D7); check: the named tests pass
 - [ ] 5.3 Test first: `router/core/tests/score.rs` additions (spec "Default weights", "P1 equivalence", "Quality weight
-  zero", "Cost after speed", "Cost weight decides", "Evidence before cost"), then the weighted score of D7; check: they
+  zero", "Cost after speed", "Cost weight decides", "Tags under own weights", "Unknown latency never
+  helps", "Evidence before cost"), then the weighted score of D7; check: they
   pass and all P1 scoring tests still pass unmodified
 - [ ] 5.4 Test first: `router/service/tests/profiles.rs` (spec "Requested profile not allowed", "Change reaches the
   router", "Never outside the allowlist", "Unlisted client", "Restricted client deleted", "Default model not served by

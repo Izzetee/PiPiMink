@@ -22,14 +22,36 @@ expected answers and examples SHALL change only by a request of the operator. Hi
 #### Scenario: No other yardstick
 
 - **WHEN** a judge request is built for any built-in task
-- **THEN** it holds only the fixed text of design D4 and fields of that task and answer, and not the word `objective`, the
-  answering model, weights or scores (`internal/benchmark/judge_prompt_test.go`)
+- **THEN** it holds only the fixed text of design D4 and fields of that task and answer, and not the answering model,
+  weights or scores; the fixed text equals D4 for each of the levels 1 to 5
+  (`internal/benchmark/judge_prompt_test.go`)
+
+#### Scenario: Nothing invented
+
+- **WHEN** a judged task has criteria but no expectation, one only an expectation, one only checks, one nothing, a
+  format task has an edited prompt without checks, and a fixed-answer task an empty expected answer
+- **THEN** the first is judged by its own criteria alone, the second by `Expectation`, the third by its checks with no
+  judge request; the last three are not run and have the hint `no_yardstick`, and saving the fourth is `400
+  no_yardstick` (`internal/benchmark/judge_prompt_test.go`, `checks_test.go`, `cmd/server/config_handlers_test.go`)
+
+#### Scenario: Built-in format rule
+
+- **WHEN** a built-in format task is unedited, then its prompt is edited and a check added, then it is reset
+- **THEN** it is scored by the built-in rule, by the check alone, and by the built-in rule
+  (`internal/benchmark/checks_test.go`, `cmd/server/config_handlers_test.go`)
+
+#### Scenario: No tasks
+
+- **WHEN** a run is started while the task table is empty, and while reading it fails
+- **THEN** the answers are `409 {"error":"no_tasks"}` and `503 {"error":"tasks_unavailable"}` and no model is asked
+  (`cmd/server/benchmark_runs_test.go`)
 
 #### Scenario: Upgrade keeps edits
 
 - **WHEN** a database with an edited, a switched-off and an own task is upgraded and the service starts twice
-- **THEN** every stored field of all tasks is unchanged, and each new built-in task exists once and is switched off
-  (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
+- **THEN** every stored field of all tasks is unchanged, and each new built-in task exists once and is switched off;
+  after the same upgrade with an empty task table all built-in tasks are switched off, and a new database has 61 enabled
+  ones, also when two processes migrate and start at once (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
 #### Scenario: Runs, reviews and hints change no task
 
@@ -55,8 +77,10 @@ Checks SHALL be decided by code, and the answer score SHALL follow the formula o
 
 #### Scenario: Check table
 
-- **WHEN** each check kind gets a passing, a failing and an empty answer, and an invalid regular expression is saved
-- **THEN** each yields the listed result and the last is `400 {"error":"invalid_check"}`
+- **WHEN** each check kind gets a passing, a failing and an empty answer, and an invalid regular expression, a
+  weight of 0 and of −1, a value of 1001 characters and a doubled criterion name are saved
+- **THEN** each yields the listed result, the saves are `400 {"error":"invalid_check"}` and the last one `400
+  {"error":"duplicate_criterion"}`
   (`internal/benchmark/checks_test.go`, `cmd/server/config_handlers_test.go`)
 
 #### Scenario: Old form
@@ -73,7 +97,7 @@ failed with its cause and without a score. It SHALL never count as 0. The same S
 #### Scenario: Invalid verdicts
 
 - **WHEN** the judge answers, one per case, with `500`, invalid JSON, `finish_reason` `length`, `stop_reason`
-  `max_tokens`, a missing, a doubled and an unknown criterion, 11, −1 and 7.5 points
+  `max_tokens`, a `500` with a valid verdict in it, a missing, a doubled and an unknown criterion, 11, −1 and 7.5 points
 - **THEN** each is asked 3 times with a test clock that moved 10 seconds, ends as `failed` with the cause of D4, and no
   score exists (`internal/benchmark/verdict_test.go`)
 
@@ -81,6 +105,14 @@ failed with its cause and without a score. It SHALL never count as 0. The same S
 
 - **WHEN** the first attempt answers `429` with `Retry-After: 5` and the second is valid
 - **THEN** one valid verdict is stored after 5 seconds of the test clock (`internal/benchmark/verdict_test.go`)
+
+#### Scenario: Benchmark call
+
+- **WHEN** a model's answer is cut off, is 2 MiB long, comes with `500` and text, with `401`, or the model refuses
+  `temperature` once, for each of the three provider formats
+- **THEN** the causes are `cut_off`, `too_large`, `http_500` and `http_401`, the `401` made one request, the last is
+  `ok` after two requests that both count, and the request of a normal chat is byte-equal to before
+  (`internal/llm/benchmark_call_test.go`)
 
 #### Scenario: Real zero
 
@@ -95,15 +127,17 @@ failed with its cause and without a score. It SHALL never count as 0. The same S
 
 #### Scenario: Judge down
 
-- **WHEN** one of three judges fails 10 units in a row
-- **THEN** it gets no further call until the second pass, its units are `failed` with `judge_down` if that fails as well,
-  and the other judges' verdicts are stored (`internal/benchmark/run_test.go`)
+- **WHEN** one of three judges answers 10 units in a row with `503`, and another gives invalid output 10 times in a row
+- **THEN** the first gets no further call until the second pass, the other is still called; the first judge's units are
+  `failed` with `judge_down` if that fails as well, and the other judges' verdicts are stored
+  (`internal/benchmark/run_test.go`)
 
 ### Requirement: Judge panel
 
-The panel SHALL hold 1 to 3 judges of different known vendor families. No judge SHALL rate a model of its own family.
-Without a stored panel the present judge setting SHALL be the panel. The missing judge SHALL be allowed for by the
-severity fit of design D5.
+The panel SHALL hold 1 to 3 judges of different known vendor families. No judge SHALL rate a model of its own family,
+and no model SHALL judge itself whatever its family. Without a stored panel the present judge setting SHALL be the
+panel. The missing judge SHALL be allowed for by the severity fit of design D5; when that fit is not unique, no result
+SHALL be comparable.
 
 #### Scenario: Own family excluded
 
@@ -113,7 +147,7 @@ severity fit of design D5.
 
 #### Scenario: Severity table
 
-- **WHEN** the two cases of design D5 are fitted, with rows and judges in any order
+- **WHEN** the three cases of design D5 are fitted, with rows and judges in any order
 - **THEN** the severities and values are the listed ones within 1e-6 (`internal/benchmark/severity_test.go`)
 
 #### Scenario: Two families without a link
@@ -122,18 +156,34 @@ severity fit of design D5.
 - **THEN** the first evaluation has `comparable` false and gives the router nothing for that category, the second gives
   all three (`internal/benchmark/severity_test.go`, `internal/database/benchmark_v2_live_test.go`)
 
+#### Scenario: No guessed severity
+
+- **WHEN** in a panel A, B, C only models of family A are measured, then judge C fails for a model of D, then that run
+  is resumed
+- **THEN** the models of A are comparable over B and C; the incomplete model changes no value; afterwards all are
+  comparable over A, B and C (`internal/benchmark/severity_test.go`)
+
+#### Scenario: Never itself
+
+- **WHEN** the only judge has an unknown family and is measured itself under another provider and path prefix, beside
+  another model
+- **THEN** it is not asked about its own answers, and the other model's result is stored and shown but not comparable,
+  with the hint `judge_family_unknown`; after the family is set it is comparable (`internal/benchmark/panel_test.go`,
+  `internal/database/benchmark_v2_live_test.go`)
+
 #### Scenario: One judge
 
 - **WHEN** the only judge has family A and models of A and D are measured
-- **THEN** the model of A gets no result in judged categories, state `no_judge`, and the hint `few_families` is shown
-  (`internal/benchmark/panel_test.go`)
+- **THEN** the model of A gets no result in judged categories, state `no_judge`, and the hint `few_families` is shown;
+  the run is `complete` and the estimate counts no unit for them (`internal/benchmark/panel_test.go`)
 
 #### Scenario: Family corrected by the operator
 
 - **WHEN** `gateway/team-model-1` has unknown family and the operator sets `deepseek`, and two judges then resolve to the
   same family
-- **THEN** the model shows the source `operator`, and saving that panel is `400 judge_family_duplicate`
-  (`cmd/server/benchmark_admin_handlers_test.go`)
+- **THEN** the model shows the source `operator`; saving that panel is `400 judge_family_duplicate`; estimate, start and
+  resume with such a stored panel are `409 judge_family_duplicate`; and a stored verdict of a `deepseek` judge on that
+  model is no longer used (`cmd/server/benchmark_admin_handlers_test.go`, `internal/database/benchmark_v2_live_test.go`)
 
 ### Requirement: Run states
 
@@ -159,6 +209,24 @@ active per database. Each result SHALL be stored at once. A category SHALL count
 - **THEN** one start is accepted, the other is `409 {"error":"run_active"}`, and the tick is skipped with one log line
   (`internal/database/benchmark_v2_live_test.go`, `cmd/server/benchmark_runs_test.go`)
 
+#### Scenario: Worker that lost its run
+
+- **WHEN** a worker stalls for 3 minutes, its run is marked `lost` and resumed by another process, and the first wakes
+  up
+- **THEN** it makes no further request and stores nothing, and the resumed run ends `complete` with one row per unit
+  (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
+
+#### Scenario: Reset during a run
+
+- **WHEN** a model of the running run is reset and deleted, and again after the run
+- **THEN** the first two are `409 {"error":"run_active"}` and change nothing, and the later ones leave no row of it in
+  evidence (`internal/database/benchmark_v2_live_test.go`, `cmd/server/benchmark_runs_test.go`)
+
+#### Scenario: Targets
+
+- **WHEN** two providers have a model `m-a`, and estimate and start get the pair of one, then the filter `model=m-a`
+- **THEN** both name the same one model, then both models (`cmd/server/benchmark_runs_test.go`)
+
 #### Scenario: Edit during a run
 
 - **WHEN** a task is edited after the run has started
@@ -173,13 +241,16 @@ limit and SHALL stop new calls when a run reaches it, repetitions included.
 #### Scenario: Worked example
 
 - **WHEN** the example of design D7 is computed for the full run, one outside model and one model of a judge family
-- **THEN** the calls are 2604, 286 and 222 and the tokens the listed ones (`internal/benchmark/estimate_test.go`)
+- **THEN** calls, input and output tokens are 2604, 3016800, 1146400; 286, 345200, 123600; and 222, 236400, 101200; and
+  12 outside models with the 61 tasks of a new installation need 4632 calls (`internal/benchmark/estimate_test.go`)
 
 #### Scenario: Limit
 
-- **WHEN** a start needs 2604 calls with `max_calls` 2000, and another run reaches its limit through repetitions
+- **WHEN** a start needs 2604 calls with `max_calls` 2000, and another run with three parallel judges, a model that
+  refuses `temperature` and failing replies reaches its limit, and is then resumed with `max_calls` 10
 - **THEN** the first is `409 over_limit` with the estimate and no call was made; the second is `incomplete` with cause
-  `limit` and made exactly the allowed number (`cmd/server/benchmark_runs_test.go`)
+  `limit`, and the stubs counted exactly the allowed number of HTTP requests, then at most 10 more
+  (`cmd/server/benchmark_runs_test.go`, `internal/database/benchmark_v2_live_test.go`)
 
 ### Requirement: Score and margin
 
@@ -189,6 +260,12 @@ A complete category SHALL have at least two answers per task, a score, a margin 
 
 - **WHEN** cases A to F of design D8 are evaluated
 - **THEN** scores and margins are the listed ones within 5e-5 (`internal/benchmark/evaluate_test.go`)
+
+#### Scenario: Margin above 1
+
+- **WHEN** two fixed-answer tasks score `(0,1)` each, and a latency or score that is not finite is offered
+- **THEN** the score is 0.5 with margin 1, and no value that is not finite is stored
+  (`internal/benchmark/evaluate_test.go`)
 
 #### Scenario: Order does not matter
 
@@ -205,6 +282,18 @@ for all models of a category from one yardstick, chosen by the rule of design D8
 - **WHEN** three models are measured under yardstick Y1, a task is edited, and the models are measured again one by one
 - **THEN** the router evidence is from Y1 after the edit and after the first model, and from the new yardstick for two
   models after the second, and the hint `yardstick_pending` is gone then
+  (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
+
+#### Scenario: Two edits in a row
+
+- **WHEN** the steps of the table in design D8 happen in order
+- **THEN** the yardstick that counts is the listed one after each (`internal/database/benchmark_v2_live_test.go`,
+  PostgreSQL)
+
+#### Scenario: Judges of a result
+
+- **WHEN** the panel is A, B, C and a model of family A is complete in `coding` and in a category of fixed answers
+- **THEN** the evidence names B and C for `coding` and no judge for the other
   (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
 #### Scenario: Other categories untouched
@@ -233,10 +322,10 @@ saved them. Example prompts and descriptions SHALL never leave the Go service.
 
 #### Scenario: Suggestion
 
-- **WHEN** example prompts of `tax-letters` share the words `steuerbescheid` and `einspruch`, one holds an email address
-  and one a word that occurs in a `coding` task, and terms are suggested twice
-- **THEN** both answers are equal, name the two shared words and neither the address nor the other word, and nothing was
-  stored (`internal/benchmark/terms_test.go`, `cmd/server/benchmark_admin_handlers_test.go`)
+- **WHEN** example prompts of `tax-letters` share the words `steuerbescheid` and `einspruch`, two hold the same email
+  address and two a word that occurs in a `coding` task, and terms are suggested twice
+- **THEN** both answers are equal, name the two shared words and neither a part of the address nor the other word, and
+  nothing was stored (`internal/benchmark/terms_test.go`, `cmd/server/benchmark_admin_handlers_test.go`)
 
 #### Scenario: Matching table
 
@@ -249,6 +338,14 @@ saved them. Example prompts and descriptions SHALL never leave the Go service.
   terms, expectation and a task prompt
 - **THEN** the evidence holds only the terms; models got only the task prompt; judges got task prompt and expectation
   (`internal/benchmark/run_test.go`, `internal/database/benchmark_v2_live_test.go`)
+
+#### Scenario: Old and too many names
+
+- **WHEN** stored tasks carry `My Category`, `general` and 60 valid own names with 2 tasks each, one of them is saved
+  unchanged, and a new task is saved with `Bad Name`
+- **THEN** the evidence holds the built-in ones and the first 50 own names, the others have the hint
+  `category_name_not_routable`, the first save succeeds and the second is `400 {"error":"invalid_name"}`
+  (`internal/database/benchmark_v2_live_test.go`, `cmd/server/config_handlers_test.go`)
 
 #### Scenario: Invalid categories
 
@@ -264,8 +361,10 @@ result. Facts set by the operator SHALL win over detected ones, and unknown ones
 
 #### Scenario: Measured model without tags
 
-- **WHEN** a model with a complete result has empty tags and the models are refreshed
-- **THEN** it stays enabled and in the evidence; one without tags and results is switched off as today
+- **WHEN** a model with a complete result gets empty tags by `POST /models/update`, by tagging it alone and by the
+  clean-up of untagged models, once enabled and once switched off by the operator
+- **THEN** each time it keeps its state and stays in the evidence; one without tags and results is switched off, and one
+  that is incompatible is treated as today
   (`cmd/server/models_test.go`)
 
 #### Scenario: Facts
@@ -280,15 +379,16 @@ agreement of each judge with its number and 95 % interval by design D12.
 
 #### Scenario: Blind
 
-- **WHEN** the next comparison is fetched
-- **THEN** it holds the task and two answers and no model, judge, verdict or score; the answer to the stored choice names
-  them (`cmd/server/benchmark_reviews_test.go`)
+- **WHEN** the next comparison is fetched, decided, decided again, and a made-up id is decided
+- **THEN** it holds its id, the task and two answers of one yardstick and no model, answer id, judge, verdict or score;
+  the reply to the choice names them; the others are `409 already_reviewed` and `404`
+  (`cmd/server/benchmark_reviews_test.go`)
 
 #### Scenario: Agreement table
 
 - **WHEN** a judge agrees in 18, 21, 24 and 27 of 30 comparisons, and in 8 of 9
-- **THEN** the intervals are those of design D12 within 0.1 points, and the last shows only the count
-  (`internal/benchmark/agreement_test.go`)
+- **THEN** the intervals are 42.320 to 75.409, 52.124 to 83.335, 62.694 to 90.495 and 74.379 to 96.540 percent within
+  0.001, and the last shows only the count (`internal/benchmark/agreement_test.go`)
 
 ### Requirement: Hints
 
@@ -302,8 +402,9 @@ The service SHALL report the hints of design D17 with code, category, task or mo
 
 ### Requirement: Protected and quiet
 
-All endpoints of design D16 below `/admin/` SHALL need admin rights. Prompts, answers, findings, passages and example
-prompts SHALL never reach a log line.
+All endpoints of design D16 below `/admin/` SHALL need admin rights. Below admin level no response, new or
+existing, SHALL hold a prompt, expectation, answer, passage, finding or free error text. None of these and no example
+prompt SHALL ever reach a log line.
 
 #### Scenario: Access
 
@@ -311,9 +412,18 @@ prompts SHALL never reach a log line.
   `REQUIRE_AUTH_FOR_CHAT` is `false`
 - **THEN** only the last is served (`cmd/server/benchmark_admin_handlers_test.go`)
 
+#### Scenario: Existing paths
+
+- **WHEN** marker texts stand in prompt, expectation, answer and verdict of version 2 and in the answers of version 1,
+  and each path of the second table in design D16 is called anonymously and with a user-level `ppm_` token, with
+  `REQUIRE_AUTH_FOR_CHAT` `false` and `true`, and with the admin key
+- **THEN** no marker occurs in any but the admin's answers, and the admin gets `response` as before
+  (`cmd/server/benchmark_access_test.go`)
+
 #### Scenario: Logs
 
-- **WHEN** a run with marker texts in prompt, expectation, answer and verdict fails in every way of design D4
+- **WHEN** a run with marker texts in prompt, expectation, answer and verdict fails in every way of design D4, and a
+  provider's error text repeats the prompt
 - **THEN** no marker occurs in the captured log (`internal/benchmark/run_test.go`)
 
 #### Scenario: Instruction inside an answer
@@ -346,6 +456,11 @@ The console SHALL let the operator do what D3 to D12 and D17 offer, after its de
 - **WHEN** a run ended `incomplete`
 - **THEN** the page shows the state as text, the causes with their counts and "Resume"
   (`web/console/src/pages/benchmark-runs.test.tsx`)
+
+#### Scenario: Hostile text
+
+- **WHEN** an answer, a passage and a finding hold `<img>`, a script tag, a Markdown link and an image
+- **THEN** the page shows them as plain text and has no such element (`web/console/src/pages/benchmark-judges.test.tsx`)
 
 #### Scenario: Limits of the judge check
 

@@ -10,8 +10,9 @@ the `AGENTS.md` section "Dark Factory runs".
 
 - Units: each milestone is one coordinator task and one pull request into `main`; the owner merges each. A numbered task
   is one `implementer` iteration (`base_task` = the coordinator task, `depends_on` the previous iteration with kind
-  `done`), followed by a `reviewer` task. `security` runs once per milestone and for 2.3, 2.4, 3.1, 3.3, 4.3 and 5.1
-  (untrusted model text, patterns, data that leaves, admin paths). `a11y-reviewer` runs for every iteration of M5.
+  `done`), followed by a `reviewer` task. `security` runs once per milestone and for 2.3, 2.4, 3.1 to 3.4, 3.6, 4.3, 4.4
+  and 5.1 (untrusted model text, patterns, data that leaves, admin paths). `a11y-reviewer` runs for every iteration of
+  M5.
 - Order: M1 `depends_on` `user-token-expiry` (kind `done`) and may run beside `router-decision-api` M0 and M1, which touch
   only `router/`. M2 to M4 each on the milestone before. `router-decision-api` M2 `depends_on` M3. So the router cannot
   decide for real traffic before this benchmark works.
@@ -28,56 +29,64 @@ the `AGENTS.md` section "Dark Factory runs".
 - [x] 1.1 Proposal, design, spec, tasks and the edits of neighbouring changes; check: `openspec validate --all --strict`
   and markdownlint pass
 - [x] 1.2 Owner's answers folded in (design "Owner decisions"); check: as 1.1
+- [x] 1.3 Review round 1 (B01 to B08, N01 to N04, S1 to S15) worked in; check: as 1.1
 
 ## 2. M1 Storage, tasks, judges, categories
 
 - [ ] 2.1 Test first: `migrate_sqlmock_test.go` (latest version 2, no gap), `migrate_live_test.go` and
   `internal/database/benchmark_v2_live_test.go` "Upgrade keeps edits" without the new tasks, then
-  `00002_benchmark_v2.sql` (D2); check: pass under `scripts/df-check.sh --db`
+  `00002_benchmark_v2.sql` (D2) and the `fresh` mark in `Migrate` (D14); check: pass under `scripts/df-check.sh --db`
 - [ ] 2.2 Test first: `cmd/server/config_handlers_test.go` "Old form", then the task fields in `internal/benchmark/task.go`,
-  store and handler (D3); check: the scenario passes and no existing test is changed
+  store, reset and handler (D3); check: the scenario passes and no existing test is changed
 - [ ] 2.3 Test first: `internal/benchmark/checks_test.go`, then checks and the answer score (D3); check: scenarios
-  "Weighted score" and "Check table" pass
+  "Weighted score", "Check table", "Nothing invented" (scoring part) and "Built-in format rule" pass
 - [ ] 2.4 Test first: `internal/benchmark/terms_test.go`, then name rules, suggestion and matching (D10); check: scenarios
   "Suggestion" and "Matching table" pass
 - [ ] 2.5 Test first: `internal/benchmark/panel_test.go`, then family detection, panel rules and facts (D5, D9); check:
-  "Own family excluded" and "One judge" pass
-- [ ] 2.6 Test first: `cmd/server/benchmark_admin_handlers_test.go`, then the endpoints for judges, settings, categories,
-  suggestion and facts (D16), `facts` in `GET /models`, deletion with the model, Swagger; check: "Invalid categories",
-  "Family corrected by the operator", "Facts" and "Access" pass
+  "Own family excluded", "Never itself" (unit part) and "One judge" pass
+- [ ] 2.6 Test first: `cmd/server/benchmark_admin_handlers_test.go`, then the endpoints for judges, settings,
+  categories, suggestion and facts (D16), `facts` in `GET /models`, deletion with the model, Swagger; check: "Invalid
+  categories", "Family corrected by the operator" (save part), "Facts" and "Access" pass. Every later task that adds an
+  endpoint adds it to "Access"
 
 ## 3. M2 Runs
 
-- [ ] 3.1 Test first: `internal/benchmark/judge_prompt_test.go`, then the request of D4; check: the five scenarios that
-  name this file pass
-- [ ] 3.2 Test first: `internal/benchmark/verdict_test.go` with a test clock and stub servers for the three provider
+- [ ] 3.1 Test first: `internal/benchmark/judge_prompt_test.go`, then the request of D4; check: every scenario that
+  names this file passes
+- [ ] 3.2a Test first: `internal/llm/benchmark_call_test.go` with stub servers for the three provider formats, then the
+  benchmark call of D4 beside the unchanged chat functions; check: "Benchmark call" passes and no existing test of
+  `internal/llm` is changed
+- [ ] 3.2b Test first: `internal/benchmark/verdict_test.go` with a test clock and stub servers for the three provider
   formats, then parsing, validity and retries; check: the named scenarios pass
 - [ ] 3.3 Test first: `internal/benchmark/run_test.go` and `imports_test.go`, then the run over panel and answers with
   second pass and `judge_down` (D6), storing through an interface; check: "Judge down", "What leaves" (run part), "Logs"
   and "No process start" pass
-- [ ] 3.4 Test first: run part of `benchmark_v2_live_test.go`, then run, answer and verdict store with index, heartbeat
-  and clean-up; check: "Two starts" and "Shutdown, crash and resume" (store part) pass under `scripts/df-check.sh --db`
-- [ ] 3.5 Test first: `internal/benchmark/estimate_test.go`, then estimate and call counter (D7); check: "Worked example"
+- [ ] 3.4 Test first: run part of `benchmark_v2_live_test.go`, then run, answer and verdict store with index, heartbeat,
+  owner token, call reservation and clean-up; check: "Two starts", "Shutdown, crash and resume", "Worker that lost its
+  run", "Reset during a run" and "Limit" (store parts) pass under `scripts/df-check.sh --db`
+- [ ] 3.5 Test first: `internal/benchmark/estimate_test.go`, then the estimate (D7); check: "Worked example"
   passes
-- [ ] 3.6 Test first: `cmd/server/benchmark_runs_test.go`, then start, resume, limit, shutdown, scheduler and the present
-  endpoints on the new run (D6, D7, D16), old runner removed, Swagger; check: "Two starts", "Limit", "Edit during a run"
-  and "Shutdown, crash and resume" pass and `go test -short ./cmd/server/...` passes
+- [ ] 3.6 Test first: `cmd/server/benchmark_runs_test.go`, then start, resume, limit, shutdown, scheduler and the
+  present endpoints on the new run (D6, D7, D16), old runner removed, Swagger; check: "Two starts", "Limit", "Targets",
+  "No tasks", "Reset during a run", "Edit during a run" and "Shutdown, crash and resume" pass and `go test -short
+  ./cmd/server/...` passes
 
 ## 4. M3 Evaluation and evidence
 
 Merged only together with or right after M2: between them new runs are stored but not yet shown. No release in between.
 
-- [ ] 4.1 Test first: `internal/benchmark/severity_test.go`, then the fit (D5); check: "Severity table" and "Two families
-  without a link" (unit part) pass
+- [ ] 4.1 Test first: `internal/benchmark/severity_test.go`, then the fit (D5); check: "Severity table", "No guessed
+  severity" and "Two families without a link" (unit part) pass
 - [ ] 4.2 Test first: `internal/benchmark/evaluate_test.go` and `yardstick_test.go`, then score, margin and yardstick (D8);
-  check: "Interval table", "Order does not matter" and "Other categories untouched" pass
-- [ ] 4.3 Test first: evaluation part of `benchmark_v2_live_test.go`, then `benchmark_scores`, the counting yardstick and
-  `EvidenceForRouter()` (D8, D9); check: "One missing judgement", "Yardstick change", "Two families without a link" and
-  "What leaves" pass under `scripts/df-check.sh --db`
-- [ ] 4.4 Test first: "After the upgrade" and "New model", then the readers of D11, `benchmarkState` and the evidence
-  endpoint; check: both pass
-- [ ] 4.5 Test first: "Measured model without tags" in `cmd/server/models_test.go`, then `disableEmptyTagModels` (D9);
-  check: it passes
+  check: "Interval table", "Margin above 1", "Order does not matter" and "Other categories untouched" pass
+- [ ] 4.3 Test first: evaluation part of `benchmark_v2_live_test.go`, then `benchmark_scores`, `benchmark_counting` and
+  `EvidenceForRouter()` (D8, D9); check: "One missing judgement", "Yardstick change", "Two edits in a row",
+  "Judges of a result", "Two families without a link", "Never itself", "Family corrected by the operator", "Old and too
+  many names" and "What leaves" pass under `scripts/df-check.sh --db`
+- [ ] 4.4 Test first: "After the upgrade", "New model" and `cmd/server/benchmark_access_test.go`, then the readers of
+  D11, `benchmarkState`, the evidence endpoint and the fields by caller of D16; check: all and "Existing paths" pass
+- [ ] 4.5 Test first: "Measured model without tags" in `cmd/server/models_test.go`, then the one function
+  for every switch by tags (D9); check: it passes
 - [ ] 4.6 Test first: `internal/benchmark/hints_test.go`, then hints and their endpoint (D17); check: "Hint table" passes
 
 ## 5. M4 Review, new tasks, docs
@@ -91,9 +100,9 @@ Merged only together with or right after M2: between them new runs are stored bu
 - [ ] 5.4 "Runs, reviews and hints change no task" as one test over M1 to M4; check: it passes under
   `scripts/df-check.sh --db`
 - [ ] 5.5 `SETUP.md` section "Benchmark": first rule, where task prompts go, what terms reveal, three judges, families,
-  estimate, more tasks before more
-  answers, what 30 reviews can and cannot show; `CHANGELOG.md`; `product/` data model; check: markdownlint and
-  `design-os.test.ts` pass
+  estimate, the limit per run and the worst case of a month, what stays stored and how long, more tasks before more
+  answers, what 30 reviews can and cannot show; `CHANGELOG.md` with the API change of D16; `product/` data model; check:
+  markdownlint and `design-os.test.ts` pass
 
 ## 6. M5 Console (only after the approved design)
 
@@ -102,10 +111,11 @@ Merged only together with or right after M2: between them new runs are stored bu
 - [ ] 6.2 Categories with example prompts, suggested terms and the text about what leaves; check: a page test shows that
   only confirmed terms are sent
 - [ ] 6.3 Judges with family, severity and agreement, and the blind review; check: a page test finds no model name before
-  the choice, and "Limits of the judge check" passes
+  the choice, and "Hostile text" and "Limits of the judge check" pass
 - [ ] 6.4 Runs with estimate, limit, state, causes and resume, evidence with margin, and hints; check: "Incomplete run"
-  passes
-- [ ] 6.5 Models page: facts, state and "Measure"; check: "Not measured" passes
+  passes, and a page test saves answers per task and `max_calls`
+- [ ] 6.5 Models page: facts, state, coverage and "Measure"; check: "Not measured" passes, and a model with old results
+  only has coverage 0
 - [ ] 6.6 `product/` section files of the changed pages; check: `design-os.test.ts` passes
 
 ## 7. Final checks (each PR)

@@ -316,17 +316,21 @@ stored or put into a metric label.
 A model outside `models` is never a candidate, whatever its self-assessed tags say. `default_model` need not be in an
 override.
 
-Score: `B`, `h` and the latency exactly as P1 D6; `L = 1 − (l − min) / (max − min)` over the candidates of the level with
-a known latency, `0.5` when unknown, when fewer than two are known or when `max == min`; `C = (5 − tier) / 4` for a model
-with a tier, else `0.5`; weights `w = weights / (quality + latency + cost)`; `S = wq·B + wl·L + wc·C`. The rounds of P1 D6
-run with `S` for `B` and **equal to the best** = `S(best) − S(m) ≤ wq · min(0.10, sqrt(h(best)² + h(m)²)) + 1e-9`. Inside a
-round, in this order: speed (1.2 times the fastest), **cost** (the highest `C`), **profile tags** (when any is left whose
-lower-cased `strengths` contain one of the profile's tags as a substring, only those), P1's tags, name.
+Score: `B`, `h` and the latency exactly as P1 D6; `L = 1 − (l − min) / (max − min)` over the candidates of the level
+with a known latency, `0` when unknown, so a missing value never helps, and `0.5` for the known ones when `max == min`;
+`C = (5 − tier) / 4` for a model with a tier, else `0.5`; weights `w = weights / (quality + latency + cost)`;
+`S = wq·B + wl·L + wc·C`. The rounds of P1 D6 run with `S` for `B`, and **equal to the best** is
+`S(best) − S(m) ≤ wq · min(0.10, sqrt(h(best)² + h(m)²)) + 1e-9`. Inside a round, in this order: speed (1.2 times the
+fastest), **cost** (the highest `C`), **benchmark again** (P1 step 4, with `B`, not `S`), **profile tags** (when any is
+left whose lower-cased `strengths` contain one of the profile's tags as a substring, only those), P1's tags, name.
 
-- **Profile tags** come from the self interview. So they order only models that benchmark, speed and cost leave equal, and
-  never lift a model over a clearly better measured one (`benchmark-v2` B2).
-- **`quality` 0** is legal. Then latency and cost alone order the models of one evidence level; benchmarks still decide
-  which level a model has, so an unmeasured model still does not win.
+- **Profile tags** come from the self interview. So they order only models that benchmark, speed and cost leave equal.
+  Under **any** weights neither they nor P1's tags lift a model over one whose benchmark is better by P1's rule
+  (`benchmark-v2` B2). Speed and cost may, when the operator gives them weight: that is his explicit wish. Example:
+  weights 1 / 0.3 / 0, `m-a` 0.90 and 1100 ms, `m-b` 0.60, 1000 ms and the tag, margins 0.04: `S` is 0.692 for both, and
+  `m-a` wins by `benchmark`.
+- **`quality` 0** is legal. Then latency and cost order the models of one evidence level, and the benchmark decides only
+  where they leave a tie; it still decides which level a model has, so an unmeasured model still does not win.
 - **The cost signal** (approved as Q1) orders models of one level: always as tie-break after speed, and as part of `S`
   only with a cost weight.
 

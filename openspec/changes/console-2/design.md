@@ -182,7 +182,9 @@ the handler uses it only when `source` is given. Other values → `400 {"error":
   before an import with mode replace. The import offers a file button; a drop zone, if the frames show one, is
   optional.
 - Models page: status text from `enabled`, `tagged`, `removedUpstream`, `removedUpstreamAt` (order of precedence:
-  removed upstream, disabled, untagged, active); coverage `<n>/<total>` with total = number of active
+  removed upstream, disabled, untagged, active); coverage `<n>/<total>` with n = number of active categories
+  with comparable evidence under the counting yardstick, as `GET /models` gives it (results of the old benchmark do not
+  count), and total = number of active
   benchmark categories, own ones included (`benchmark-v2` D10);
   cost tier select 1 to 5 or "none" saving all tiers with `PUT /admin/routing/model-costs` (read first, change one,
   write all).
