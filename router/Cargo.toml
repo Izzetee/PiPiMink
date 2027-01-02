@@ -1,0 +1,45 @@
+[workspace]
+resolver = "3"
+members = ["core", "service"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.101.0"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+http-body-util = { version = "0.1", default-features = false }
+hyper = { version = "1", default-features = false }
+hyper-util = { version = "0.1", default-features = false }
+tokio = { version = "1", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+await_holding_lock = "deny"
+
+# Cargo ignores `panic` for the test and bench profiles, which always unwind.
+[profile.dev]
+panic = "unwind"
+debug = 0
+
+[profile.test]
+debug = 0
+
+[profile.release]
+panic = "unwind"
+lto = "thin"
+
+[profile.dist]
+inherits = "release"
+panic = "unwind"
+lto = "fat"
+codegen-units = 1
