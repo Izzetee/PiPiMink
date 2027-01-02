@@ -98,3 +98,188 @@ has one. Static musl and arm64 builds then need a C cross compiler in CI; that w
 - `webpki-roots` 1.0.12 (built-in certificates) is licensed CDLA-Permissive-2.0, which is not on the list. The system
   certificates avoid it.
 - The probes made one request to a closed local port. No TLS handshake was run with any provider.
+
+## Task 2.8: ready-made model b2
+
+### Can the sandbox run such a model?
+
+Measured on 2027-01-02 in throwaway projects outside the repository: `linux/amd64`, 2 CPUs, 2.25 GiB memory without
+swap, Rust 1.101.0, two build jobs. No model file was downloaded and no model host was contacted; every model and
+tokenizer file below was generated and is synthetic. Nothing was run on arm64 or for a musl target.
+
+#### Crates tried
+
+All features were off unless named. Each inference crate was built together with `tokenizers` 0.23.2 (feature
+`fancy-regex`), except `candle-onnx` and `ort`. "Licences" is the licence step of the router checks over the whole tree,
+all platforms.
+
+| Crate | Licences (D13) | C compiler | Result |
+| --- | --- | --- | --- |
+| `tokenizers` 0.23.2 (alone) | pass | not needed | builds, reads `tokenizer.json` from a file |
+| `tokenizers` 1.0.1 | fail: `colored` 3.1.1 (MPL-2.0), `xxhash-rust` 0.8.21 (BSL-1.0) | not tried | out |
+| `rten` 0.28.0 (`onnx_format`, `contrib`) with `rten-tensor` | pass | not needed | builds, reads ONNX from a file |
+| `tract-onnx` 0.23.12 (`transformers`) with `prost` 0.14 | pass | needed by `tract-linalg` | builds, reads ONNX from a file |
+| `candle-core`, `candle-nn`, `candle-transformers` 0.11.1 | pass | not needed | builds, reads safetensors from a file |
+| `candle-onnx` 0.11.1 | pass | not tried | out: the build fails, its build script needs `protoc` |
+| `ort` 2.0.0-rc.15 (default features) | fail: `webpki-root-certs` 1.0.12 (CDLA-Permissive-2.0) | not built | out |
+
+`ort` was not built. Its default feature `download-binaries` makes the build script of `ort-sys` fetch a native library
+from `cdn.pyke.io` (read in its source). Using a library installed by other means was not tried.
+
+No other build script of the `linux/amd64` trees above contains a network call (searched for addresses, HTTP clients and
+commands; they start `rustc` or a C compiler).
+
+| Clean release build (thin LTO) | Tree peak | Largest process | Time | `target/` |
+| --- | --- | --- | --- | --- |
+| `tokenizers` alone | 1322 MiB | 842 MiB | 67 s | 207 MiB |
+| `rten` | 1781 MiB | 984 MiB | 94 s | 260 MiB |
+| `candle` | 2562 MiB | 1585 MiB | 134 s | 440 MiB |
+| `tract-onnx` | 2643 MiB | 1822 MiB | 354 s | 620 MiB |
+
+Memory as in task 2.1; the tree peak counts shared pages once per process, so it can exceed the memory of the sandbox.
+All four builds finished. Times vary on the shared hardware (an earlier `tract-onnx` build took 187 s).
+
+#### Crates that run or link at build time
+
+The lists below are of the `linux/amd64` trees.
+
+`links` in the four buildable trees: only `rayon-core` 1.13.0. `candle-onnx` adds `prettyplease` 0.3.2; `ort` has
+`openssl-sys` 0.9.119 and `ort-sys`.
+
+Build scripts and procedural macros of the `rten` tree with `tokenizers` (the other trees contain more):
+
+- build scripts: `ahash`, `crossbeam-deque`, `crossbeam-epoch`, `crossbeam-utils`, `esaxx-rs` (does nothing without its
+  C++ feature), `getrandom` 0.3.4 and 0.4.4, `libc`, `paste`, `proc-macro2`, `quote`, `rayon-core`, `rustversion`,
+  `serde`, `serde_core`, `serde_json`, `thiserror`, `typeid`, `zerocopy`, `zmij`;
+- procedural macros: `darling_macro`, `derive_builder_macro`, `macro_rules_attribute-proc_macro`, `monostate-impl`,
+  `paste`, `pastey`, `proc-macro2`, `rustversion`, `serde_derive`, `thiserror-impl`.
+
+`tract-onnx` adds build scripts of `anyhow`, `borsh`, `cpufeatures`, `erased-serde`, `filetime`, `libm`,
+`matrixmultiply`, `num-traits`, `rustix`, `tract-linalg` and `walkdir`, and the macros of `borsh-derive`, `derive-new`,
+`prost-derive` and `zerocopy-derive`. `candle` adds build scripts of `constant_time_eq`, `crc32fast`, `libm`,
+`num-traits`, `parking_lot_core`, `pulp` and `rustix`, and the macros of `bytemuck_derive`, `dyn-stack-macros`,
+`seq-macro`, `tracing-attributes`, `yoke-derive`, `zerocopy-derive`, `zerofrom-derive` and `zeroize_derive`.
+
+All four buildable trees hold `paste` 1.0.15 through `tokenizers`. *Unconfirmed:* it may carry an "unmaintained"
+advisory, which `router/deny.toml` would report in H2a; the sandbox has no advisory data.
+
+#### Memory at run time
+
+| What was loaded | Memory after load | Peak |
+| --- | --- | --- |
+| `tokenizers`: synthetic Unigram vocabulary of 250000 entries, file of 8.7 MB | 325 MiB | 333 MiB |
+| `rten`: synthetic int8 ONNX, file of 97771719 bytes, one run of 16 tokens | 105 MiB | 105 MiB |
+| `tract-onnx`: the same file | 116 MiB | 285 MiB |
+
+- The synthetic ONNX files use `Gather`, `DequantizeLinear`, `DynamicQuantizeLinear`, `MatMulInteger`, `Cast`, `Mul`
+  and `ReduceMean`. This does not show that a real export loads.
+- `rten` refused a first file whose repeated protobuf fields were packed; `tract-onnx` read both encodings.
+- `candle` wrote a BERT of 2 layers and 1000 words as safetensors (16528280 bytes), read it back and ran it.
+- With `tokenizers` and a vocabulary of 250000 entries, the tokenizer alone is above the 224 MiB of D8. The
+  SentencePiece route below needs much less.
+
+#### SentencePiece route
+
+Added after the owner named the SentencePiece file as the tokenizer. Same sandbox; synthetic files only.
+
+| Crate | Result |
+| --- | --- |
+| `sentencepiece` 0.14.0 (`static`, C++) | out: the build of `sentencepiece-sys` fails, the sandbox has no `cmake` |
+| `kitoken` 0.11.1 (`std`, `convert-sentencepiece`, `normalization`) with `rten` 0.28.0 | builds without a C compiler, reads a SentencePiece model file |
+
+- The tree of `kitoken` with `rten` (91 crates on `linux/amd64`, 104 on all platforms) passes the licence step and needs
+  no `protoc`.
+- `links` (`linux/amd64`): `prettyplease` 0.2.37 and `rayon-core` 1.13.0; the tree for all platforms adds
+  `wasm-bindgen-shared` 0.2.132.
+- Build scripts (`linux/amd64`): `anyhow`, `crossbeam-deque`, `crossbeam-epoch`, `crossbeam-utils`, `getrandom`, `libc`,
+  `prettyplease`, `proc-macro2`, `quote`, `rayon-core`, `rustix`, `sentencepiece-model` (compiles its own `.proto` files
+  with `protox`), `serde_core`, `target-features`, `thiserror` 1.0.69 and 2.0.32, `typeid`. No network call was found in
+  them.
+- Procedural macros (`linux/amd64`): `derive_more-impl`, `logos-derive`, `miette-derive`, `multiversion-macros`, `prost-derive`,
+  `thiserror-impl`.
+- Clean release build: tree peak 1271 MiB, largest process 989 MiB, 175 s, `target/` 286 MiB.
+
+One process, synthetic Unigram model of 250000 entries (4.9 MB, no character map) and synthetic int8 ONNX of 118147109
+bytes:
+
+| Step | Memory after | Peak |
+| --- | --- | --- |
+| tokenizer loaded (204 ms) | 56 MiB | 68 MiB |
+| model loaded (96 ms) | 171 MiB | 171 MiB |
+| one run of 128 tokens (41 ms) | 172 MiB | 172 MiB |
+
+This is below the 224 MiB of D8, but it is not the real model: its attention layers, the character map of the real file
+and the router itself are missing. Task 2.9 has to measure again and to compare the token ids with those of the
+reference library (owner: id = piece id + 1, 0 before and 2 after the text).
+
+#### Format
+
+*From arithmetic on an unconfirmed vocabulary:* 250000 entries of 384 numbers of 4 bytes are already 384 MB, above the
+160 MiB of D17. This excludes an FP32 export, not safetensors as a format, which can hold int8 too; no other export was
+examined. The candidate the owner chose is the **int8 ONNX** file (read by `rten` or `tract-onnx`).
+
+### Sheet
+
+The first sheet named two candidates from memory; candidate 1 was `intfloat/multilingual-e5-small`.
+
+### Owner's answer
+
+The owner approved `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. The values are his, read on the model
+page; the sandbox cannot check the page. Sizes and checksums of the delivered files are checked under "Delivery".
+
+| Fact | Value |
+| --- | --- |
+| Licence of the weights | Apache-2.0 |
+| Revision | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` |
+| Weights file | `onnx/model_qint8_avx512_vnni.onnx`, 118412398 bytes |
+| Its SHA-256 | `783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672` |
+| Tokenizer file | `sentencepiece.bpe.model`, 5069051 bytes (`tokenizer.json` is not used) |
+| Its SHA-256 | `cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865` |
+| Size together | 123481449 bytes (117.8 MiB), within 160 MiB |
+| Page host | `huggingface.co` |
+| File host | `us.aws.cdn.hf.co`, for both files |
+| Place of delivery | the project's own container registry (see "Delivery") |
+
+Reported by the owner from outside the sandbox (Linux, Python), not checked here: the tokenizer adds 58 MiB and the
+model 134 MiB of memory; with the input cut to 128 tokens p50 is 18 ms on 2 CPUs (short prompts 3 ms), 512 tokens took
+94 ms. He asks to cut the input to 128 tokens.
+
+Also reported by him about the weights file, to be checked again in 2.9: standard ONNX only, opset 14, no custom
+operator; inputs `input_ids`, `attention_mask` and `token_type_ids`; output `last_hidden_state`, of which the mean is
+taken. Token ids are the piece id plus 1, with 0 before and 2 after the text.
+
+**Task 2.8 is met:** the facts of one candidate and the place are complete.
+
+### Owner decision of 2027-01-02: delivery
+
+The plan was changed accordingly (`design.md` D17, `tasks.md`).
+
+- No model host is opened and nothing is downloaded from one in the sandbox. H5 as first written is dropped; the two
+  model hosts above are a record only.
+- The files reach the sandbox in the pinned image and CI through the registry artifact below. The first CI run proves the
+  fetch, before M1 starts. b2 and c2 may therefore win in M0.
+
+### Delivery
+
+Reported by the owner, not checked here:
+
+| Fact | Value |
+| --- | --- |
+| Place | `ghcr.io/izzetee/pipimink-router-model`, readable without a login, tag `minilm-l12-v2-e8f8c21` |
+| Manifest digest | `sha256:001293aaf779683805d556eeeda986c8885116989258b12e911d738fa672e05d` (Docker manifest v2) |
+| Layer | one `tar.gz`, 78275803 bytes, `sha256:a926bef3fad9f991b278851c3f880b582b11ee05ebd557e681191ebdd79bec8d` |
+| Its content | `model.onnx`, `sentencepiece.bpe.model`, `LICENSE`, `NOTICE` |
+| Hosts | `ghcr.io` (anonymous token, manifest, layer); the layer redirects to `pkg-containers.githubusercontent.com`, which gets no token |
+| Sandbox | the pinned image holds the four files in `/opt/models/paraphrase-multilingual-MiniLM-L12-v2/` |
+
+Checked here on 2027-01-02: the folder is in the sandbox. Size and SHA-256 of the two model files equal the approved
+values (`model.onnx` is the weights file).
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `model.onnx` | 118412398 | `783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672` |
+| `sentencepiece.bpe.model` | 5069051 | `cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865` |
+| `LICENSE` | 11358 | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` |
+| `NOTICE` | 348 | `d8dd37497a7b63310734a5e789d5539c9e4f35295864f327fc53b576f735ebbf` |
+
+The registry was not contacted from here, so place, digests and layer are unchecked.
