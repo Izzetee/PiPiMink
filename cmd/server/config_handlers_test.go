@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -13,8 +14,11 @@ import (
 	"strings"
 
 	"github.com/Izzetee/pipimink/internal/benchmark"
+	"github.com/Izzetee/pipimink/internal/config"
 	"github.com/Izzetee/pipimink/internal/database"
+	"github.com/Izzetee/pipimink/internal/models"
 
+	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -656,6 +660,12 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_TaskID() {
 		"too long":          {id: long},
 		"line break":        {id: "a\nb"},
 		"delete character":  {id: "a\x7fb"},
+		"line separator":    {id: "a\u2028b"},
+		"no-break space":    {id: "a\u00a0b"},
+		"zero width space":  {id: "a\u200bb"},
+		"private use":       {id: "a\ue000b"},
+		"spaces and umlaut": {id: "my pr\u00fcfung / 100%", ok: true},
+		"stored separator":  {id: "a\u2028b", stored: true, ok: true},
 		"stored long id":    {id: long, stored: true, ok: true},
 		"stored control id": {id: "a\nb", stored: true, ok: true},
 	} {
@@ -710,4 +720,79 @@ func (s *ServerTestSuite) TestBenchmarkTaskChanges_UseRequestContext() {
 		s.Require().NotNil(s.mockDB.taskCtx, req.Method)
 		s.Error(s.mockDB.taskCtx.Err(), req.Method)
 	}
+}
+
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_NullCriterion() {
+	for _, enabled := range []bool{true, false} {
+		body := fmt.Sprintf(`{"task_id":"own","category":"coding","prompt":"p","scoring_method":"llm-judge",
+			"judge_criteria":[{"Name":"n","Description":"d"},null],"enabled":%t}`, enabled)
+		code, response, saved := s.saveTask(body)
+		s.Equal(http.StatusBadRequest, code, enabled)
+		s.Equal(`{"error":"invalid_criterion"}`, response, enabled)
+		s.Nil(saved, enabled)
+	}
+}
+
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_EmptyCriterion() {
+	empty := benchmark.JudgeCriterion{Name: " ", Description: "\n\t"}
+	blank := benchmark.JudgeCriterion{}
+	code, response, saved := s.saveTask(taskJSON(judgedTask(blank)))
+	s.Equal(http.StatusBadRequest, code)
+	s.Equal(`{"error":"no_yardstick"}`, response)
+	s.Nil(saved)
+
+	// Stored and saved again unchanged, also more than one of them.
+	cfg := judgedTask(empty, blank, blank)
+	cfg.Enabled = false
+	code, response, saved = s.saveTask(taskJSON(cfg))
+	s.Require().Equal(http.StatusOK, code, response)
+	s.Equal(cfg.JudgeCriteria, saved.JudgeCriteria)
+	code, response, again := s.saveTask(taskJSON(*saved), *saved)
+	s.Require().Equal(http.StatusOK, code, response)
+	s.Equal(cfg.JudgeCriteria, again.JudgeCriteria)
+}
+
+// The present runner neither judges nor scores an empty criterion.
+func (s *ServerTestSuite) TestBenchmarkRunner_EmptyCriterion() {
+	var judged []string
+	judge := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		judged = append(judged, string(body))
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"scores\":{\"Real\":8},\"reason\":\"r\"}"}}]}`))
+	}))
+	defer judge.Close()
+	cfg := &config.Config{ModelSelectionProvider: "stub", ModelSelectionModel: "judge",
+		Providers: []config.ProviderConfig{{Name: "stub", BaseURL: judge.URL}}}
+	answers := 0
+	chat := func(models.ModelInfo, string, []map[string]interface{}) (string, error) {
+		answers++
+		return "answer", nil
+	}
+	run := func(criteria ...benchmark.JudgeCriterion) {
+		s.SetupTest()
+		s.mockDB.On("GetBenchmarkTaskConfigs").Return([]benchmark.BenchmarkTaskConfig{judgedTask(criteria...)}, nil)
+		s.mockDB.On("SaveBenchmarkResult", "m", mock.Anything, "coding", "own", 0.8,
+			mock.Anything, "judge", "answer").Return(nil).Maybe()
+		suite := benchmark.NewSuite(s.mockDB, cfg, chat).WithTasks(s.server.loadBenchmarkTasksFromDB())
+		s.Require().NoError(suite.RunForModel(context.Background(), "m", models.ModelInfo{}, ""))
+	}
+	empty := benchmark.JudgeCriterion{Name: " ", Description: "\n"}
+
+	run(empty)
+	s.Zero(answers)
+	s.Empty(judged)
+	s.mockDB.AssertNotCalled(s.T(), "SaveBenchmarkResult")
+
+	run(empty, benchmark.JudgeCriterion{Name: "Real", Description: "d"}, benchmark.JudgeCriterion{})
+	s.Require().Len(judged, 1)
+	s.Contains(judged[0], "1. Real: d")
+	s.NotContains(judged[0], "2. ")
+	s.mockDB.AssertNumberOfCalls(s.T(), "SaveBenchmarkResult", 1)
+}
+
+func (s *ServerTestSuite) TestDeleteBenchmarkTask_InvalidEscape() {
+	req := mux.SetURLVars(httptest.NewRequest("DELETE", "/admin/benchmark-tasks/x", nil), map[string]string{"id": "%zz"})
+	s.server.handleDeleteBenchmarkTask(s.recorder, req)
+	s.Equal(http.StatusBadRequest, s.recorder.Code)
+	s.mockDB.AssertNotCalled(s.T(), "DeleteBenchmarkTaskConfig", mock.Anything, mock.Anything)
 }

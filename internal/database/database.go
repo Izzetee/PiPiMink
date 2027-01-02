@@ -705,7 +705,7 @@ func scanBenchmarkTask(row interface{ Scan(...any) error }) (benchmark.Benchmark
 	c.UpdatedAt = updatedAt.Format(time.RFC3339)
 	// SQL NULL is selected as JSON null; both mean no criteria. The decode errors may quote task
 	// text, so they are not passed on.
-	if json.Unmarshal(criteriaJSON, &c.JudgeCriteria) != nil || json.Unmarshal(checksJSON, &c.Checks) != nil {
+	if benchmark.DecodeStored(criteriaJSON, checksJSON, &c) != nil {
 		return c, fmt.Errorf("%w %.200q", errUnreadableTask, c.TaskID)
 	}
 	return c, nil

@@ -5,6 +5,7 @@ package benchmark
 
 import (
 	"encoding/json"
+	"errors"
 	"regexp"
 	"strings"
 )
@@ -53,6 +54,34 @@ type JudgeCriterion struct {
 	Name        string   `json:"Name"`             // short label, e.g. "Correctness"
 	Description string   `json:"Description"`      // what the judge should look for
 	Weight      *float64 `json:"Weight,omitempty"` // above 0 to 10; nil = 1
+}
+
+// ErrInvalidCriterion reports a null in the list of criteria.
+var ErrInvalidCriterion = errors.New("invalid_criterion")
+
+// UnmarshalJSON rejects null, which would otherwise be read as a criterion without any text.
+func (c *JudgeCriterion) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return ErrInvalidCriterion
+	}
+	type plain JudgeCriterion
+	return json.Unmarshal(data, (*plain)(c))
+}
+
+// empty tells a criterion that says nothing. It may be stored, but never counts.
+func (c JudgeCriterion) empty() bool {
+	return strings.TrimSpace(c.Name) == "" && strings.TrimSpace(c.Description) == ""
+}
+
+// usableCriteria returns the criteria that count, nil if none does.
+func usableCriteria(criteria []JudgeCriterion) []JudgeCriterion {
+	var usable []JudgeCriterion
+	for _, c := range criteria {
+		if !c.empty() {
+			usable = append(usable, c)
+		}
+	}
+	return usable
 }
 
 // DefaultJudgeStrictness is the neutral judge-strictness level applied when a task
@@ -176,7 +205,7 @@ func TasksFromConfigs(configs []BenchmarkTaskConfig) []Task {
 			Prompt:          c.Prompt,
 			ScoringMethod:   ScoringMethod(c.ScoringMethod),
 			ExpectedAnswer:  c.ExpectedAnswer,
-			JudgeCriteria:   c.JudgeCriteria,
+			JudgeCriteria:   usableCriteria(c.JudgeCriteria),
 			JudgeStrictness: NormalizeStrictness(c.JudgeStrictness),
 		}
 		if t.ScoringMethod == ScoringFormat {

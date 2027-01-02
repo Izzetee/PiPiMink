@@ -146,6 +146,7 @@ func TestLiveBenchmarkTasks_UnreadableCriteria(t *testing.T) {
 	for _, criteria := range []string{
 		`[{"Name":"n","Description":"kept"},{"Name":"m","Description":5}]`,
 		`[{"Name":"n","Description":"kept"},"m"]`,
+		`[{"Name":"n","Description":"kept"},null]`,
 		`{"Name":"n"}`,
 	} {
 		_, err := db.Exec(`UPDATE benchmark_task_configs SET judge_criteria = $1::jsonb`, criteria)
@@ -208,4 +209,40 @@ func TestLiveBenchmarkTasks_CancelledWaitEnds(t *testing.T) {
 			t.Fatalf("%s still waited after its context was cancelled", name)
 		}
 	}
+}
+
+// A key the decoder does not know would be dropped by the next save, so the row is not readable.
+func TestLiveBenchmarkTasks_UnknownKeys(t *testing.T) {
+	db := migratedDB(t)
+	defaults := benchmark.DefaultTaskConfigs()
+	toggle := lockTask()
+	toggle.Enabled = false
+	for _, set := range []string{
+		`judge_criteria = '[{"Name":"n","Description":"d","Hint":"kept"}]'`,
+		`judge_criteria = '[{"Name":"n","description":"kept","Description":"d"}]'`,
+		`checks = '[{"kind":"valid_json","value":"","hint":"kept"}]'`,
+		`checks = '[{"kind":"contains","value":"a","Values":["kept"]}]'`,
+	} {
+		require.NoError(t, save(db, lockTask()))
+		_, err := db.Exec(`UPDATE benchmark_task_configs SET ` + set)
+		require.NoError(t, err)
+		before := rows(t, db, `SELECT t::text FROM benchmark_task_configs t`)
+
+		cfgs, err := db.GetBenchmarkTaskConfigs()
+		require.NoError(t, err)
+		require.Empty(t, cfgs, set)
+		err = save(db, toggle)
+		require.ErrorContains(t, err, `"own"`, set)
+		require.NotContains(t, err.Error(), "kept")
+		require.Equal(t, before, rows(t, db, `SELECT t::text FROM benchmark_task_configs t`), set)
+		require.NoError(t, db.DeleteBenchmarkTaskConfig(context.Background(), "own", defaults))
+		require.Empty(t, rows(t, db, `SELECT task_id FROM benchmark_task_configs`))
+	}
+
+	builtin := defaults[0]
+	require.NoError(t, db.UpsertBenchmarkTaskConfig(builtin))
+	_, err := db.Exec(`UPDATE benchmark_task_configs SET judge_criteria = '[{"Hint":"x"}]'`)
+	require.NoError(t, err)
+	require.NoError(t, db.DeleteBenchmarkTaskConfig(context.Background(), builtin.TaskID, defaults))
+	require.Equal(t, builtin.Prompt, storedTask(t, db, builtin.TaskID).Prompt)
 }

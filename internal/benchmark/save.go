@@ -59,7 +59,7 @@ func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (Benchmark
 		old = *stored
 	}
 	// A stored id stays usable, whatever it looks like.
-	if stored == nil && (utf8.RuneCountInString(in.TaskID) > maxTaskID || strings.ContainsFunc(in.TaskID, unicode.IsControl)) {
+	if stored == nil && (utf8.RuneCountInString(in.TaskID) > maxTaskID || strings.ContainsFunc(in.TaskID, func(r rune) bool { return !unicode.IsPrint(r) })) {
 		return in, ErrInvalidTaskID
 	}
 	if tooLarge(in, old, stored != nil) {
@@ -69,12 +69,15 @@ func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (Benchmark
 	in.JudgeCriteria = slices.Clone(in.JudgeCriteria)
 	seen := make(map[string]bool, len(in.JudgeCriteria))
 	for i, c := range in.JudgeCriteria {
-		if seen[c.Name] {
-			return in, ErrDuplicateCriterion
+		if !c.empty() {
+			if seen[c.Name] {
+				return in, ErrDuplicateCriterion
+			}
+			seen[c.Name] = true
 		}
-		seen[c.Name] = true
 		if c.Weight == nil {
-			if j := slices.IndexFunc(old.JudgeCriteria, func(o JudgeCriterion) bool { return o.Name == c.Name }); j >= 0 {
+			same := func(o JudgeCriterion) bool { return o.Name == c.Name && o.empty() == c.empty() }
+			if j := slices.IndexFunc(old.JudgeCriteria, same); j >= 0 {
 				in.JudgeCriteria[i].Weight = old.JudgeCriteria[j].Weight
 			}
 		}

@@ -16,7 +16,7 @@ func builtinFormatPrompt(id, prompt string) bool {
 func hasYardstick(c BenchmarkTaskConfig) bool {
 	switch ScoringMethod(c.ScoringMethod) {
 	case ScoringLLMJudge:
-		return len(c.JudgeCriteria) > 0 || (c.Expectation != nil && *c.Expectation != "") || len(c.Checks) > 0
+		return len(usableCriteria(c.JudgeCriteria)) > 0 || (c.Expectation != nil && *c.Expectation != "") || len(c.Checks) > 0
 	case ScoringDeterministic:
 		return c.ExpectedAnswer != ""
 	case ScoringFormat:
@@ -30,7 +30,7 @@ func hasYardstick(c BenchmarkTaskConfig) bool {
 func PresentRunnerScores(c BenchmarkTaskConfig) bool {
 	switch ScoringMethod(c.ScoringMethod) {
 	case ScoringLLMJudge:
-		return len(c.JudgeCriteria) > 0
+		return len(usableCriteria(c.JudgeCriteria)) > 0
 	case ScoringDeterministic:
 		return c.ExpectedAnswer != ""
 	case ScoringFormat:
