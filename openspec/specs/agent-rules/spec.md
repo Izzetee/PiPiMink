@@ -53,8 +53,8 @@ commit, and to set the PR text after the pull request template with the impact l
 ### Requirement: Completion gate by role
 
 The Dark Factory section SHALL define the completion gate per role: every task that owns a PR, a planner included,
-passes `scripts/df-check.sh` (with `--db` when the task names live database checks), sets and checks its PR text and
-sees `ci-ok` green on the pushed head before `complete_task`; a review task names the reviewed head SHA and its CI state
+passes `scripts/df-check.sh` (with `--db` when the task names live database checks) and sets and checks its PR text
+before `complete_task`, without waiting for CI, which starts only after its turn; a review task names the reviewed head SHA and its CI state
 in its artifact and commits nothing; a coordinator without its own PR completes with a delegation summary.
 
 #### Scenario: Three gates named

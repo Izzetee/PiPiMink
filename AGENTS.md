@@ -311,8 +311,13 @@ the remote URL.
 - **Completion gate by role.**
   - A task that owns a PR (implementer, planner, a coordinator with a milestone PR) runs `scripts/df-check.sh` (with
     `--db` when the task names live database tests) and gets `0 fail`, the planner included. It sets and checks the PR
-    text, sees `ci-ok` green on the pushed head with `read_ci_status`, names the checks in its summary and only then
-    calls `complete_task`.
+    text, names the checks in its summary and calls `complete_task`. It never waits for CI and never asks a person to
+    report it: commits are pushed when the turn ends, so CI starts after that, and nothing wakes a task when CI turns
+    green. The summary says "CI not seen for this head" unless `read_ci_status` already showed it. This wins over an
+    older `tasks.md` that asks the PR owner to see `ci-ok` green.
+  - Who comes next reads CI with `read_ci_status`: a review task reports it, and the coordinator does not merge an
+    iteration whose checks failed. For the PR into `main` the owner's merge waits for `ci-ok` (required check); a red
+    one goes back to the task as a message.
   - A task on an attached PR passes the same checks; instead of setting the PR text it posts the one PR comment, checked
     with `--only text`.
   - A review task (reviewer, security, a11y-reviewer) commits nothing: its artifact names the reviewed head SHA and the

@@ -34,7 +34,7 @@ request.
 - Writes: nothing but artifacts; the branch collects the merged iterations
 - Delegation: creates tasks for `planner`, `implementer`, `reviewer`, `security`, `a11y-reviewer`; never for itself
 - Completion gate: a milestone PR owner runs the PR-owner gate (`scripts/df-check.sh`, with `--db` when live database
-  tests are named; PR text set and checked; `ci-ok` green on the pushed head); without a PR of its own it completes
+  tests are named; PR text set and checked; it does not wait for CI); without a PR of its own it completes
   with a delegation summary (subtask keys, outcomes, PR links, open owner actions), checked with `--only text`
 - System prompt outline: the delegation protocol below; at most 3 fix rounds, then `ask_question` to the owner; asks the
   owner before any task on a `renovate/**` branch; never merges into `main`
@@ -48,7 +48,7 @@ request.
 - Harness: `opencode`; capability tier: strongest reasoning tier
 - Writes: `openspec/changes/<slug>/` only
 - Delegation: none
-- Completion gate: PR-owner gate (`scripts/df-check.sh` reports `0 fail`, PR text set and checked, `ci-ok` green)
+- Completion gate: PR-owner gate (`scripts/df-check.sh` reports `0 fail`, PR text set and checked; no wait for CI)
 - System prompt outline: `openspec instructions <artifact> --change <slug>` and `openspec validate <slug> --strict`;
   scenarios must be checkable; never implements; never edits a guardrail or DF-protected path (owner items go into the
   Handoff of the change)
