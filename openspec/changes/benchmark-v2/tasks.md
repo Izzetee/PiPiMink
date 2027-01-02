@@ -35,10 +35,10 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 2. M1 Storage, tasks, judges, categories
 
-- [ ] 2.1 Test first: `migrate_sqlmock_test.go` (latest version 2, no gap), `migrate_live_test.go` and
+- [x] 2.1 Test first: `migrate_sqlmock_test.go` (latest version 2, no gap), `migrate_live_test.go` and
   `internal/database/benchmark_v2_live_test.go` "Upgrade keeps edits" without the new tasks, then
   `00002_benchmark_v2.sql` (D2) and the `fresh` mark in `Migrate` (D14); check: pass under `scripts/df-check.sh --db`
-- [ ] 2.2 Test first: `cmd/server/config_handlers_test.go` "Old form", "Large task" (save part), then the task fields in
+- [x] 2.2 Test first: `cmd/server/config_handlers_test.go` "Old form", "Large task" (save part), then the task fields in
   `internal/benchmark/task.go`, store, reset and handler (D3); check: the scenarios pass and no existing test is changed
 - [ ] 2.3 Test first: `internal/benchmark/checks_test.go`, then checks and the answer score (D3); check: scenarios
   "Weighted score", "Check table", "Nothing invented" (scoring part), "Check against expectation" (score part) and

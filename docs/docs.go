@@ -140,6 +140,86 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/benchmark-tasks": {
+            "post": {
+                "description": "Creates or updates a task. A missing or null field among expectation, good_example, bad_example, strip_markdown and checks keeps the stored value; an empty string, empty list or false clears it. A criterion without Weight keeps the weight of the stored criterion of that name; the first, second and further one with a blank name and description keep that of the first, second and further stored blank one. A null in judge_criteria is rejected. A criterion with a blank name and description is kept, but is no yardstick and is neither judged nor scored.\nA check has a kind (contains, not_contains, equals, max_words, min_words, max_lines, valid_json, matches), a value and an optional weight above 0 to 10. valid_json has no value: leave it out or send null or an empty string; it is returned as an empty string. Every other kind requires one: for max_words, min_words and max_lines a whole number from 0 to 100000, as number or string; for contains, not_contains, equals and matches a string, which may be empty only for equals. A matches pattern is RE2, at most 500 characters and 150 compiled instructions. This check counts exactly as written, even if it contradicts your expectation.\nLimits in characters: prompt 32000, expectation and expected answer 8000, each example 16000; at most 20 criteria (name 100, description 2000) and 10 checks. A stored value above its limit may be repeated unchanged.\nA new task_id has at most 200 printable characters (no control or format characters, no space other than U+0020) and is not \".\" or \"..\"; the id of a stored task stays usable.\nError codes: invalid_task_id, task_too_large, duplicate_criterion, invalid_criterion, invalid_weight (criterion), invalid_check, invalid_text (NUL character), no_yardstick (nothing to score an enabled task by; a task that is switched off may lack a yardstick).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "benchmark"
+                ],
+                "summary": "Save a benchmark task",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Task",
+                        "name": "task",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/benchmark.BenchmarkTaskConfig"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "task_too_large: body above 1 MiB",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/admin/settings": {
             "patch": {
                 "description": "Writes the changes to .env and the in-memory configuration. Answers 409 when CONFIG_READONLY is set.",
@@ -1496,6 +1576,95 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "benchmark.BenchmarkTaskConfig": {
+            "type": "object",
+            "properties": {
+                "bad_example": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "checks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/benchmark.Check"
+                    }
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "expectation": {
+                    "description": "nil means not given: a save keeps the stored value. An explicit empty value clears it.",
+                    "type": "string"
+                },
+                "expected_answer": {
+                    "type": "string"
+                },
+                "good_example": {
+                    "type": "string"
+                },
+                "is_builtin": {
+                    "type": "boolean"
+                },
+                "judge_criteria": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/benchmark.JudgeCriterion"
+                    }
+                },
+                "judge_strictness": {
+                    "type": "integer"
+                },
+                "prompt": {
+                    "type": "string"
+                },
+                "scoring_method": {
+                    "type": "string"
+                },
+                "strip_markdown": {
+                    "type": "boolean"
+                },
+                "task_id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "benchmark.Check": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                },
+                "weight": {
+                    "description": "above 0 to 10; nil = 1",
+                    "type": "number"
+                }
+            }
+        },
+        "benchmark.JudgeCriterion": {
+            "type": "object",
+            "properties": {
+                "Description": {
+                    "description": "what the judge should look for",
+                    "type": "string"
+                },
+                "Name": {
+                    "description": "short label, e.g. \"Correctness\"",
+                    "type": "string"
+                },
+                "Weight": {
+                    "description": "above 0 to 10; nil = 1",
+                    "type": "number"
+                }
+            }
+        },
         "config.SettingType": {
             "type": "string",
             "enum": [

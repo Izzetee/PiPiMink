@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"slices"
 	"sync"
 	"time"
 
@@ -348,7 +349,6 @@ func (s *Server) logModels() {
 	log.Println("=== End of model list ===")
 }
 
-// loadBenchmarkTasksFromDB loads enabled task configs from the DB and converts them to []Task.
 // resolveBenchmarkJudgeName returns the configured benchmark judge model name.
 // Falls back to the model selection model if no dedicated judge is configured.
 func (s *Server) resolveBenchmarkJudgeName() string {
@@ -358,17 +358,26 @@ func (s *Server) resolveBenchmarkJudgeName() string {
 	return s.config.ModelSelectionModel
 }
 
-// Falls back to the compiled-in defaults when the DB returns no rows.
+// loadBenchmarkTasksFromDB loads enabled task configs from the DB and converts them to []Task,
+// without those the present runner cannot score by the operator's yardstick.
+// When no task can be read it returns none: the built-in tasks never stand in for the operator's.
 func (s *Server) loadBenchmarkTasksFromDB() []benchmark.Task {
 	cfgs, err := s.db.GetBenchmarkTaskConfigs()
 	if err != nil {
-		log.Printf("benchmark: could not load task configs from DB, using defaults: %v", err)
-		return benchmark.AllTasks()
+		log.Printf("benchmark: could not load task configs from DB, measuring nothing: %v", err)
+		return []benchmark.Task{}
 	}
 	if len(cfgs) == 0 {
-		log.Println("benchmark: no task configs in DB, using defaults")
-		return benchmark.AllTasks()
+		log.Println("benchmark: no readable task configs in DB, measuring nothing")
+		return []benchmark.Task{}
 	}
+	cfgs = slices.DeleteFunc(slices.Clone(cfgs), func(c benchmark.BenchmarkTaskConfig) bool {
+		if !c.Enabled || benchmark.PresentRunnerScores(c) {
+			return false
+		}
+		log.Printf("benchmark: task without yardstick left out: %q", c.TaskID)
+		return true
+	})
 	tasks := benchmark.TasksFromConfigs(cfgs)
 	log.Printf("benchmark: loaded %d task(s) from DB", len(tasks))
 	return tasks
