@@ -49,6 +49,9 @@ The label is what an expert would mainly grade in the answer.
 | `general` | none of the above, for example small talk, everyday advice, a simple message or a translation |
 
 - Every prompt has one clearly best label. A prompt that could be defended under two labels is discarded.
+- The form of a text must not give away its label. In every file, per language and over the whole file, the best single
+  length threshold in either direction, and the presence or absence of quotation marks or of line breaks, each reach at
+  most F1 0.60 for any label. Layout in general gives no label away either.
 - A format or length rule alone does not make a prompt `instruction-following`: when the content needs work, the label
   is that of the content.
 - A prompt may use words of another category as long as its label stays clear.
