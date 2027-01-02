@@ -236,8 +236,8 @@ func Load() (*Config, error) {
 	// Unlike parseDurationEnv, an unparseable value stops the start: a silent default could
 	// give tokens a longer life than the operator asked for.
 	strictDurationEnv := func(key string, defaultValue time.Duration) (time.Duration, error) {
-		value := os.Getenv(key)
-		if value == "" {
+		value, exists := os.LookupEnv(key)
+		if !exists {
 			return defaultValue, nil
 		}
 		parsed, err := time.ParseDuration(value)
@@ -306,7 +306,7 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 	if err := ValidateUserTokenTTL(cfg.UserTokenDefaultTTL, cfg.UserTokenMaxTTL); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w; check the environment and .env", err)
 	}
 
 	// Load providers (PROVIDERS_FILE, else providers.json; the default path is optional)

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -40,39 +41,59 @@ func TestValidateUserTokenTTL(t *testing.T) {
 }
 
 func TestLoadUserTokenTTL(t *testing.T) {
-	load := func(t *testing.T, def, max string) (*Config, error) {
+	// A nil value leaves the variable absent.
+	load := func(t *testing.T, def, max *string) (*Config, error) {
 		t.Helper()
 		t.Setenv("PROVIDERS_FILE", "")
-		t.Setenv("USER_TOKEN_DEFAULT_TTL", def)
-		t.Setenv("USER_TOKEN_MAX_TTL", max)
+		for key, value := range map[string]*string{"USER_TOKEN_DEFAULT_TTL": def, "USER_TOKEN_MAX_TTL": max} {
+			t.Setenv(key, "") // restores the caller's environment afterwards
+			if value == nil {
+				require.NoError(t, os.Unsetenv(key))
+			} else {
+				t.Setenv(key, *value)
+			}
+		}
 		return Load()
 	}
+	set := func(s string) *string { return &s }
 
 	t.Run("defaults", func(t *testing.T) {
-		cfg, err := load(t, "", "")
+		cfg, err := load(t, nil, nil)
 		require.NoError(t, err)
 		assert.Equal(t, 2160*time.Hour, cfg.UserTokenDefaultTTL)
 		assert.Equal(t, 8760*time.Hour, cfg.UserTokenMaxTTL)
 	})
 	t.Run("configured", func(t *testing.T) {
-		cfg, err := load(t, "0", "0")
+		cfg, err := load(t, set("0"), set("0"))
 		require.NoError(t, err)
 		assert.Zero(t, cfg.UserTokenDefaultTTL)
 		assert.Zero(t, cfg.UserTokenMaxTTL)
 	})
 	t.Run("default zero with a cap", func(t *testing.T) {
-		_, err := load(t, "0", "8760h")
+		_, err := load(t, set("0"), set("8760h"))
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "USER_TOKEN_DEFAULT_TTL")
 		assert.Contains(t, err.Error(), "USER_TOKEN_MAX_TTL")
+		assert.Contains(t, err.Error(), ".env")
+		assert.NotContains(t, ValidateUserTokenTTL(0, time.Hour).Error(), ".env")
+	})
+	t.Run("explicitly empty default", func(t *testing.T) {
+		_, err := load(t, set(""), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "USER_TOKEN_DEFAULT_TTL")
+	})
+	t.Run("explicitly empty maximum", func(t *testing.T) {
+		_, err := load(t, nil, set(""))
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "USER_TOKEN_MAX_TTL")
 	})
 	t.Run("unparseable maximum", func(t *testing.T) {
-		_, err := load(t, "", "soon")
+		_, err := load(t, nil, set("soon"))
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "USER_TOKEN_MAX_TTL")
 	})
 	t.Run("unparseable default", func(t *testing.T) {
-		_, err := load(t, "90d", "")
+		_, err := load(t, set("90d"), nil)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "USER_TOKEN_DEFAULT_TTL")
 	})
