@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -197,6 +198,10 @@ type Config struct {
 	SessionSecret      string // Hex-encoded key for session cookie encryption; 128 hex chars (64 bytes) recommended
 	RequireAuthForChat bool   // when true, chat/API endpoints require authentication
 
+	// Personal API tokens; see ValidateUserTokenTTL for the rule that binds the two.
+	UserTokenDefaultTTL time.Duration // USER_TOKEN_DEFAULT_TTL: lifetime without expires_in (0 = no expiry)
+	UserTokenMaxTTL     time.Duration // USER_TOKEN_MAX_TTL: longest requestable lifetime (0 = no cap)
+
 	DatabaseMigrateOnStart bool // run pending database migrations at start (DATABASE_MIGRATE_ON_START)
 }
 
@@ -226,6 +231,20 @@ func Load() (*Config, error) {
 			}
 		}
 		return defaultValue
+	}
+
+	// Unlike parseDurationEnv, an unparseable value stops the start: a silent default could
+	// give tokens a longer life than the operator asked for.
+	strictDurationEnv := func(key string, defaultValue time.Duration) (time.Duration, error) {
+		value := os.Getenv(key)
+		if value == "" {
+			return defaultValue, nil
+		}
+		parsed, err := time.ParseDuration(value)
+		if err != nil {
+			return 0, fmt.Errorf("%s: %w", key, err)
+		}
+		return parsed, nil
 	}
 
 	parseTrustedProxies := func(key string) []string {
@@ -280,6 +299,16 @@ func Load() (*Config, error) {
 		DatabaseMigrateOnStart:         getEnvBool("DATABASE_MIGRATE_ON_START", true),
 	}
 
+	if cfg.UserTokenDefaultTTL, err = strictDurationEnv("USER_TOKEN_DEFAULT_TTL", 2160*time.Hour); err != nil {
+		return nil, err
+	}
+	if cfg.UserTokenMaxTTL, err = strictDurationEnv("USER_TOKEN_MAX_TTL", 8760*time.Hour); err != nil {
+		return nil, err
+	}
+	if err := ValidateUserTokenTTL(cfg.UserTokenDefaultTTL, cfg.UserTokenMaxTTL); err != nil {
+		return nil, err
+	}
+
 	// Load providers (PROVIDERS_FILE, else providers.json; the default path is optional)
 	providers, err := loadProviders(ProvidersPath(), os.Getenv("PROVIDERS_FILE") != "")
 	if err != nil {
@@ -288,6 +317,19 @@ func Load() (*Config, error) {
 	cfg.Providers = providers
 
 	return cfg, nil
+}
+
+// ValidateUserTokenTTL states the rule for the two token lifetime settings: both are
+// non-negative; a maximum of 0 means no cap and only then may the default be 0 (no expiry);
+// with a non-zero maximum the default is positive and at most the maximum.
+func ValidateUserTokenTTL(def, max time.Duration) error {
+	switch {
+	case def < 0 || max < 0:
+		return errors.New("USER_TOKEN_DEFAULT_TTL and USER_TOKEN_MAX_TTL must not be negative")
+	case max > 0 && (def == 0 || def > max):
+		return errors.New("USER_TOKEN_DEFAULT_TTL must be positive and at most USER_TOKEN_MAX_TTL (or set USER_TOKEN_MAX_TTL to 0 for no cap)")
+	}
+	return nil
 }
 
 // loadProviders reads the providers file and resolves API keys from environment variables.

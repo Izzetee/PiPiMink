@@ -31,7 +31,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 2. Settings rule and configuration
 
-- [ ] 2.1 Test first: `internal/config/user_token_ttl_test.go` (spec "Lifetime settings are consistent" scenarios
+- [x] 2.1 Test first: `internal/config/user_token_ttl_test.go` (spec "Lifetime settings are consistent" scenarios
   "Default zero with a cap" and "Unparseable value at start", a table of valid and invalid pairs, the defaults `2160h`
   and `8760h`), then `ValidateUserTokenTTL`, the two `Config` fields, the `Load()` rule and the two registry entries
   (type duration, category `server`, `GetSettingValue` and `SetSettingValue` cases) per design D1; check: `go test
