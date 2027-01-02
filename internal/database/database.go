@@ -604,22 +604,69 @@ func initConfigSchema(q execQuerier) error {
 	return nil
 }
 
-// SeedBenchmarkTasksIfEmpty inserts the default task configs only when the table is empty.
-// Safe to call on every startup — a no-op after the first run.
+// seedTimeout bounds the seeding, which waits for the row lock before the listener opens.
+var seedTimeout = 30 * time.Second
+
+// lockBenchmarkSettings begins a transaction holding the row lock of the benchmark settings, which
+// serialises seeding and the fresh mark. Read committed: each later statement sees what the
+// previous lock holder committed.
+func (db *DB) lockBenchmarkSettings(ctx context.Context) (*sql.Tx, error) {
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		return nil, fmt.Errorf("error starting transaction: %w", err)
+	}
+	var fresh bool
+	if err := tx.QueryRowContext(ctx, `SELECT fresh FROM benchmark_settings WHERE id = 1 FOR UPDATE`).Scan(&fresh); err != nil {
+		_ = tx.Rollback()
+		return nil, fmt.Errorf("failed to lock benchmark settings: %w", err)
+	}
+	return tx, nil
+}
+
+// SeedBenchmarkTasksIfEmpty inserts the default task configs only when the table is empty, and
+// clears the fresh mark, also when the table already holds tasks, which it leaves untouched. Safe to
+// call on every startup.
 func (db *DB) SeedBenchmarkTasksIfEmpty(defaults []benchmark.BenchmarkTaskConfig) error {
+	ctx, cancel := context.WithTimeout(context.Background(), seedTimeout)
+	defer cancel()
+	tx, err := db.lockBenchmarkSettings(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	var count int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM benchmark_task_configs`).Scan(&count); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM benchmark_task_configs`).Scan(&count); err != nil {
 		return fmt.Errorf("failed to count benchmark task configs: %w", err)
 	}
 	if count > 0 {
-		return nil
+		defaults = nil
 	}
 	for _, cfg := range defaults {
-		if err := db.UpsertBenchmarkTaskConfig(cfg); err != nil {
-			log.Printf("db: error seeding benchmark task %s: %v", cfg.TaskID, err)
+		criteriaJSON, err := json.Marshal(cfg.JudgeCriteria)
+		if err != nil {
+			return fmt.Errorf("error marshalling judge criteria of task %s: %w", cfg.TaskID, err)
+		}
+		// DO NOTHING: a task saved meanwhile is the operator's and stays as it is.
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO benchmark_task_configs
+				(task_id, category, prompt, scoring_method, expected_answer, judge_criteria, judge_strictness, enabled, is_builtin)
+			VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9)
+			ON CONFLICT (task_id) DO NOTHING
+		`, cfg.TaskID, cfg.Category, cfg.Prompt, cfg.ScoringMethod,
+			cfg.ExpectedAnswer, string(criteriaJSON), benchmark.NormalizeStrictness(cfg.JudgeStrictness), cfg.Enabled, cfg.IsBuiltin); err != nil {
+			return fmt.Errorf("error seeding benchmark task %s: %w", cfg.TaskID, err)
 		}
 	}
-	log.Printf("db: seeded %d default benchmark task configs", len(defaults))
+	if _, err := tx.ExecContext(ctx, `UPDATE benchmark_settings SET fresh = FALSE WHERE id = 1`); err != nil {
+		return fmt.Errorf("failed to clear the fresh mark: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("error committing benchmark task seed: %w", err)
+	}
+	if len(defaults) > 0 {
+		log.Printf("db: seeded %d default benchmark task configs", len(defaults))
+	}
 	return nil
 }
 
