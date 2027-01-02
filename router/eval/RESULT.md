@@ -403,7 +403,9 @@ Written by `router-eval report`; do not edit between the markers.
 
 Part: tuning (`tune.jsonl`, 160 prompts). **This is no decision:** the rule of design D17 is applied only with `--final`.
 
-Measured at commit: `b1d751adeee21d740196748eec00f2d343fae497`
+Measured at commit: `86b3ddf81efaa4583cf68d7300f78a57253917fd`
+
+Latency and memory were measured in this run (x86_64, 2 CPUs, GenuineIntel family 6 model 191). Latency: classify and rank with 20 candidates, inputs of 2048 and 16384 bytes, 2000 sequential runs each after 200 warm-up runs that are not counted. Peak memory: a fresh child process, 2000 runs of the larger input.
 
 ### Correct category
 
@@ -439,7 +441,7 @@ Measured at commit: `b1d751adeee21d740196748eec00f2d343fae497`
 
 | Variant | 2 KiB p50 | 2 KiB p95 | 2 KiB maximum | 16 KiB p50 | 16 KiB p95 | 16 KiB maximum | Peak memory |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| (a) keywords | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (a) keywords | 0.017 ms | 0.019 ms | 0.035 ms | 0.091 ms | 0.104 ms | 0.228 ms | 5.2 MiB |
 | (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
@@ -459,7 +461,7 @@ Measured at commit: `b1d751adeee21d740196748eec00f2d343fae497`
 
 | Variant | Latency | Memory | Licences | File rules | Delivery in M0 |
 | --- | --- | --- | --- | --- | --- |
-| (a) keywords | *not measured* | *not measured* | not needed | not needed | not needed |
+| (a) keywords | met | met | not needed | not needed | not needed |
 | (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
