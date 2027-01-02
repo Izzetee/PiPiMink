@@ -70,10 +70,10 @@ the `AGENTS.md` section "Dark Factory runs".
   and reason, and own categories before the classifier in `detect_category`
   (D5), the production scorer; check: the named tests pass
 - [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
-  bootstrap interval of a fixed case, a negative quality difference counted as 0, every row of the decision table of
-  D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, `--final` and the SHA-256), then
-  `router-eval accuracy`, `quality` and `report` over `models.json`, in process (D17, D18); check: the named tests pass
-  and the report on the tuning part has the keyword row
+  bootstrap interval of a fixed case, a negative quality difference counted as 0, both cases of D18, every row of the
+  decision table of D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, `--final` and
+  the SHA-256), then `router-eval accuracy`, `quality` and `report` over `models.json`, in process (D17, D18); check:
+  the named tests pass and the report on the tuning part has the keyword row
 - [ ] 2.5b `router-eval latency` and `memory`, in process (M0 rows of D8), called by `scripts/router-check.sh --eval`;
   check: it prints p50, p95, maximum and peak memory and no `FAIL` for keywords
 - [ ] 2.6 `train.jsonl`, written by another task than 2.2a to 2.2c and without reading their files; check: `evalset.rs`

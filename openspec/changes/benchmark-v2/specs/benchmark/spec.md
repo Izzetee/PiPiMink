@@ -36,9 +36,17 @@ expected answers and examples SHALL change only by a request of the operator. Hi
 
 #### Scenario: Built-in format rule
 
-- **WHEN** a built-in format task is unedited, then its prompt is edited and a check added, then it is reset
-- **THEN** it is scored by the built-in rule, by the check alone, and by the built-in rule
+- **WHEN** a built-in format task is unedited, then gets a check with its prompt unchanged, then an edited prompt too,
+  then is reset
+- **THEN** it is scored by the built-in rule, twice by the check alone, and by the built-in rule
   (`internal/benchmark/checks_test.go`, `cmd/server/config_handlers_test.go`)
+
+#### Scenario: Check against expectation
+
+- **WHEN** a task expects `no heading` and has the check `contains` `#`, both with weight 1, and 6 answers without a
+  heading are judged with 10 points
+- **THEN** each scores 0.5, the stored task is unchanged and the hint `check_conflict` names task and check; with 5 such
+  answers, or 3 of 6 that pass the check, there is no hint (`internal/benchmark/checks_test.go`, `hints_test.go`)
 
 #### Scenario: No tasks
 
@@ -83,6 +91,13 @@ Checks SHALL be decided by code, and the answer score SHALL follow the formula o
   {"error":"duplicate_criterion"}`
   (`internal/benchmark/checks_test.go`, `cmd/server/config_handlers_test.go`)
 
+#### Scenario: Large task
+
+- **WHEN** a task is saved with each text or number of criteria of design D3 one above its limit, then with a body above
+  1 MiB, and a stored task with a prompt of 40000 characters is run and saved with only its expectation changed
+- **THEN** the first are `400 {"error":"task_too_large"}`, the next is `413`, and the last two succeed
+  (`cmd/server/config_handlers_test.go`, `cmd/server/benchmark_runs_test.go`)
+
 #### Scenario: Old form
 
 - **WHEN** a task with expectation, checks and criterion weight 3 is saved with the request body of the 0.8 console
@@ -108,11 +123,11 @@ failed with its cause and without a score. It SHALL never count as 0. The same S
 
 #### Scenario: Benchmark call
 
-- **WHEN** a model's answer is cut off, is 2 MiB long, comes with `500` and text, with `401`, or the model refuses
-  `temperature` once, for each of the three provider formats
-- **THEN** the causes are `cut_off`, `too_large`, `http_500` and `http_401`, the `401` made one request, the last is
-  `ok` after two requests that both count, and the request of a normal chat is byte-equal to before
-  (`internal/llm/benchmark_call_test.go`)
+- **WHEN** a model's answer is cut off, is 2 MiB long, comes with `500` and text, with `401`, with `307` to a
+  second stub, or the model refuses `temperature` once, for each of the three provider formats
+- **THEN** the causes are `cut_off`, `too_large`, `http_500`, `http_401` and `http_307`, the last two made one request
+  each and the second stub got none, the refusal is `ok` after two requests that both count, and the request of a normal
+  chat is byte-equal to before (`internal/llm/benchmark_call_test.go`)
 
 #### Scenario: Real zero
 
@@ -147,8 +162,15 @@ SHALL be comparable.
 
 #### Scenario: Severity table
 
-- **WHEN** the three cases of design D5 are fitted, with rows and judges in any order
+- **WHEN** the cases of design D5 are fitted, with rows and judges in any order
 - **THEN** the severities and values are the listed ones within 1e-6 (`internal/benchmark/severity_test.go`)
+
+#### Scenario: Judge joins later
+
+- **WHEN** a model of family A is complete with 0.7 and 0.8 from B and C, and then an outside model with 0.9, 0.55 and
+  0.65 from A, B and C
+- **THEN** the first has 0.75 and then 0.85, the second 0.7, and both new values appear in one transaction
+  (`internal/benchmark/severity_test.go`, `internal/database/benchmark_v2_live_test.go`)
 
 #### Scenario: Two families without a link
 
@@ -185,6 +207,15 @@ SHALL be comparable.
   resume with such a stored panel are `409 judge_family_duplicate`; and a stored verdict of a `deepseek` judge on that
   model is no longer used (`cmd/server/benchmark_admin_handlers_test.go`, `internal/database/benchmark_v2_live_test.go`)
 
+#### Scenario: Family corrected during and after a run
+
+- **WHEN** a model of unknown family is set to family A while a run with the judges A, B and C asks it, then back to
+  another family D after the run; and for a second run C is set to the family of B after it is complete
+- **THEN** the first run goes on asking A, its evidence uses only B and C and then all three; the second one's results
+  stay, without the verdicts of B and C on models of their common family, and estimate, start and resume are `409
+  judge_family_duplicate`; a model to which A was not asked and that is then set from A to D has no evidence until it is
+  measured (`cmd/server/benchmark_runs_test.go`, `internal/database/benchmark_v2_live_test.go`)
+
 ### Requirement: Run states
 
 Every run SHALL have a record and end as `complete`, `incomplete` or `interrupted` by design D6. At most one run SHALL be
@@ -215,6 +246,26 @@ active per database. Each result SHALL be stored at once. A category SHALL count
   up
 - **THEN** it makes no further request and stores nothing, and the resumed run ends `complete` with one row per unit
   (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
+
+#### Scenario: Worker stopped before sending
+
+- **WHEN** a worker stops between reservation and the heartbeat check, its run is marked `lost` and resumed by another
+  process, and it wakes up; and a second worker stops after that check instead
+- **THEN** the stub gets no request of the first and one of the second, `used_calls` counts both, and neither stores a
+  result (`cmd/server/benchmark_runs_test.go`, `internal/database/benchmark_v2_live_test.go`)
+
+#### Scenario: Crash does not block
+
+- **WHEN** the service crashes during a run, starts again after 10 seconds, and 3 minutes after the crash a model of the
+  run is deleted and the run is resumed
+- **THEN** both succeed without a new run (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
+
+#### Scenario: Reset before a resume
+
+- **WHEN** one model of an `incomplete` run is reset and another deleted and found again with the same name and source,
+  and the run is resumed
+- **THEN** no request goes to either and neither has a row; with both as the only models the resume is `409
+  {"error":"not_resumable"}` (`internal/database/benchmark_v2_live_test.go`, `cmd/server/benchmark_runs_test.go`)
 
 #### Scenario: Reset during a run
 
@@ -286,9 +337,15 @@ for all models of a category from one yardstick, chosen by the rule of design D8
 
 #### Scenario: Two edits in a row
 
-- **WHEN** the steps of the table in design D8 happen in order
+- **WHEN** the steps of the first table in design D8 happen in order, and in a fresh database those of the second
 - **THEN** the yardstick that counts is the listed one after each (`internal/database/benchmark_v2_live_test.go`,
   PostgreSQL)
+
+#### Scenario: Two evaluations at once
+
+- **WHEN** a run ends and a family is saved at the same time, in each order of their transactions
+- **THEN** the stored scores and the choice equal those of one evaluation over all rows
+  (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
 #### Scenario: Judges of a result
 
@@ -388,7 +445,8 @@ agreement of each judge with its number and 95 % interval by design D12.
 
 - **WHEN** a judge agrees in 18, 21, 24 and 27 of 30 comparisons, and in 8 of 9
 - **THEN** the intervals are 42.320 to 75.409, 52.124 to 83.335, 62.694 to 90.495 and 74.379 to 96.540 percent within
-  0.001, and the last shows only the count (`internal/benchmark/agreement_test.go`)
+  0.001, and the last shows only the count; a judge difference of 0.05 counts 0.5 in both directions, one of 0.06 counts
+  1 or 0 (`internal/benchmark/agreement_test.go`)
 
 ### Requirement: Hints
 

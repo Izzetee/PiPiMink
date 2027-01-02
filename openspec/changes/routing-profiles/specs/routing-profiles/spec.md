@@ -186,8 +186,9 @@ subject's, else the global default.
 
 Candidates SHALL rank by P1's evidence level first, whatever tags and weights say, then by the score `wq·B + wl·L +
 wc·C` of design D7 with weights normalised to sum 1 and `C = (5 − tier)/4`, or 0.5 without a tier. Among candidates
-equal to the best remaining one within the interval of D7, speed SHALL decide, then the cost tier; then, only among
-models whose benchmark is equal by P1's rule whatever the weights, the profile's tags, P1's tags and the name.
+equal to the best remaining one by D7, speed SHALL decide, then the cost tier, the profile's tags, P1's tags and the
+name. Before tags, under any weights, every model SHALL be out whose benchmark is clearly worse than that of any other
+one left.
 
 #### Scenario: Default weights
 
@@ -214,10 +215,11 @@ models whose benchmark is equal by P1's rule whatever the weights, the profile's
 
 #### Scenario: Tags under own weights
 
-- **WHEN** the example of design D7 is decided, with the strength once as P1 tag and once as profile tag, and 500 random
-  snapshots with random weights are decided with and without tags
-- **THEN** the example gives `m-a` with `decided=benchmark`, and no model wins by `tags` or `profile_tags` against one
-  whose benchmark is better by P1's rule (`router/core/tests/score.rs`)
+- **WHEN** the example of design D7 is decided, then P1's fourth chain with equal cost tiers and the weights 1 / 0 / 0
+  and 1 / 0.3 / 0, each with the strength once as P1 tag and once as profile tag, and 500 random snapshots with random
+  weights are decided with and without tags
+- **THEN** the first two give `m-a` with `decided=benchmark`, and never is a model left after speed and cost clearly
+  better in its benchmark than the winner by P1's rule (`router/core/tests/score.rs`)
 
 #### Scenario: Unknown latency never helps
 

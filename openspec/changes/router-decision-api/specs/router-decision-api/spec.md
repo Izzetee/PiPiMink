@@ -296,9 +296,9 @@ test part SHALL not be used for tuning. None SHALL be a real user prompt.
 ### Requirement: Deterministic scoring
 
 The answer SHALL be a pure function of decision input, snapshot and time, by design D6. Evidence level ranks first, then
-the benchmark score; among models equal to the best within the interval of D6 speed SHALL decide, then, only among equal
-benchmarks, tags, then name. A candidate without evidence SHALL never win a scored decision. The `reason` SHALL show
-level, score, margin, latency and what decided.
+the benchmark score; among models equal to the best within the interval of D6 speed SHALL decide, then tags, then name;
+before tags every model SHALL be out that is clearly worse than any other one left after speed. A candidate without
+evidence SHALL never win a scored decision. The `reason` SHALL show level, score, margin, latency and what decided.
 
 #### Scenario: Scoring table
 
@@ -307,13 +307,14 @@ level, score, margin, latency and what decided.
 
 #### Scenario: Chain of near-equal scores
 
-- **WHEN** the three chains of design D6 are ranked in every input order
+- **WHEN** all chains of design D6 are ranked in every input order
 - **THEN** the rank is the listed one each time (`router/core/tests/score.rs`)
 
 #### Scenario: Tags never beat a clearly better benchmark
 
 - **WHEN** 500 random snapshots are decided once as they are and once with random tags
-- **THEN** in both the winner's score is at most 0.10 below the best one of its level (`router/core/tests/score.rs`)
+- **THEN** in both the winner's score is at most 0.10 below the best one of its level, and no model left after speed is
+  clearly better than the winner by step 4 of design D6 (`router/core/tests/score.rs`)
 
 #### Scenario: Unmeasured model does not win
 

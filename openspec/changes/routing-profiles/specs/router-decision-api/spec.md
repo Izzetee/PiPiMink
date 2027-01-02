@@ -177,9 +177,9 @@ The router SHALL resolve the profile as `routing-profiles` "Profile resolution" 
 
 The answer SHALL be a pure function of decision input, snapshot and time, by design D6 of `router-decision-api` and
 `routing-profiles` "Weighted scoring": candidates rank by evidence level, then by the weighted score; among those equal
-to the best remaining one speed SHALL decide, then the cost tier, then, only among equal benchmarks, profile tags, then
-tags, then the name. A candidate without evidence SHALL never win a scored decision. The `reason` SHALL show the
-evidence level, the score parts and what decided.
+to the best remaining one speed SHALL decide, then the cost tier, then profile tags, then tags, then the name; before
+both kinds of tags every model SHALL be out that is clearly worse than any other one left. A candidate without evidence
+SHALL never win a scored decision. The `reason` SHALL show the evidence level, the score parts and what decided.
 
 #### Scenario: Scoring table
 
@@ -188,7 +188,7 @@ evidence level, the score parts and what decided.
 
 #### Scenario: Chain of near-equal scores
 
-- **WHEN** the three chains of `router-decision-api` design D6 are ranked in every input order
+- **WHEN** all chains of `router-decision-api` design D6 are ranked in every input order
 - **THEN** the rank is the listed one each time (`router/core/tests/score.rs`)
 
 #### Scenario: Tags never beat a clearly better benchmark

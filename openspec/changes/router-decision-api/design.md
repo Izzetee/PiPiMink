@@ -289,15 +289,17 @@ measured with a known latency, else unknown.
 2. **Equal to the best** is every model `m` of that level with
    `B(best) − B(m) ≤ min(0.10, sqrt(h(best)² + h(m)²)) + 1e-9`. The others are out of this round.
 3. **Speed**: of these keep the ones with a latency up to 1.2 times the lowest known one; when none is known, keep all.
-4. **Benchmark again**: of what is left keep those equal (rule of step 2) to its model with the highest `B`. So tags
-   decide only between models with equal benchmarks.
+4. **Benchmark again**: let `F` be the set left now. Remove every model `m` for which **any** `x` in `F` has
+   `B(x) − B(m) > min(0.10, sqrt(h(x)² + h(m)²)) + 1e-9`. All comparisons use `F` as it was before this step, so the
+   order plays no part, and the one with the highest `B` always stays. So tags never lift a model over one in `F` whose
+   benchmark is clearly better.
 5. **Tags**: keep those with the highest `T`.
 6. The first by name (byte order) gets this rank.
 
-Every comparison is against the best or the fastest of the round, never between neighbours, so the result is a total
-order that does not depend on the input order. "Equal" for pairs is not transitive and must not be used in a sort. The
-cap 0.10 (one point of the judge's scale) keeps a badly measured model from being equal to everything. No cost term
-here; `routing-profiles` adds it right after speed.
+Every comparison is against the best, the fastest or the fixed set of the round, never between neighbours, so the result
+is a total order that does not depend on the input order. "Equal" for pairs is not transitive and must not be used in a
+sort. The cap 0.10 (one point of the judge's scale) keeps a badly measured model from being equal to everything. No cost
+term here; `routing-profiles` adds it right after speed.
 
 **Reason** (at most 200 ASCII characters): `category=<c> evidence=<level> candidates=<n> score=<B> margin=<h> ms=<latency
 or none> decided=<d>`, two decimals for `score` and `margin`. `<d>` says what decided against the runner-up (rank 2):
@@ -329,13 +331,14 @@ stated, category `coding`, seven active categories):
 | `general`, nobody | three at 0.99 (5 each) | none | `default_model`, `no_evidence` |
 | equal in everything | 0.7 (5) | 0.7 (5) | `m-a`, `name` |
 
-Three chains, each with every input order:
+Four chains, each with every input order:
 
 | `m-a` | `m-b` | `m-c` | Rank |
 | --- | --- | --- | --- |
 | 0.80, 1500 ms | 0.76, 1000 ms | 0.72, 500 ms (interval between any two 0.057) | `m-b`, `m-a`, `m-c` (by pairs `m-c` would beat `m-b`, `m-b` `m-a` and `m-a` `m-c`) |
 | 0.7 − 1.6e-9 | 0.7 − 0.8e-9 | 0.7, all with margin 0 | `m-b`, `m-c`, `m-a` |
 | 0.80, margin 0.09, 1500 ms | 0.76, margin 0.01, 1000 ms | 0.71, margin 0.01, 1000 ms, strength `code-generation` | `m-b`, `m-c`, `m-a` (all equal to `m-a`, but `m-c` not to `m-b`, so its tag does not win) |
+| 0.76, margin 0.01 | 0.80, margin 0.09 | 0.71, margin 0.01, strength `code-generation`, all 1000 ms | `m-a`, `m-c`, `m-b`, `decided=benchmark` (both equal to `m-b`, but `m-c` not to `m-a`) |
 
 ### D7 No LLM in the decision (decided by the owner)
 
@@ -871,12 +874,16 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
 - **Paired comparison.** All variants answer the same prompts. The difference to keywords is reported with a 95 %
   interval from 10000 paired bootstrap samples with a fixed seed. A gain of 5 points on 320 prompts can still be chance;
   the interval shows it.
-- **Quality lost** per prompt = `B` of the best allowed model for the true category minus `B` of the chosen model for
-  the true category (0 to 1; `general`: the overall mean); reported as mean and p95. A default answer counts like any
-  other choice. A chosen model without `B` for that category counts with its overall mean, without that with 0. The
-  loss is never negative: a difference below 0 counts as 0. A prompt for which no allowed model has `B` is left out and
-  counted in its own column. A model that won by speed, although another had a slightly higher `B`, counts with that
-  difference, even if D6 calls the two equal. So no variant reaches 0; the figure compares variants.
+- **Quality lost** per prompt, for its true category `c`, by two functions with the evidence of D6 at the fixed test
+  time (same age factor, more than half of the active categories for level 1, all active ones as its divisor):
+  - `value(m, c)` = `B` of D6 for model `m`: level 2, else level 1, else 0;
+  - `reference(c)` = the highest `value(m, c)` among the allowed models of the highest level present;
+  - `lost = max(0, reference(c) − value(chosen, c))`, reported as mean and p95. `general` has only level 1.
+
+  Any choice counts this way, a default answer and a win by speed too, even when D6 calls the two equal. When no allowed
+  model has level 1 or 2, the prompt is left out and counted in its own column. Two cases for `coding`, seven active
+  categories: `m-a` has only four others at 0.90, so 3.6 / 7 = 0.514286, `m-b` has `coding` 0.80. Choosing `m-a` loses
+  0.285714, choosing `m-b` loses 0.
 
 ### D19 Build, checks, image, release (decided; the separate image is owner decision O5)
 
@@ -924,10 +931,10 @@ outside the profile.
 | File | Covers |
 | --- | --- |
 | `router/core/tests/classify.rs` | D5 table, own categories, folding, 16 KiB cut on a UTF-8 boundary, category names equal the contract file |
-| `router/core/tests/score.rs` | D6 table, both chains, `decided`, reason format, 500 random snapshots: winner is a candidate, is never level 0, never a lower level than another candidate, never more than 0.10 below the best |
+| `router/core/tests/score.rs` | D6 table, all chains, `decided`, reason format, 500 random snapshots: winner is a candidate, is never level 0, never a lower level than another candidate, never more than 0.10 below the best, never clearly worse than a model left after speed |
 | `router/core/tests/request.rs` | content parts, malformed bodies, repeated fields, depth, property test |
 | `router/core/tests/snapshot.rs` | contract file loads, invalid table, schema rule, unknown field, property test |
-| `router/eval/tests/report.rs` | shares, interval, quality lost never below 0, decision table of D17, frozen test part, `FAIL` without the chosen model |
+| `router/eval/tests/report.rs` | shares, interval, quality lost with both cases of D18 and never below 0, decision table of D17, frozen test part, `FAIL` without the chosen model |
 | `router/core/tests/evalset.rs` | counts per label and language, lengths, no equal text in two of the three files |
 | `router/service/tests/auth.rs` | token matrix, previous token, empty bearer, check before body, other paths and methods, operations listener |
 | `router/service/tests/limits.rs` | stalled header, idle and 257th connection, permits with a blocked classifier, rejection log rate |

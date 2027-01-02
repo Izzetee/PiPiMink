@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS benchmark_runs (
     owner          UUID NOT NULL,           -- new at each start and resume (D6)
     cause          TEXT NOT NULL DEFAULT '',
     method         INT  NOT NULL,           -- benchmark version, 2
-    plan           JSONB NOT NULL,          -- frozen tasks, yardsticks, answers per task; models and judges by provider and name only
+    plan           JSONB NOT NULL,          -- frozen tasks, yardsticks, answers per task; models and judges by provider, name and family only
     planned_calls  INT NOT NULL,
     max_calls      INT NOT NULL,
     used_calls     INT NOT NULL DEFAULT 0,
@@ -190,25 +190,30 @@ asserts the latest version and that the numbers have no gap.
 
 Resetting or deleting a model also deletes its rows in `benchmark_answers`, `benchmark_scores` and, when deleted,
 `model_facts`, in the same transaction, and evaluates the touched categories again (D8). While the running run holds the
-model, reset and delete answer `409 run_active`, and tagging that would delete it leaves it for the next refresh. Start,
-resume, reset and delete take the same transaction lock. Rollback to the previous image: the new tables are ignored and
+model, reset and delete answer `409 run_active`, and tagging that would delete it leaves it for the next refresh.
+Otherwise the same transaction removes the model from the `plan` of every `incomplete` or `interrupted` run, for good:
+also when the same name and source is found again, a resume does not ask it. Start, resume, reset and delete take the
+same transaction lock and first clean up a lost run (D6). Rollback to the previous image: the new tables are ignored and
 version 1 results are still there.
 
 ### D3 Tasks (normative)
 
-- New optional JSON fields of a task: `expectation` (≤ 8000 characters), `good_example`, `bad_example` (≤ 16000 each),
-  `strip_markdown`, `checks`. A criterion gets `Weight` (above 0 to 10, absent = 1; its stored keys `Name` and
-  `Description` keep their spelling). Two criteria of one name are `400 duplicate_criterion`.
+- New optional JSON fields of a task: `expectation`, `good_example`, `bad_example`, `strip_markdown`, `checks`. A
+  criterion gets `Weight` (above 0 to 10, absent = 1; its stored keys `Name` and `Description` keep their spelling). Two
+  criteria of one name are `400 duplicate_criterion`.
+- **Limits of a save**, in characters: prompt 32000, expectation and expected answer 8000, each example 16000; at most
+  20 criteria, name 100, description 2000. Above: `400 task_too_large`; a body above 1 MiB is `413`. A larger task
+  already stored stays usable: it runs as before, and a save may repeat a stored value above its limit unchanged.
 - **What a task is scored by.** Only what the operator wrote:
 
 | Task | Scored by |
 | --- | --- |
-| judged, with criteria | the criteria and checks; an expectation explains them and wins where they differ |
+| judged, with criteria | the criteria and checks; for the judge an expectation explains the criteria and wins where they differ |
 | judged, without criteria, with expectation | one criterion `Expectation` = "How well the answer meets the expectation", and the checks |
 | judged, only checks | the checks; no judge is called |
 | fixed answer | the stored expected answer, as today |
-| format, prompt as built in | the built-in rule of that id, as today |
-| format, prompt edited | his checks; the built-in rule belongs to the built-in prompt and no longer applies |
+| format, prompt as built in, no checks of his | the built-in rule of that id, as today |
+| format, prompt edited or checks added | only his checks; the built-in rule no longer applies |
 | nothing of this (also an empty expected answer) | not run and not counted as a task; hint `no_yardstick`; a new save is `400 no_yardstick` |
 
   Below, a **judged task** is one with at least one criterion. A released built-in format task never changes its prompt
@@ -230,6 +235,10 @@ version 1 results are still there.
 | `valid_json` | the whole trimmed answer parses as JSON |
 | `matches` | RE2 pattern (Go `regexp`, at most 500 characters), no time risk |
 
+- **A check counts exactly as he wrote it**, also beside an expectation that says something else: both are his own
+  words, and code cannot see that they contradict each other. So nothing is dropped, changed or weighted anew. The API
+  description and the task form say where he saves a check: "This check counts exactly as written, even if it
+  contradicts your expectation." The hint `check_conflict` (D17) asks him to settle it.
 - **Answer score** in 0 to 1: `(Σ w_c · s_c + Σ w_k · p_k) / (Σ w_c + Σ w_k)` with criterion scores `s_c = points / 10`
   and check results `p_k`. Every weight is above 0, so the divisor is never 0.
 - `strip_markdown`: the judge (not the checks) sees the answer without the markers of headings, emphasis, lists, tables
@@ -283,14 +292,14 @@ filled in. A passage that does not occur in the answer (white space folded) does
 `passage_found: false` and counted per judge. Passage and finding are stored up to 200 and 500 characters.
 
 **One benchmark call** (new function in `internal/llm`, for answers and verdicts; the chat functions stay as they are)
-makes exactly one HTTP request and returns text, status, `Retry-After` and cut-off reason. It reads at most 1 MiB; a
-longer body, or an answer text above 256 KiB, is `too_large`, never shortened. Text in a non-2xx reply is not used. It
-builds the request like the chat client, with the same output limit setting.
+makes exactly one HTTP request, follows no redirect, and returns text, status, `Retry-After` and cut-off reason. It
+reads at most 1 MiB; a longer body, or an answer text above 256 KiB, is `too_large`, never shortened. Text in a non-2xx
+reply is not used. It builds the request like the chat client, with the same output limit setting.
 
 **Retries**, for answers and verdicts alike: at most 3 attempts, waiting 2 s and then 8 s, or `Retry-After` up to 60 s.
 Retried are network errors, `408`, `429`, `5xx`, cut-off, empty or invalid output. A `400` that refuses `temperature` is
-repeated at once without it; that is one of the 3 attempts, and the run then leaves it out for that model. Every other
-`4xx` fails after one request. Causes: `not_configured`, `network`, `http_<status>`, `cut_off`, `empty`,
+repeated at once without it; that is one of the 3 attempts, and the run then leaves it out for that model. Every `3xx`
+and every other `4xx` fails after one request. Causes: `not_configured`, `network`, `http_<status>`, `cut_off`, `empty`,
 `invalid_output`, `too_large`, `cancelled`, `limit`, `judge_down`. After the last attempt the row is stored as `failed`
 with its cause and without a score; the provider's error text is neither stored nor logged. At the end of a run every
 failed unit is tried once more in the same way. A judge with 10 units in a row that failed by `not_configured`,
@@ -330,15 +339,25 @@ prefix, lower-cased, is the same model, through any provider. So a model whose f
 less. A model of unknown family is judged by all others and gets the hint `family_unknown`; that it secretly shares a
 family with a judge cannot be seen, only corrected.
 
-**A correction counts at once.** Which verdicts are due and which are used follows from the families of *now*, at start,
-resume and evaluation. Saving a family evaluates the stored answers again: a verdict from what is now the own family is
-left out, and a model that now lacks a due verdict is incomplete until it is measured.
+**Asking and evaluating.** A run asks by the families frozen in its plan at start or resume; a correction meanwhile does
+not change whom it asks. Evaluation and publication always use the families of *now*, and saving a family evaluates the
+stored answers again, also during a run:
+
+- a verdict from what is now the own family is left out;
+- a model that now lacks a due verdict is incomplete until it is measured, even when its run is `complete`;
+- when two judges of the panel now share a family, the results stay, for the families that are left, as in the panel
+  table below; new estimates, starts and resumes are refused (above);
+- a judge of now unknown family is treated like the single one above: its category is `comparable = false`.
 
 **Same treatment.** Leaving a strict judge out would help that family. So the missing judge is allowed for by its
 measured severity. Within one yardstick and category, over the judged answers `a` of all **complete** results and the
 judges `j` with a verdict on them, fit `y(a,j) = μ(a) + δ(j)` by least squares with `Σ δ = 0` over these judges; `y` is
 the criteria part of the answer score by that judge. The judged value of an answer is `μ(a)`, cut to 0 to 1. With a full
 panel this is the plain mean. Each judge's `δ` is shown.
+
+**The scale** is the mean of the judges that take part in the fit. When a judge joins or leaves, all results of that
+yardstick and category are computed again together, in one transaction. So old scores can move, but at any time all
+stand on one scale. Scores of two evaluations are not compared with each other.
 
 **When severity can be estimated.** Two judges are linked when one answer has a verdict of both. When all judges in the
 fit hang together through links, `δ` is unique. One judge alone hangs together by itself. Otherwise nothing is guessed:
@@ -354,9 +373,12 @@ D12 can show that; the formula cannot.
 | full panel twice, then a model of family A | (0.9, 0.7, 0.8), (0.7, 0.5, 0.6), (–, 0.7, 0.8) | 0.1, −0.1, 0 | 0.8, 0.6, **0.8** (plain mean: 0.75) |
 | only panel families | (–, 0.7, 0.8), (0.9, –, 0.8), (0.9, 0.7, –) | 0.1, −0.1, 0 | 0.8, 0.8, 0.8 |
 | only family A, so judge A takes no part | (–, 0.7, 0.8), (–, 0.5, 0.6) | –, −0.05, 0.05 | 0.75, 0.55 |
+| a model of family A alone | (–, 0.7, 0.8) | –, −0.05, 0.05 | 0.75 |
+| then one of another family: judge A joins | (–, 0.7, 0.8), (0.9, 0.55, 0.65) | 0.2, −0.15, −0.05 | **0.85**, 0.7 |
 
 With three families the judges always hang together, because every complete answer has at least two of them. A judge
-that fails makes results incomplete, and those are not in the fit; so an outage changes no scale.
+that fails makes results incomplete, and those are not in the fit. So while a judge is out from the start the scale is
+the mean of the others; when it takes part later, the scale moves for all at once, as in the last row.
 
 | Panel | What happens |
 | --- | --- |
@@ -397,16 +419,22 @@ It would change the yardstick and so never mix with these results.
 | `incomplete` | it ended, but something has no result; `cause`: `failures` or `limit` |
 | `interrupted` | process stop, restart or cancelled context; `cause`: `shutdown` or `lost` |
 
-- A run freezes models, tasks, judges and yardsticks in `plan`; later edits do not touch it. Each answer and verdict is
-  stored at once. Order: per model the tasks by category, then by id; the verdicts of one answer in parallel; models in
-  parallel as `BENCHMARK_CONCURRENCY` says.
-- **Start**: in one transaction a `running` row with a heartbeat older than 2 minutes becomes `interrupted` (`lost`),
-  then the new row is inserted; if the index refuses it, the answer is `409 {"error":"run_active"}`. The same clean-up
-  runs when the service starts. The heartbeat is written every 30 seconds.
+- A run freezes models, tasks, judges, families and yardsticks in `plan`; later edits do not touch it, only reset and
+  deletion of a model do (D2). Each answer and verdict is stored at once. Order: per model the tasks by category, then
+  by id; the verdicts of one answer in parallel; models in parallel as `BENCHMARK_CONCURRENCY` says.
+- **Clean-up of a lost run**: a `running` row with a heartbeat older than 2 minutes becomes `interrupted` (`lost`). This
+  runs first in every start, resume, reset and delete, at each scheduler tick and when the service starts. So after a
+  crash nothing is blocked for longer than 2 minutes. The heartbeat is written every 30 seconds.
+- **Start**: after the clean-up, in the same transaction, the new row is inserted; if the index refuses it, the answer
+  is `409 {"error":"run_active"}`.
 - **Owner token**: start and resume write a new `owner`. Heartbeat, call reservation (D7), every stored answer and
   verdict and the end of the run require this owner and `running` in the same transaction. No row matches: the worker
-  has lost the run, cancels its open requests and writes nothing more. So a process that stalled and wakes up neither
-  spends nor overwrites.
+  has lost the run, cancels its open requests and writes nothing more.
+- **Late request**: after the reservation and directly before sending, the worker checks that its last confirmed
+  heartbeat began less than 60 seconds ago. If not, it waits for the next one: confirmed, it sends; refused, it has lost
+  the run and does not send. **What remains**: a process that stalls between this check and the sending, or a machine
+  that was suspended with its clock, can still send the requests it had already reserved, at most as many as run in
+  parallel. They are counted in the limit, and their results are not stored.
 - **Targets**: `POST /models/benchmark` and the estimate read the same body and filters through one function. A target
   is the pair name and source; the old filter `model=<name>` means all sources of that name, `category` as today. No
   model named: all enabled ones.
@@ -414,15 +442,15 @@ It would change the yardstick and so never mix with these results.
   compiled ones.
 - **Shutdown** ends the run within the present `SHUTDOWN_TIMEOUT`: no new call starts, state `interrupted`.
 - **Resume**: `POST /admin/benchmark/runs/{id}/resume` continues an `incomplete` or `interrupted` run with its frozen
-  plan and only the units without a result that are due by the families of now. It gets a new limit: `max_calls` of the
-  run becomes `used_calls` plus the setting or the request's `max_calls`. A model deleted since is left out. `409
-  yardstick_changed` when a yardstick of the plan is no longer current. Nothing resumes by itself, because it costs
-  money.
+  plan and only the units without a result; the families are frozen anew. It gets a new limit: `max_calls` of the run
+  becomes `used_calls` plus the setting or the request's `max_calls`. A model reset or deleted since is no longer in the
+  plan (D2); with none left it is `409 not_resumable`. `409 yardstick_changed` when a yardstick of the plan is no longer
+  current. Nothing resumes by itself, because it costs money.
 - **Scheduler**: a tick during an active run is skipped with one log line; otherwise a new full run with trigger
   `schedule`, with its own full limit; stopped before its start when the estimate is above `max_calls`.
 - **Complete category of a model**: every task of the plan in that category has all planned answers with state `ok`, and
-  each judged answer has a verdict from every judge not excluded by family, at least one. One model's failure makes
-  only its own category incomplete. An incomplete repetition leaves the last complete result in place.
+  each judged answer has a verdict from every judge not excluded by the families of now, at least one. One model's
+  failure makes only its own category incomplete. An incomplete repetition leaves the last complete result in place.
 
 ### D7 Estimate and limit (normative; owner decision B5)
 
@@ -522,7 +550,8 @@ new yardstick for that category only.
 **Evaluation** is a pure function of stored rows, run after each run, edit of a task, judge or family, reset, deletion
 or switch of a model. In one transaction it computes the touched yardsticks and categories again from the latest
 complete result of each model and then chooses the yardstick that counts. Others' scores can move slightly when a new
-model changes `δ`.
+model changes `δ`. Every transaction that evaluates takes one advisory transaction lock before it first reads or
+writes (after the lock of D2 when it needs both), so two evaluations never work on old rows of each other.
 
 **Which yardstick counts.** All models of a category are read from one yardstick, and the choice is **stored**
 (`benchmark_counting`), so it changes only by this rule: the *current* yardstick replaces the stored one as soon as at
@@ -537,7 +566,14 @@ then the stored one counts and the hint `yardstick_pending` shows the progress. 
 | edit gives Y3 | Y1: Y2 never qualified and plays no part |
 | 3 models measured under Y3 | Y3 |
 | two of these 3 reset or switched off | Y3: nothing switches back by itself |
-| results under Y3 not comparable from the start | Y1 stays |
+| the third one too | Y3, now without evidence |
+
+A second sequence, on its own:
+
+| Step (5 enabled models) | Counts |
+| --- | --- |
+| all 5 measured under Y1 | Y1 |
+| edit gives Y3, all 5 measured, none of these results comparable | Y1 |
 
 ### D9 What the router reads and how it ranks (normative text lives in `router-decision-api` D5, D6, D14; owner decisions B2, B4)
 
@@ -549,10 +585,10 @@ scorer, `models.json` and the contract file are built once: schema 1 gets `margi
 
 The rule in short: evidence level first, as decided in O1. Within the highest level, `best` is the highest benchmark
 value. Model `m` is *equal to the best* when `best − B(m) ≤ min(0.10, sqrt(h_best² + h_m²))`. Among the equal ones
-speed decides, then (from `routing-profiles` on) cost; of what is left only the models still equal to its best benchmark
-stay, and among those tags decide, then the name. The winner is taken out and the same
-starts again. Every comparison is against the best, never between neighbours, so the order is total and independent of
-the input order; "equal" alone is not transitive.
+speed decides, then (from `routing-profiles` on) cost; of what is left every model goes that is not equal, by the same
+rule, to *each* better one left, and among the rest tags decide, then the name. The winner is taken out and the same
+starts again. Every comparison is against the best or a fixed set, never between neighbours, so the order is total and
+independent of the input order; "equal" alone is not transitive.
 
 - **Cap 0.10**: without it a model measured badly, with a huge margin, would count as equal to everything and win by
   speed. 0.10 is one point of the judge's scale, a gap the operator can see.
@@ -584,10 +620,10 @@ today and is a change of its own. Tags remain for display, for the last tie-brea
 - Names: new ones match `^[a-z0-9][a-z0-9_-]{0,39}$`, not `general`; at most 50 beside the seven. Existing tasks with
   another category text go on working in the benchmark and can still be saved; a task saved with a **new** bad name is
   `400 invalid_name`.
-- A category is **active** with at least 2 enabled tasks that are scored (D3). It is **routable** when it is active and
-  built-in, or has a valid name and is among the first 50 own names in byte order. Only routable ones reach evidence and
-  snapshot and count as "active" there; the others get the hint `category_name_not_routable`. "Overall" evidence needs
-  more than half of them (`floor(N/2) + 1`), which is 4 of the built-in 7 as in O1.
+- A category is **active** with at least 2 enabled tasks that are scored (D3). It is **routable** when it is active
+  **and** (built-in **or** own with a valid name among the first 50 own names in byte order). Only routable ones reach
+  evidence and snapshot and count as "active" there; the others get the hint `category_name_not_routable`. "Overall"
+  evidence needs more than half of them (`floor(N/2) + 1`), which is 4 of the built-in 7 as in O1.
 - **Detection without training**: the operator gives name, description (≤ 1000 characters) and example prompts (≤ 20,
   each ≤ 2000). `POST /admin/benchmark/categories/{name}/suggest-terms` proposes words; he confirms or edits them; only
   confirmed `terms` are used. Suggestion, by code alone: split at white space and drop every piece with a digit, `@`,
@@ -671,9 +707,10 @@ categories in which the model has comparable evidence under the counting yardsti
   tasks with few reviews first, answers equal to a good or bad example never. `POST /admin/benchmark/reviews` takes that
   id, `a`, `b` or `equal` and, if he likes, his own score for each answer. One vote per comparison, else `409
   already_reviewed`. Only then are names and verdicts shown. Limit: an answer can give its model away by what it says.
-- **Agreement per judge** = over comparisons with choice `a` or `b` where the judge rated both answers: 1 when it scored
-  that answer higher, 0.5 when within 0.05, else 0; mean with a 95 % Wilson interval and the count. From corrections: the
-  mean absolute difference, separately. Below 10 comparisons only the count is shown.
+- **Agreement per judge** = over comparisons with choice `a` or `b` where the judge rated both answers: first 0.5 when
+  its two scores differ by at most 0.05, in either direction; else 1 when it scored that answer higher, else 0; mean
+  with a 95 % Wilson interval and the count. From corrections: the mean absolute difference, separately. Below 10
+  comparisons only the count is shown.
 - Nothing follows by itself. He changes the panel himself, and a good answer can be copied into the task as good or bad
   example; that is an edit of the task and so a new yardstick.
 
@@ -683,13 +720,14 @@ What about 30 comparisons can show:
 | --- | --- | --- |
 | 18 of 30 | 60 % | 42 to 75 % |
 | 21 of 30 | 70 % | 52 to 83 % |
-| 24 of 30 | 80 % | 63 to 91 % |
+| 24 of 30 | 80 % | 63 to 90 % |
 | 27 of 30 | 90 % | 74 to 97 % |
 | 80 of 100 | 80 % | 71 to 87 % |
 
-30 show a clearly bad judge (a coin is ruled out from 21 on). They cannot rank two judges at 80 and 90 %, and they say
-nothing per category. The interval is an approximation: it treats the comparisons as unrelated and a half agreement as half a
-success, so it is too narrow when few tasks or the same answers repeat.
+30 show a clearly bad judge (a coin is ruled out from 21 on, for unrelated comparisons without half agreements). They
+cannot rank two judges at 80 and 90 %, and they say nothing per category. The interval is an approximation: it treats
+the comparisons as unrelated and a half agreement as half a success, so it is too narrow when few tasks or the same
+answers repeat.
 
 In the research even two people agreed in only 53 % of 30 pairs, so 100 % is no target. The console says beside the
 figures: "About 30 comparisons show a clearly bad judge. They do not show which of two good judges is better."
@@ -753,7 +791,7 @@ findings are shown as plain text only: no HTML, no Markdown, no links, no images
 | `GET /admin/benchmark/agreement` | D12 |
 | `PUT /admin/model-facts` | body model, source and facts; `null` clears; family `^[a-z0-9-]{1,40}$`, context 1 to 100000000, else `400 invalid_facts` |
 
-Every new request body is read up to 1 MiB (`MaxBytesReader`, `413`).
+Every new request body and that of the task save is read up to 1 MiB (`MaxBytesReader`, `413`).
 
 **Existing paths.** `POST /models/benchmark` gains `max_calls` and the answer field `run_id`, and may answer `409
 run_active`, `over_limit`, `no_tasks` or a panel code of D5. `GET /models/benchmark/status` gains `runId` and `state`.
@@ -780,6 +818,7 @@ cause code.
 | `judges_disagree` | a criterion with at least 6 answers rated by 2 or more judges where highest minus lowest is 3 points or more on average: "the judges disagree on this criterion, say more precisely what you mean" |
 | `no_expectation` | enabled judged task without expectation text |
 | `no_yardstick` | D3 |
+| `check_conflict` | over the complete results of the current yardstick, at least 6 answers to the task have a judged value `μ` of 0.8 or more, and a check fails on more than half of them: "most answers the judges rate high fail this check; do the check and your expectation mean the same?" |
 | `wide_margin`, `yardstick_pending` | D8 |
 | `newer_run_incomplete` | an older result counts although a newer run asked this model and category and is incomplete |
 | `family_unknown`, `judge_family_unknown`, `few_families`, `not_comparable` | D5 |
@@ -792,7 +831,7 @@ Only where this plan makes them wrong:
 | File | Edit | Reason |
 | --- | --- | --- |
 | `router-decision-api` design D4 (example), D5, D6, D9, D14, D15, D18, owner table, conflicts; spec; tasks | own-category rule, interval rule, `margin`, latency per category, `categories`, evidence source, migration 3, M2 waits for M3 here | the scorer is built in its M0 |
-| `routing-profiles` D1a, D3, D5, D7, D8, specs, tasks, proposal | quality = benchmark only, defaults 1/0/0, both kinds of tags after cost and only between equal benchmarks, preview with `margin`, own categories in overrides, migration 5 | follows D6 and O7 |
+| `routing-profiles` D1a, D3, D5, D7, D8, specs, tasks, proposal | quality = benchmark only, defaults 1/0/0, both kinds of tags after cost and never over a clearly better benchmark, preview with `margin`, own categories in overrides, migration 5 | follows D6 and O7 |
 | `gateway-catalog` D5, D7, D9, spec, tasks, proposal (and its spec copy in `routing-profiles`) | migration 4; measured models stay on; issues for every judge of the panel | number taken; one judge assumed |
 | `gateway-auto-routing` D6, risk, spec, tasks | export reads the router's evidence; its runner and scorer tests move here | no mix of versions, no double work |
 | `console-2` D5, spec | coverage counts active categories with comparable evidence | no fixed seven, old results apart |
