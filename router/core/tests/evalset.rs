@@ -44,11 +44,7 @@ fn normalise(text: &str) -> String {
         .replace('ö', "oe")
         .replace('ü', "ue")
         .replace('ß', "ss");
-    folded
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|word| !word.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
+    folded.chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
 /// Reads one JSON string and returns it with the rest of the line.
@@ -239,9 +235,26 @@ fn a_missing_id_and_a_text_of_another_file_are_found() {
 
 #[test]
 fn normalisation_and_escapes() {
-    assert_eq!(normalise("  Löse: DIE_Maße!\n"), "loese die masse");
+    assert_eq!(normalise("  Löse: DIE_Maße!\n"), "loesediemasse");
     let parsed = parse(&line("i", "c", r#"a\n\"b\" \u00e4"#));
     assert_eq!(parsed.map(|p| p.text), Some("a\n\"b\" ä".to_string()));
     assert!(parse(&line("i", "c", r"\x")).is_none());
     assert!(parse(&line("i", "c", "a\tb")).is_none());
+}
+
+#[test]
+fn punctuation_and_spacing_inside_a_token_do_not_matter() {
+    for (first, second) in [
+        ("abc-def ghi", "abcdef ghi"),
+        ("a.b.c d", "ABC d"),
+        ("zero width", "zerowidth"),
+        ("x_y(z)", "xy z"),
+    ] {
+        assert_eq!(normalise(first), normalise(second), "{first}");
+    }
+    let mut lines = sample();
+    lines.push(line("de-coding-01", "coding", "mar-ker gene.ral"));
+    let findings = check(&[(&SAMPLE, lines.join("\n"))]).join("\n");
+    assert!(findings.contains("same normalised text as sample de-general-01"));
+    assert!(!findings.contains("mar-ker"));
 }

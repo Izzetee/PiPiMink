@@ -53,3 +53,4 @@ The label is what an expert would mainly grade in the answer.
   is that of the content.
 - A prompt may use words of another category as long as its label stays clear.
 - At least a quarter of the tuning and final test prompts hold no keyword of design D5.
+- At least 16 of the final test prompts hold a keyword of design D5 of a category other than their label.
