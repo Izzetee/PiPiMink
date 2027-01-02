@@ -24,10 +24,16 @@ struct Set {
     counts: &'static [(&'static str, usize)],
 }
 
-const SETS: &[Set] = &[Set {
-    file: "prompts.jsonl",
-    counts: &[("de", 20), ("en", 20)],
-}];
+const SETS: &[Set] = &[
+    Set {
+        file: "prompts.jsonl",
+        counts: &[("de", 20), ("en", 20)],
+    },
+    Set {
+        file: "tune.jsonl",
+        counts: &[("de", 10), ("en", 10)],
+    },
+];
 
 struct Prompt {
     id: String,
