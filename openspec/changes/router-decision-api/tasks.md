@@ -77,7 +77,7 @@ the `AGENTS.md` section "Dark Factory runs".
   84 % with the floor met and b2 93 % with all of step 2 met, a valid pin, matching local files and no CI fetch yet →
   b2, `--final` and the SHA-256), then `router-eval accuracy`, `quality` and `report` over `models.json`, in process
   (D17, D18); check: the named tests pass and the report on the tuning part has the keyword row
-- [ ] 2.5b `router-eval latency` and `memory`, in process (M0 rows of D8), called by `scripts/router-check.sh --eval`;
+- [x] 2.5b `router-eval latency` and `memory`, in process (M0 rows of D8), called by `scripts/router-check.sh --eval`;
   check: it prints p50, p95, maximum and peak memory and no `FAIL` for keywords
 - [ ] 2.6 `train.jsonl`, written by another task than 2.2a to 2.2c and without reading their files; check: `evalset.rs`
   passes

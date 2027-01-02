@@ -383,15 +383,17 @@ Run from the worktree, no network needed:
 ```sh
 cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- accuracy
 cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- quality
-cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- report
+cargo run --locked --release --manifest-path router/Cargo.toml -p pipimink-router-eval -- report
 ```
 
 `report` rewrites only the part of this file between its two markers. `report --final` is the one measurement of task
 2.10 on `prompts.jsonl`: it needs a worktree without changes, applies the decision rule of D17 and records the SHA-256 of
 that file.
 
-Latency and memory are not measured yet. Task 2.5b measures them inside `report` and fills `Measured::runtime` (peak
-memory from a fresh child process of the same program); no number is typed in by hand or read from a file.
+`report` measures latency and memory itself, in the same run, and only in a release build (`cargo run --release`; any
+other build leaves those columns *not measured*, and `--final` refuses it). No number is typed in by hand or read from a
+file. Two runs give the same bytes apart from the measured times and memory. The gates of D8 alone:
+`scripts/router-check.sh --eval`.
 
 <!-- router-eval report: begin -->
 
@@ -401,7 +403,9 @@ Written by `router-eval report`; do not edit between the markers.
 
 Part: tuning (`tune.jsonl`, 160 prompts). **This is no decision:** the rule of design D17 is applied only with `--final`.
 
-Measured at commit: `b1d751adeee21d740196748eec00f2d343fae497`
+Measured at commit: `6e563bb0ca9e7ef9fd387183a9019071356f8171`
+
+Latency and memory were measured in this run (x86_64, 2 CPUs, GenuineIntel family 6 model 191). Latency: classify and rank with 20 candidates, inputs of 2048 and 16384 bytes, 2000 sequential runs each after 200 warm-up runs that are not counted. Peak memory: a fresh child process, 2000 runs of the larger input.
 
 ### Correct category
 
@@ -437,7 +441,7 @@ Measured at commit: `b1d751adeee21d740196748eec00f2d343fae497`
 
 | Variant | 2 KiB p50 | 2 KiB p95 | 2 KiB maximum | 16 KiB p50 | 16 KiB p95 | 16 KiB maximum | Peak memory |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| (a) keywords | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (a) keywords | 0.017 ms | 0.031 ms | 0.190 ms | 0.098 ms | 0.107 ms | 0.132 ms | 3.5 MiB |
 | (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
@@ -457,7 +461,7 @@ Measured at commit: `b1d751adeee21d740196748eec00f2d343fae497`
 
 | Variant | Latency | Memory | Licences | File rules | Delivery in M0 |
 | --- | --- | --- | --- | --- | --- |
-| (a) keywords | *not measured* | *not measured* | not needed | not needed | not needed |
+| (a) keywords | met | met | not needed | not needed | not needed |
 | (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
 | (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |

@@ -1,7 +1,9 @@
 //! Evaluation of the router variants (design D17 and D18 of router-decision-api). It reads files of the repository,
-//! asks Git about the worktree and opens no connection. No output holds the text of a prompt.
+//! asks Git about the worktree, starts itself to measure memory and opens no connection. No output holds the text of a
+//! prompt.
 
 pub mod evaluate;
+pub mod measure;
 pub mod prompts;
 pub mod report;
 pub mod rule;
@@ -11,33 +13,99 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use pipimink_router_core::classify::KeywordClassifier;
+use pipimink_router_core::classify::{Classifier, KeywordClassifier};
 use pipimink_router_core::snapshot::Snapshot;
 use sha2::{Digest, Sha256};
 
 use crate::evaluate::{Evaluation, LABELS, LANGS, evaluate};
+use crate::measure::{
+    CHILD, RUNS, SIZES, VARIANTS, WARMUP_RUNS, child, latency, latency_lines, memory_line,
+    peak_memory, this_cpu,
+};
 use crate::prompts::parse_prompts;
-use crate::report::{Part, SHA_LINE, decision, render, replace_file, replace_section, section};
-use crate::rule::{Measured, Variant, apply};
+use crate::report::{
+    Part, SHA_LINE, decision, render, replace_file, replace_section, section, write_error,
+};
+use crate::rule::{Measured, Runtime, Variant, apply};
 
 const MODELS: &str = "router/testdata/eval/models.json";
 const TUNING: &str = "router/testdata/eval/tune.jsonl";
 /// The final test part. Only `report --final` opens it.
 const FINAL: &str = "router/testdata/eval/prompts.jsonl";
 const RESULT: &str = "router/eval/RESULT.md";
-const USAGE: &str = "usage: router-eval accuracy | quality | report [--final]";
+const USAGE: &str = "usage: router-eval accuracy | quality | latency | memory | report [--final]";
 
-/// Runs one command in the repository that holds `directory` and returns what it prints.
-pub fn run(arguments: &[String], directory: &Path) -> Result<String, String> {
+/// The running program, as far as measuring needs to know it.
+pub struct Build {
+    /// D8 measures the release build: any other passes no gate and fills no time into a report.
+    pub release: bool,
+    /// This tool, started again for the memory measurement.
+    pub program: PathBuf,
+    /// Measures latency and memory of a variant, `measure::runtime` outside tests.
+    pub runtime: fn(&Path, Variant) -> Result<Runtime, String>,
+}
+
+pub struct Output {
+    pub text: String,
+    /// `false` when a gate of the command is not met.
+    pub passed: bool,
+}
+
+fn done(text: String) -> Output {
+    Output { text, passed: true }
+}
+
+/// Runs one command in the repository that holds `directory`. `latency` and `memory` need no repository.
+pub fn run(arguments: &[String], directory: &Path, build: &Build) -> Result<Output, String> {
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    let root = PathBuf::from(git(directory, &["rev-parse", "--show-toplevel"])?.trim_end());
+    let root =
+        || git(directory, &["rev-parse", "--show-toplevel"]).map(|r| PathBuf::from(r.trim_end()));
     match arguments.as_slice() {
-        ["accuracy"] => Ok(accuracy(&tuning(&root)?)),
-        ["quality"] => Ok(quality(&tuning(&root)?)),
-        ["report"] => write_report(&root, false),
-        ["report", "--final"] => write_report(&root, true),
+        ["latency"] => latency_command(build),
+        ["memory"] => memory_command(build),
+        [CHILD, variant] => child(variant).map(done),
+        ["accuracy"] => Ok(done(accuracy(&tuning(&root()?)?))),
+        ["quality"] => Ok(done(quality(&tuning(&root()?)?))),
+        ["report"] => write_report(&root()?, false, build).map(done),
+        ["report", "--final"] => write_report(&root()?, true, build).map(done),
         _ => Err(USAGE.to_owned()),
     }
+}
+
+fn debug_build(command: &str) -> Output {
+    Output {
+        text: format!(
+            "{command}: debug build, D8 measures the release build, nothing measured: FAIL\n"
+        ),
+        passed: false,
+    }
+}
+
+fn latency_command(build: &Build) -> Result<Output, String> {
+    if !build.release {
+        return Ok(debug_build("latency"));
+    }
+    let mut output = done(format!("CPU: {}\n", this_cpu()));
+    for (variant, load) in VARIANTS {
+        let (sizes, repeated) = latency(variant, load)?;
+        let (text, passed) = latency_lines(variant, &sizes, repeated);
+        output.text.push_str(&text);
+        output.passed &= passed;
+    }
+    Ok(output)
+}
+
+fn memory_command(build: &Build) -> Result<Output, String> {
+    if !build.release {
+        return Ok(debug_build("memory"));
+    }
+    let mut output = done(String::new());
+    for (variant, _) in VARIANTS {
+        let (text, passed) = memory_line(variant, peak_memory(&build.program, variant)?);
+        output.text.push_str(&text);
+        output.passed &= passed;
+    }
+    Ok(output)
 }
 
 fn git(root: &Path, arguments: &[&str]) -> Result<String, String> {
@@ -69,16 +137,21 @@ fn read(root: &Path, file: &str) -> Result<Vec<u8>, String> {
     std::fs::read(root.join(file)).map_err(|_| format!("{file} cannot be read"))
 }
 
-/// The keyword variant over one prompt file.
-fn keywords(root: &Path, file: &str, content: Vec<u8>) -> Result<Evaluation, String> {
+/// A variant over one prompt file.
+fn evaluation(
+    root: &Path,
+    file: &str,
+    content: Vec<u8>,
+    classifier: &dyn Classifier,
+) -> Result<Evaluation, String> {
     let snapshot = Snapshot::from_bytes(&read(root, MODELS)?)
         .map_err(|_| format!("{MODELS} is not a valid snapshot"))?;
     let content = String::from_utf8(content).map_err(|_| format!("{file} is not UTF-8"))?;
-    evaluate(&snapshot, &parse_prompts(&content)?, &KeywordClassifier)
+    evaluate(&snapshot, &parse_prompts(&content)?, classifier)
 }
 
 fn tuning(root: &Path) -> Result<Evaluation, String> {
-    keywords(root, TUNING, read(root, TUNING)?)
+    evaluation(root, TUNING, read(root, TUNING)?, &KeywordClassifier)
 }
 
 fn accuracy(evaluation: &Evaluation) -> String {
@@ -126,7 +199,8 @@ fn commit(root: &Path, last: bool) -> Result<String, String> {
     let head = git(root, &["rev-parse", "HEAD"])?.trim_end().to_owned();
     let mut status = vec!["status", "--porcelain", "--untracked-files=all"];
     if !last {
-        // The report's own output does not count, so that a second run writes the same bytes.
+        // The report's own output does not count, so that a second run writes the same bytes,
+        // apart from measured times and memory.
         // The test part is left out because Git reads a file whose stored times are stale.
         status.extend([
             "--",
@@ -148,7 +222,18 @@ fn commit(root: &Path, last: bool) -> Result<String, String> {
     }
 }
 
-fn write_report(root: &Path, last: bool) -> Result<String, String> {
+fn write_report(root: &Path, last: bool, build: &Build) -> Result<String, String> {
+    if last && !build.release {
+        return Err("--final needs a release build (cargo run --release)".to_owned());
+    }
+    // A link on the way would write the report somewhere else.
+    let mut directories: Vec<&Path> = Path::new(RESULT).ancestors().skip(1).collect();
+    directories.reverse();
+    for directory in directories.iter().filter(|d| !d.as_os_str().is_empty()) {
+        if std::fs::symlink_metadata(root.join(directory)).is_ok_and(|m| m.is_symlink()) {
+            return Err(format!("{} is a symbolic link", directory.display()));
+        }
+    }
     if !std::fs::symlink_metadata(root.join(RESULT)).is_ok_and(|m| m.is_file()) {
         return Err(format!("{RESULT} is not a regular file"));
     }
@@ -180,21 +265,87 @@ fn write_report(root: &Path, last: bool) -> Result<String, String> {
     } else {
         (Part::Tuning, read(root, TUNING)?, TUNING)
     };
-    let evaluation = keywords(root, source, prompts)?;
-    let mut measured = Measured::new(evaluation.shares());
-    measured.quality = Some(evaluation.quality());
-    // Later tasks add their variants, and task 2.5b the values of `runtime`.
-    let measured = BTreeMap::from([(Variant::Keywords, measured)]);
+    let mut measured = BTreeMap::new();
+    for (variant, load) in VARIANTS {
+        let evaluation = evaluation(root, source, prompts.clone(), load()?.as_ref())?;
+        let mut values = Measured::new(evaluation.shares());
+        values.quality = Some(evaluation.quality());
+        if build.release {
+            values.runtime = (build.runtime)(&build.program, variant)?;
+        }
+        measured.insert(variant, values);
+    }
+    let note = runtime_note(build.release, &measured);
 
-    let new = replace_section(&file, &render(&part, &commit, &measured))?;
-    replace_file(&root.join(RESULT), &new).map_err(|_| {
-        format!("{RESULT} cannot be written; {RESULT}.new must not exist before a run")
-    })?;
+    let new = replace_section(&file, &render(&part, &commit, Some(&note), &measured))?;
+    replace_file(&root.join(RESULT), &new).map_err(|error| write_error(&error))?;
     Ok(match part {
         Part::Tuning => format!("{RESULT}: report on the tuning part written; no decision\n"),
         Part::Final { sha256 } => format!(
             "{RESULT}: final report written\n{SHA_LINE}{sha256}`\n{}\n",
-            decision(&apply(&measured))
+            decision(&apply(&measured), &measured)
         ),
     })
+}
+
+/// Says how latency and memory were measured, and claims nothing that was not.
+fn runtime_note(release: bool, measured: &BTreeMap<Variant, Measured>) -> String {
+    if !release {
+        return "Latency and memory are not measured: this is a debug build, and D8 measures the release build."
+            .to_owned();
+    }
+    let without = |has: fn(&Runtime) -> bool| -> Vec<&str> {
+        measured
+            .iter()
+            .filter(|(_, m)| !has(&m.runtime))
+            .map(|(v, _)| v.name())
+            .collect()
+    };
+    let runs = measured
+        .values()
+        .find_map(|m| m.runtime.latency.map(|[small, _]| small.runs));
+    let no_latency = without(|r| r.latency.is_some());
+    let no_memory = without(|r| r.peak_memory_bytes.is_some());
+    let has_memory = no_memory.len() < measured.len();
+    let mut note = match (runs, has_memory) {
+        (Some(_), true) => format!(
+            "Latency and memory were measured in this run ({}).",
+            this_cpu()
+        ),
+        (Some(_), false) => format!("Latency was measured in this run ({}).", this_cpu()),
+        (None, true) => format!("Peak memory was measured in this run ({}).", this_cpu()),
+        (None, false) => return "Latency and memory are not measured.".to_owned(),
+    };
+    if let Some(runs) = runs {
+        note.push_str(&format!(
+            " Latency: classify and rank with 20 candidates, inputs of {} and {} bytes, {runs} sequential runs each \
+             after {WARMUP_RUNS} warm-up runs that are not counted.",
+            SIZES[0], SIZES[1]
+        ));
+    }
+    if has_memory {
+        note.push_str(&format!(
+            " Peak memory: a fresh child process, {RUNS} runs of the larger input."
+        ));
+    }
+    for (what, names) in [("Latency", no_latency), ("Peak memory", no_memory)] {
+        if !names.is_empty() {
+            note.push_str(&format!(
+                " {what} is not measured for {}.",
+                names.join(", ")
+            ));
+        }
+    }
+    let repeated: Vec<&str> = measured
+        .iter()
+        .filter(|(_, m)| m.runtime.latency_repeated)
+        .map(|(v, _)| v.name())
+        .collect();
+    if !repeated.is_empty() {
+        note.push_str(&format!(
+            " The latency run of {} was repeated once after a missed limit (D8).",
+            repeated.join(", ")
+        ));
+    }
+    note
 }

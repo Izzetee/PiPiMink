@@ -5,7 +5,8 @@ use std::io::Write;
 use std::path::Path;
 
 use crate::evaluate::{LABELS, LANGS, Tally};
-use crate::rule::{Measured, Variant, Verdict, apply};
+use crate::measure::SIZES;
+use crate::rule::{MEMORY_LIMIT_BYTES, Measured, Variant, Verdict, apply};
 
 pub const BEGIN: &str = "<!-- router-eval report: begin -->";
 pub const END: &str = "<!-- router-eval report: end -->";
@@ -72,6 +73,18 @@ pub fn replace_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     written
 }
 
+/// Why a report could not be written over RESULT.md.
+pub fn write_error(error: &std::io::Error) -> String {
+    let file = "router/eval/RESULT.md";
+    if error.kind() == std::io::ErrorKind::AlreadyExists {
+        format!(
+            "{file} cannot be written: RESULT.md.new is left over from an earlier run; remove it"
+        )
+    } else {
+        format!("{file} cannot be written ({})", error.kind())
+    }
+}
+
 fn share(tally: Tally) -> String {
     let (correct, total) = (u64::from(tally.correct), u64::from(tally.total));
     match (1000 * correct + total / 2).checked_div(total) {
@@ -89,11 +102,22 @@ fn lost(value: f64) -> String {
     format!("{value:.6}")
 }
 
-fn milliseconds(us: u64) -> String {
+/// Rounded up to whole microseconds. Only for display: the gates compare nanoseconds.
+pub fn milliseconds(ns: u64) -> String {
+    let us = ns.div_ceil(1000);
     format!("{}.{:03} ms", us / 1000, us % 1000)
 }
 
-fn mebibytes(bytes: u64) -> String {
+/// A p95 less than a microsecond from its limit shows every nanosecond, so that it does not contradict the verdict.
+pub fn p95_text(variant: Variant, ns: u64) -> String {
+    if ns.abs_diff(variant.p95_limit_us() * 1000) < 1000 {
+        format!("{}.{:06} ms", ns / 1_000_000, ns % 1_000_000)
+    } else {
+        milliseconds(ns)
+    }
+}
+
+pub fn mebibytes(bytes: u64) -> String {
     format!("{:.1} MiB", bytes as f64 / f64::from(1 << 20))
 }
 
@@ -136,16 +160,67 @@ fn or_not_measured<T>(value: Option<T>, format: impl Fn(T) -> String) -> String 
     value.map_or_else(|| NOT_MEASURED.to_owned(), format)
 }
 
-/// The decision of the rule in one line.
-pub fn decision(verdict: &Verdict) -> String {
-    match verdict.choice {
-        Some(variant) => format!("Decision: {}", variant.label()),
-        None => "Decision: stop and ask the owner; no variant may ship".to_owned(),
+/// The decision of the rule in one line. The rule lets keywords ship on the floor alone, but D8 and D17 send a
+/// latency or memory gate that they miss to the owner, so the line says so.
+pub fn decision(verdict: &Verdict, measured: &BTreeMap<Variant, Measured>) -> String {
+    let Some(variant) = verdict.choice else {
+        return "Decision: stop and ask the owner; no variant may ship".to_owned();
+    };
+    let mut line = format!("Decision: {}", variant.label());
+    if variant == Variant::Keywords
+        && let Some(keywords) = measured.get(&variant)
+    {
+        let open = open_gates(variant, keywords);
+        if !open.is_empty() {
+            line.push_str(&format!(
+                "; the owner must decide (D8): {}",
+                open.join(", ")
+            ));
+        }
     }
+    line
 }
 
-/// The text between the markers.
-pub fn render(part: &Part, commit: &str, measured: &BTreeMap<Variant, Measured>) -> String {
+/// The latency and memory gates that are missed or not measured, with their values.
+fn open_gates(variant: Variant, m: &Measured) -> Vec<String> {
+    let mut open = Vec::new();
+    match m.runtime.latency {
+        None => open.push("latency not measured".to_owned()),
+        Some(sizes) => {
+            let missed: Vec<String> = SIZES
+                .iter()
+                .zip(sizes)
+                .filter(|(_, l)| !l.within(variant))
+                .map(|(size, l)| format!("{} KiB p95 {}", size / 1024, p95_text(variant, l.p95_ns)))
+                .collect();
+            if !missed.is_empty() {
+                open.push(format!(
+                    "latency not met ({}, limit p95 < {})",
+                    missed.join(", "),
+                    milliseconds(variant.p95_limit_us() * 1000)
+                ));
+            }
+        }
+    }
+    match m.runtime.peak_memory_bytes {
+        None => open.push("memory not measured".to_owned()),
+        Some(bytes) if m.memory_met() != Some(true) => open.push(format!(
+            "memory not met (peak {}, {bytes} bytes, limit at most {})",
+            mebibytes(bytes),
+            mebibytes(MEMORY_LIMIT_BYTES)
+        )),
+        Some(_) => {}
+    }
+    open
+}
+
+/// The text between the markers. `runtime_note` says how latency and memory were measured, or why not.
+pub fn render(
+    part: &Part,
+    commit: &str,
+    runtime_note: Option<&str>,
+    measured: &BTreeMap<Variant, Measured>,
+) -> String {
     let mut text = String::from("\n## Evaluation report\n\n");
     text.push_str("Written by `router-eval report`; do not edit between the markers.\n\n");
     let prompts = measured
@@ -160,7 +235,7 @@ pub fn render(part: &Part, commit: &str, measured: &BTreeMap<Variant, Measured>)
             let verdict = apply(measured);
             text.push_str(&format!(
                 "Part: final test (`prompts.jsonl`, {prompts} prompts).\n\n{SHA_LINE}{sha256}`\n\n**{}**\n",
-                decision(&verdict)
+                decision(&verdict, measured)
             ));
             if !verdict.unmet.values().all(Vec::is_empty) {
                 text.push_str("\nConditions not met (for keywords only the floor blocks):\n\n");
@@ -172,6 +247,9 @@ pub fn render(part: &Part, commit: &str, measured: &BTreeMap<Variant, Measured>)
         }
     }
     text.push_str(&format!("\nMeasured at commit: `{commit}`\n"));
+    if let Some(note) = runtime_note {
+        text.push_str(&format!("\n{note}\n"));
+    }
 
     let mut columns = names(&["Overall"]);
     columns.extend(LANGS.map(str::to_owned));
@@ -235,12 +313,17 @@ pub fn render(part: &Part, commit: &str, measured: &BTreeMap<Variant, Measured>)
         "Latency and memory",
         &columns,
         measured,
-        |_, m| {
+        |variant, m| {
             let mut row = match m.runtime.latency {
                 Some(sizes) => sizes
                     .iter()
-                    .flat_map(|l| [l.p50_us, l.p95_us, l.max_us])
-                    .map(milliseconds)
+                    .flat_map(|l| {
+                        [
+                            milliseconds(l.p50_ns),
+                            p95_text(variant, l.p95_ns),
+                            milliseconds(l.max_ns),
+                        ]
+                    })
                     .collect(),
                 None => vec![NOT_MEASURED.to_owned(); 6],
             };
