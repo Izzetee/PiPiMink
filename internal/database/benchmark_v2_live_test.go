@@ -214,7 +214,7 @@ func TestLiveBenchmarkV2_SeedingGivesUpOnAHeldLock(t *testing.T) {
 		require.Error(t, err)
 	case <-time.After(10 * time.Second):
 		_ = other.Rollback()
-		_ = <-done
+		t.Log("after the rollback:", <-done)
 		t.Fatal("seeding still waits for the lock")
 	}
 }
