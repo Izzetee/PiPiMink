@@ -160,9 +160,9 @@
 {"id":"de-general-20","lang":"de","category":"general","text":"Welche Laufschuhgröße nehme ich, wenn meine Füße abends immer etwas dicker sind, lieber eine halbe Nummer größer?"}
 {"id":"en-coding-01","lang":"en","category":"coding","text":"I need a function that takes a list of timestamps and groups them by calendar week. Weeks start on Monday."}
 {"id":"en-coding-02","lang":"en","category":"coding","text":"why does this print 3 three times??\n\nfor (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 10);\n}"}
-{"id":"en-coding-03","lang":"en","category":"coding","text":"In our ticket database I need every ticket whose latest comment came from the customer, not from staff. Tables: tickets(id, title), comments(ticket_id, author_role, created_at). The second table gets a new row for every reply, and the role is either customer or staff."}
+{"id":"en-coding-03","lang":"en","category":"coding","text":"In our ticket database I need every ticket whose latest comment came from the customer, not from staff. Tables: tickets(id, title), comments(ticket_id, author_role, created_at). The second table gets a new row for every reply, and the role is either customer or staff. Timestamps are unique within a ticket."}
 {"id":"en-coding-04","lang":"en","category":"coding","text":"my cron job runs fine when I start it by hand but does nothing at night"}
-{"id":"en-coding-05","lang":"en","category":"coding","text":"vim: delete every blank line"}
+{"id":"en-coding-05","lang":"en","category":"coding","text":"modal editor: delete every blank line"}
 {"id":"en-coding-06","lang":"en","category":"coding","text":"my container image is almost 2 gigabytes for a tiny web server, how do i make it smaller"}
 {"id":"en-coding-07","lang":"en","category":"coding","text":"Our command line tool should show a progress bar while it uploads files, but the output turns into a mess when the terminal is narrow. How do I redraw a single line properly? It redraws with a carriage return, and on a narrow window every update ends up on a new line instead."}
 {"id":"en-coding-08","lang":"en","category":"coding","text":"we are have a problem that the list in the app is jumping to top everytime when new message arrive. how to keep the scroll position?"}
@@ -209,7 +209,7 @@
 {"id":"en-reasoning-09","lang":"en","category":"reasoning","text":"Every glorp is a fizz. Some fizzes are red. Does it follow that some glorps are red? Why or why not?"}
 {"id":"en-reasoning-10","lang":"en","category":"reasoning","text":"Four teams each played the others once, 3 points for a win and 1 for a draw. The final totals are 9, 4, 4 and 0. Work out the result of every match."}
 {"id":"en-reasoning-11","lang":"en","category":"reasoning","text":"a rectangle is 3 cm longer than twice its width and the perimeter is 48 cm. what are the sides"}
-{"id":"en-reasoning-12","lang":"en","category":"reasoning","text":"In a secret code, CAT is written DBU. How would you write MOON, and what does TVO stand for?"}
+{"id":"en-reasoning-12","lang":"en","category":"reasoning","text":"In a code that shifts every letter by a fixed step, CAT is written DBU. How would you write MOON, and what does TVO stand for?"}
 {"id":"en-reasoning-13","lang":"en","category":"reasoning","text":"I am three times as old as my daughter. In 12 years I will be twice as old as her. How old are we now?"}
 {"id":"en-reasoning-14","lang":"en","category":"reasoning","text":"8 balls look identical, one is heavier. with a balance scale, whats the minimum number of weighings that always finds it"}
 {"id":"en-reasoning-15","lang":"en","category":"reasoning","text":"When can the meeting start?\n\n- it lasts 50 minutes\n- not before 10:15\n- it must be over by 12:00\n- the room is taken 10:30 to 11:00\n\nGive me every possible start time."}
@@ -283,9 +283,9 @@
 {"id":"en-factual-qa-03","lang":"en","category":"factual-qa","text":"how many moons does mars have"}
 {"id":"en-factual-qa-04","lang":"en","category":"factual-qa","text":"I went to a concert last night and could not take my eyes off the harpist. How many strings does a standard concert harp have?"}
 {"id":"en-factual-qa-05","lang":"en","category":"factual-qa","text":"Boiling point of water at sea level in Fahrenheit?"}
-{"id":"en-factual-qa-06","lang":"en","category":"factual-qa","text":"For a wall map my class is colouring in: which two countries share the longest land border in the world?"}
+{"id":"en-factual-qa-06","lang":"en","category":"factual-qa","text":"For a wall map my class is colouring in: which two countries share the longest land border in the world, all stretches added together?"}
 {"id":"en-factual-qa-07","lang":"en","category":"factual-qa","text":"There is a brass instrument in our hallway that everyone calls the barometer. What does a barometer actually measure?"}
-{"id":"en-factual-qa-08","lang":"en","category":"factual-qa","text":"My father insists he watched it live as a boy. Who was the first person to walk on the moon, and on what date did that happen?"}
+{"id":"en-factual-qa-08","lang":"en","category":"factual-qa","text":"My father insists he watched it live as a boy. Who was the first person to walk on the moon?"}
 {"id":"en-factual-qa-09","lang":"en","category":"factual-qa","text":"whats the tallest animal"}
 {"id":"en-factual-qa-10","lang":"en","category":"factual-qa","text":"We were looking at my grandmother's ring and started wondering what the hardest naturally occurring mineral is."}
 {"id":"en-factual-qa-11","lang":"en","category":"factual-qa","text":"meaning of the word \"nocturnal\"?"}
