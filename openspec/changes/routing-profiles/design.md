@@ -515,6 +515,41 @@ proxy mode behaviour with and without a router; `allowed_profiles` does not appl
 may chat can name any profile, as he can name any registry model today. `docs/examples/routing-profiles.example.json`
 (D3). Swagger annotations on every new handler, regenerated `docs/`. `CHANGELOG.md` under `[Unreleased]`.
 
+### D13 Profiles in the entries document (M1; `dev-seed` D2)
+
+The entries document of `dev-seed` gets two optional sections. `routing` is the version 2 document of D3, unchanged, with
+subjects of kind `client` only; a `user` subject makes the document invalid. `routing_models` names placeholders:
+
+```json
+{ "routing_models": { "example-strong": {"any_of": ["opus", "gpt"]}, "example-small": {"any_of": ["haiku", "mini"]} },
+  "routing": { "version": 2, "default_profile": "", "profiles": {}, "subjects": [], "model_costs": {} } }
+```
+
+- **Binding.** A name of `routing_models` may stand wherever `routing` names a model: `models`, `default_model`,
+  `fallback_model`, the models of `category_overrides` and the keys of `model_costs`. It follows the model name pattern
+  and the `any_of` rules of `dev-seed` D2. Names are bound in alphabetical order to enabled models; a later one skips a
+  model an earlier one has, so a profile never lists a model twice. The document is checked by D3 before and after
+  binding. Names outside `routing_models` are real model names and are not compared with the catalog, as in D4.
+- **Without a match** each profile and cost tier that uses the placeholder is skipped (`no_model`); a client whose default
+  or allowed profile is then neither stored nor in the document's applied part is skipped (`no_profile`). The seed tries
+  them again after the next reload of the models or when a model is switched on. Nothing half-bound is stored.
+- **Keys**: profile name, client name, model name of a cost tier, and one key for the default profile. The seed remembers
+  them in `seeded_entries` like all entries, a cost tier under its placeholder name, so a later and better match does
+  not add a second tier.
+- **`add`**: only missing profiles, clients and tiers; `default_profile` only when none is set. **`overwrite`**: also those
+  of the same key; `default_profile` only when the document names one. Neither deletes: profiles, clients, tiers and
+  all user subjects that the document does not name stay. The result must pass D3 and the snapshot limit (D2) as a whole,
+  else `400 invalid_document` or `snapshot_too_large` and nothing of the import is written.
+- **Export** writes `routing` from the store with real names, without user subjects and without `routing_models`.
+- `GET /admin/routing/export` and `POST /admin/routing/import` stay as in D4, with user subjects and with `replace`.
+- The store gets `UpdateRoutingTx`, the body of `UpdateRouting` on a given transaction, so import and seed stay one
+  transaction. After the commit the in-memory state is replaced as after every write.
+- Order at start: the profiles file (D5), then the examples. An instance whose store holds only examples ignores a profiles
+  file that is added later, as the log line of D5 says.
+- **Examples**: profiles `example-balanced` and `example-fast` over both placeholders, client `example-app` (default
+  `example-balanced`, both allowed), one cost tier per placeholder. They set no default profile, because it would open the
+  router to clients nobody listed.
+
 ## Test plan (for the builder)
 
 | File | Covers |
@@ -531,6 +566,7 @@ may chat can name any profile, as he can name any registry model today. `docs/ex
 | `internal/database/routing_store_sqlmock_test.go` (new), `routing_store_live_test.go` (new, PostgreSQL), `migrate_*` (updated, latest version 6) | advisory lock, read and replace in one transaction, rollback on a failing change, one default, round trip, two concurrent updates both kept, migration |
 | `cmd/server/routing_handlers_test.go` (new; mock embedding `*MockDB` with `routingStore`) | every endpoint and error code incl. `415`, in-use, last profile deleted, audit, preview |
 | `cmd/server/routing_seed_test.go` (new) | seed once, ignore later, invalid file |
+| `internal/entries/routing_test.go`, `cmd/server/entries_routing_test.go`, `cmd/server/entries_routing_live_test.go` (new) | D13: binding, deferred seed, add and overwrite, move between two databases |
 | `cmd/server/proxy_profiles_test.go` (new) | stub router: profile as model name, default profile on `/chat` and Ollama, router down with and without an available default, answer outside the profile, no `ROUTER_URL`, `/v1/models` |
 | `cmd/server/routing_privacy_test.go` (new) | log-privacy delta |
 | `cmd/server/gateway_catalog_test.go` (extended) | profile names excluded, issues from stored profiles |

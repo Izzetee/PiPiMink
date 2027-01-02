@@ -51,6 +51,7 @@ Implementation is a later, separately run autonomous build project from this spe
 - **Catalog integration (P2)**: every profile name is excluded from the catalog; catalog issues come from the stored
   profiles and include fallback models.
 - Audit log entries for every profile, subject, cost and import change.
+- Profiles, clients and cost tiers join the entries document of `dev-seed` (examples, export, import; design D13).
 
 ## Capabilities
 
@@ -87,7 +88,8 @@ Implementation is a later, separately run autonomous build project from this spe
   export, preview, gateway snippet; `PUT` and `POST` need `Content-Type: application/json`); `POST /v1/route` accepts
   `user` and answers a not-allowed requested profile from the subject's default profile (new metric
   `pipimink_router_not_allowed_total`); `GET /v1/models` of the proxy also lists profile names; catalog issues gain
-  `fallback_model_not_in_catalog`, `fallback_not_allowed` and `fallback_reachable_by_denied`.
+  `fallback_model_not_in_catalog`, `fallback_not_allowed` and `fallback_reachable_by_denied`; the entries export and
+  import of `dev-seed` carry two more sections.
 - Environment variable names: new `ROUTER_URL` (Management). `ROUTER_PROFILES_FILE` changes meaning: seed and import
   file (version 1 or 2), read whenever present (also without `ROUTER_SYNC_TOKEN`); a missing default file is no error, a
   missing explicitly set file still is. Management reads `ROUTER_DECISION_BUDGET` too.

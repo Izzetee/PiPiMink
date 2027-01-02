@@ -11,7 +11,7 @@ column type (`ALTER COLUMN … TYPE`), so the previous release keeps working on 
 #### Scenario: Current migrations pass
 
 - **WHEN** `internal/database/migrations/forward_only_test.go` scans the SQL migrations
-- **THEN** it passes for migrations 2, 3, 4 and 5
+- **THEN** it passes for migrations 2, 3, 4, 5 and 6
 
 #### Scenario: Destructive fixture fails
 

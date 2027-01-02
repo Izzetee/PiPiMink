@@ -61,6 +61,13 @@ expected answers and examples SHALL change only by a request of the operator. Hi
   after the same upgrade with an empty task table all built-in tasks are switched off, and a new database has 61 enabled
   ones, also when two processes migrate and start at once (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
 
+#### Scenario: Restart of a development instance
+
+- **WHEN** a new development instance has started, a person edits one built-in task, deletes another and deletes an example
+  task of `dev-seed`, and the service starts again
+- **THEN** the edit is unchanged, the deleted built-in task is back and switched off, and the example is absent
+  (`internal/database/benchmark_v2_live_test.go`, PostgreSQL)
+
 #### Scenario: Runs, reviews and hints change no task
 
 - **WHEN** a run ends, 30 reviews are stored and the hints are read

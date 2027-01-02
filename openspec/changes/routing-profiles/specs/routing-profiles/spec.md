@@ -141,6 +141,49 @@ validate the resulting state as a whole and apply it in one transaction, or chan
 - **WHEN** a merge import names a subject whose default profile exists neither in the store nor in the document
 - **THEN** the answer is `400` with the field path and the store is unchanged
 
+### Requirement: Profiles in the entries document
+
+The entries document of `dev-seed` SHALL carry profiles, clients and cost tiers, with placeholders for models in example
+files. Applying it SHALL add or, on request, overwrite them and SHALL never delete one or touch a user subject.
+
+#### Scenario: Placeholders are bound
+
+- **WHEN** a document with two placeholders whose first match is the same model is bound to a catalog, also in another
+  order of the catalog
+- **THEN** each gets a different model, the same each time, and profiles, overrides and cost tiers name only real models
+  (`internal/entries/routing_test.go`)
+
+#### Scenario: Example profiles arrive later
+
+- **WHEN** a development instance starts with no model, and matching models are loaded later
+- **THEN** both example profiles, their client and the cost tiers are skipped with `no_model` or `no_profile` at start and
+  stored after the reload, without a default profile (`cmd/server/entries_routing_test.go`)
+
+#### Scenario: Example profiles stay as a person left them
+
+- **WHEN** an example profile was edited, the example client deleted and the seed runs again
+- **THEN** the profile is unchanged and the client is absent; with `--again` the client returns and the profile is still
+  unchanged (`cmd/server/entries_routing_live_test.go`)
+
+#### Scenario: Add and overwrite
+
+- **WHEN** a store with profiles `a` and `b`, a client, a user subject and a default profile gets a document with other
+  values for `a` and the client, a new profile `c` and no default, first with `mode=add`, then with `mode=overwrite`
+- **THEN** the first adds only `c`, the second also replaces `a` and the client, and after both `b`, the user subject and
+  the default profile are unchanged (`cmd/server/entries_routing_test.go`)
+
+#### Scenario: Move without user subjects
+
+- **WHEN** an instance with profiles, clients, tiers, a default profile and a user subject is exported with
+  `GET /admin/entries/export` and imported into an empty second one
+- **THEN** the export of the second equals the first, and neither export has the user subject or `routing_models`
+  (`cmd/server/entries_routing_live_test.go`)
+
+#### Scenario: Refused as a whole
+
+- **WHEN** a document has a new task and a user subject, or a new task and profiles that the target's state makes invalid
+- **THEN** the answer is `400` and neither the task nor a profile is stored (`cmd/server/entries_routing_test.go`)
+
 ### Requirement: Seed from the profiles file
 
 At start, when the store has no profile and the profiles file exists, the service SHALL import it with `replace` and

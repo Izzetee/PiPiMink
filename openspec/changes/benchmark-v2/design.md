@@ -182,8 +182,8 @@ CREATE TABLE IF NOT EXISTS benchmark_reviews (
     decided_at  TIMESTAMPTZ);
 ```
 
-**Number and order.** This milestone merges before `router-decision-api` M3, `gateway-catalog` M1 and
-`routing-profiles` M1, so it takes 2 and they take 3, 4 and 5. goose applies numbers in order and refuses a lower number
+**Number and order.** This milestone merges before `dev-seed`, `router-decision-api` M3, `gateway-catalog` M1 and
+`routing-profiles` M1, so it takes 2 and they take 3, 4, 5 and 6. goose applies numbers in order and refuses a lower number
 that appears later. If the real merge order changes, the change that merges first takes the next free number and the
 others rename their file **before their own merge**; a merged file is never renamed. Check: `migrate_sqlmock_test.go`
 asserts the latest version and that the numbers have no gap.
@@ -778,6 +778,11 @@ CONFLICT DO NOTHING`, **enabled only when `fresh` is set**, else disabled; then 
 examples off, also one with an empty task table, and an interrupted first start errs towards "off". They never change a
 yardstick until he switches them on. A new installation has 61 enabled tasks.
 
+**Beside `dev-seed`.** This insert owns the built-in ids only: a deleted one comes back switched off, an edited one stays.
+Ids that start with `example-` belong to `dev-seed`, are never built in, and a deleted one stays away. The insert runs in
+`prepareDefaults`, before the examples, and clears `fresh` there. The count of 61 is for an instance without
+`DEVELOPMENT_INSTANCE`; with it the examples come on top.
+
 ### D15 Console (M5, design gate)
 
 Needs an approved design on `origin/main` (`console-2` Handoff process; frames for: task form with expectation, examples,
@@ -843,12 +848,12 @@ Only where this plan makes them wrong:
 
 | File | Edit | Reason |
 | --- | --- | --- |
-| `router-decision-api` design D4 (example), D5, D6, D9, D14, D15, D18, owner table, conflicts; spec; tasks | own-category rule, interval rule, `margin`, latency per category, `categories`, evidence source, migration 3 (4 since `dev-seed`), M2 waits for M3 here | the scorer is built in its M0 |
-| `routing-profiles` D1a, D3, D5, D7, D8, specs, tasks, proposal | quality = benchmark only, defaults 1/0/0, both kinds of tags after cost and never over a clearly better benchmark, preview with `margin`, own categories in overrides, migration 5 | follows D6 and O7 |
-| `gateway-catalog` D5, D7, D9, spec, tasks, proposal (and its spec copy in `routing-profiles`) | migration 4 (5 since `dev-seed`); measured models stay on; issues for every judge of the panel | number taken; one judge assumed |
+| `router-decision-api` design D4 (example), D5, D6, D9, D14, D15, D18, owner table, conflicts; spec; tasks | own-category rule, interval rule, `margin`, latency per category, `categories`, evidence source, migration 4, M2 waits for M3 here | the scorer is built in its M0 |
+| `routing-profiles` D1a, D3, D5, D7, D8, specs, tasks, proposal | quality = benchmark only, defaults 1/0/0, both kinds of tags after cost and never over a clearly better benchmark, preview with `margin`, own categories in overrides, migration 6 | follows D6 and O7 |
+| `gateway-catalog` D5, D7, D9, spec, tasks, proposal (and its spec copy in `routing-profiles`) | migration 5; measured models stay on; issues for every judge of the panel | number taken; one judge assumed |
 | `gateway-auto-routing` D6, risk, spec, tasks | export reads the router's evidence; its runner and scorer tests move here | no mix of versions, no double work |
 | `console-2` D5, spec | coverage counts active categories with comparable evidence | no fixed seven, old results apart |
-| `release-2-0` design, spec, tasks | migrations 2 to 5; depends on this change | number and order |
+| `release-2-0` design, spec, tasks | migrations 2 to 6; depends on this change | number and order |
 | `openspec/project.md` | convention and Roadmap rows | the one place for the order |
 
 ## Risks / Trade-offs

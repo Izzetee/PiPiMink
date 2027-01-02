@@ -977,7 +977,7 @@ listeners, two tokens, 180 days and factor 0.9, two results as minimum, workspac
 ## Conflicts with neighbouring changes
 
 - `gateway-catalog`, `routing-profiles`, `console-2`, `release-2-0`: their Go routing assumptions are changed in the
-  same pull request as this plan. Migration numbers are 3, 4 and 5, because `benchmark-v2` M1
+  same pull request as this plan. Migration numbers are 4, 5 and 6 (`dev-seed` takes 3), because `benchmark-v2` M1
   merges first with 2.
 - `benchmark-v2` supplies the evidence; M2 here waits for its M3. `gateway-auto-routing` exports the same evidence.
 - `user-token-expiry` also edits `internal/config/config.go` (one place); it is merged first.

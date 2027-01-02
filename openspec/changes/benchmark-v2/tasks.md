@@ -13,10 +13,10 @@ the `AGENTS.md` section "Dark Factory runs".
   `done`), followed by a `reviewer` task. `security` runs once per milestone and for 2.3, 2.4, 3.1 to 3.4, 3.6, 4.3, 4.4
   and 5.1 (untrusted model text, patterns, data that leaves, admin paths). `a11y-reviewer` runs for every iteration of
   M5.
-- Order: M1 `depends_on` `user-token-expiry` (kind `done`) and may run beside `router-decision-api` M0 and M1, which touch
-  only `router/`. M2 to M4 each on the milestone before, M2
-  also on `dev-seed`, which comes between them and needs the storage of M1. `router-decision-api` M2 `depends_on` M3. So the router cannot
-  decide for real traffic before this benchmark works.
+- Order: M1 `depends_on` `user-token-expiry` (kind `done`) and may run beside `router-decision-api` M0,
+  which touches only `router/`. M2 to M4 each on the milestone before, M2 also on `dev-seed`, which needs the storage of
+  M1. `router-decision-api` M1 waits for `dev-seed` too and may run beside M2 and M3; its M2 `depends_on` M3. So the
+  router cannot decide for real traffic before this benchmark works.
 - Migration: M1 merges before `router-decision-api` M3. First command of M1:
   `git ls-tree --name-only origin/main internal/database/migrations/sql/`; when number 2 is taken, use the next free one
   and tell the coordinator to have the open plans corrected (design D2).
@@ -104,7 +104,8 @@ Merged only together with or right after M2: between them new runs are stored bu
 - [ ] 5.2 Seven harder English tasks (D14), each with expectation; check: a table test finds unique ids, one per category,
   valid checks and a non-empty expectation
 - [ ] 5.3 Seven German tasks and the insert at start; check: as 5.2, and "Upgrade keeps edits" passes completely under
-  `scripts/df-check.sh --db`, and a fresh database has 61 enabled tasks
+  `scripts/df-check.sh --db`, a fresh database has 61 enabled tasks without
+  `DEVELOPMENT_INSTANCE`, and "Restart of a development instance" passes
 - [ ] 5.4 "Runs, reviews and hints change no task" as one test over M1 to M4; check: it passes under
   `scripts/df-check.sh --db`
 - [ ] 5.5 `SETUP.md` section "Benchmark": first rule, where task prompts go, what terms reveal, three judges, families,

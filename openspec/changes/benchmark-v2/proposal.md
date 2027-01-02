@@ -49,7 +49,7 @@ None among the archived specs. Specs of open changes are corrected in place (des
 - Code: `internal/benchmark/`, `internal/database/`, `cmd/server/` (benchmark, config, model handlers, scheduler), later
   `web/console/` (milestone M5, design gate).
 - Database schema: additive migration 2 (`00002_benchmark_v2.sql`): five columns on `benchmark_task_configs`, ten new
-  tables; the later 2.0 migrations move to 3, 4 and 5.
+  tables; the later 2.0 migrations move to 3, 4, 5 and 6 (`dev-seed` takes 3).
 - HTTP API: new admin paths below `/admin/benchmark/` and `/admin/model-facts`; additive fields on existing benchmark and
   model endpoints; `POST /models/benchmark`, reset and delete of a model may answer `409`. **Changed:**
   `GET /models/{name}/benchmark-results` gives the field `response` only to admins, old results included, and saving a

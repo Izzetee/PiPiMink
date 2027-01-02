@@ -15,9 +15,10 @@ the `AGENTS.md` section "Dark Factory runs".
   `depends_on` the previous iteration with kind `done`), followed by a `reviewer` task; `security` runs once per
   milestone and for every iteration that touches authentication, tokens, the snapshot file, logging of request data,
   dependencies, lockfiles or `router/deny.toml`, the fetched model file or its pin, scripts or Dockerfiles.
-- Order: M0 `depends_on` `user-token-expiry` (kind `done`); M1 to M4 each on the milestone before; M1
-  also on `dev-seed`; M2 also on `benchmark-v2` M3, which supplies its evidence (M0 and M1 may run beside that change). Inside M0, 2.8 (the
-  owner gate for the ready-made model) starts right after 2.1 as a task of its own, and only 2.9 waits for it; 2.2a to
+- Order: M0 `depends_on` `user-token-expiry` (kind `done`); M1 to M4 each on the milestone before; M1 also on
+  `dev-seed`, which waits for `benchmark-v2` M1; M2 also on `benchmark-v2` M3, which supplies its evidence. M0 may run
+  beside `benchmark-v2` M1 and `dev-seed`, M1 beside `benchmark-v2` M2 and M3. Inside M0, 2.8 (the owner gate for the
+  ready-made model) starts right after 2.1 as a task of its own, and only 2.9 waits for it; 2.2a to
   2.7 go on. 2.9 waits for 2.6, 2.7, 2.8 and H5; 2.9b for 2.9; 2.10 for 2.7 and for the end of 2.9b.
 - Preconditions for M0: the owner has pinned the sandbox image with Rust and allowed `index.crates.io` and
   `static.crates.io` (Handoff H1). First command of M0: `cargo --version` prints `1.101.0` or the newer pin; otherwise

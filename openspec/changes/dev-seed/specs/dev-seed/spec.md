@@ -62,20 +62,27 @@ added again unless a person asks for it.
 ### Requirement: Entries that need a model
 
 A placeholder SHALL be resolved only to an enabled model of the catalog. Without a match the entry SHALL be skipped with a
-note and tried again after the next reload of the models.
+note and tried again after the next reload of the models and after a model was switched on.
 
 #### Scenario: Placeholder table
 
 - **WHEN** placeholders are resolved against catalogs with no match, one match, several matches, a match only among
-  disabled models, and two judges whose first match has the same family
-- **THEN** the results follow design D2, and the same catalog in another order gives the same result
-  (`internal/entries/document_test.go`)
+  disabled models, and two judges whose first match has the same family; and when `any_of` is empty, has 11 patterns, or
+  a pattern of 2 or 65 characters
+- **THEN** the results follow design D2, and the same catalog in another order gives the same result;
+  the four bad lists make the document invalid (`internal/entries/document_test.go`)
 
 #### Scenario: Catalog arrives later
 
 - **WHEN** a development instance starts with no model and the models are loaded later
 - **THEN** the judge panel is skipped with `no_model` at start and added after the reload without a restart
   (`cmd/server/entries_test.go`)
+
+#### Scenario: Model switched on later
+
+- **WHEN** the only match is a disabled model and an admin switches it on with `PATCH /models/{name}/enable`, also while
+  another seed job runs
+- **THEN** the judge panel is added without a restart and exists once (`cmd/server/entries_test.go`)
 
 #### Scenario: No model call
 
@@ -84,12 +91,24 @@ note and tried again after the next reload of the models.
 
 ### Requirement: Example settings
 
-A setting SHALL count as missing only when neither the process environment nor `.env` has a value for it.
+A setting SHALL count as missing only when neither the process environment nor `.env` has a value for it. Settings SHALL be
+applied at the start of the service, before they are first used.
 
 #### Scenario: Set and unset settings
 
 - **WHEN** one example setting is set in the environment, one in `.env` and one nowhere, and the service starts
 - **THEN** only the last is written and used (`cmd/server/entries_test.go`)
+
+#### Scenario: Cache uses the example
+
+- **WHEN** a development instance starts with no value for `SELECTION_CACHE_TTL`
+- **THEN** the decision cache of this same process uses the value of the example file (`cmd/server/entries_test.go`)
+
+#### Scenario: Command leaves settings out
+
+- **WHEN** `pipimink seed` runs with no example setting set
+- **THEN** `.env` is unchanged, the output says that the service adds settings at its next start, and the exit code is
+  `0` (`cmd/server/entries_test.go`)
 
 #### Scenario: Read-only configuration
 
@@ -113,6 +132,11 @@ file.
 - **THEN** the log has the public ones by kind and name, the private ones by kind and position, and the counts; it holds
   no name, prompt or expectation of the private file and not its path (`cmd/server/entries_test.go`)
 
+#### Scenario: Chosen model is shown
+
+- **WHEN** a judge panel with placeholders is added
+- **THEN** the report names the chosen model and provider of each judge (`cmd/server/entries_test.go`)
+
 ### Requirement: Private file
 
 `SEED_FILE` SHALL name a second document of the same format that is applied before the public one.
@@ -124,8 +148,16 @@ file.
 
 #### Scenario: Broken private file
 
-- **WHEN** the private file is missing, is no JSON, or has an unknown section
-- **THEN** the service starts, adds the public examples and logs one error; `pipimink seed` exits with `1`
+- **WHEN** `SEED_FILE` names a missing file, a directory, an unreadable file, a file of 8 MiB plus one byte, broken JSON, a
+  document of version 99, one with an unknown field and one with an invalid task, and each path, field and value has a
+  marker text
+- **THEN** each time the service starts, adds the public examples and logs the cause code of design D7; `pipimink seed`
+  exits with `1` and prints the same code; neither output has the marker or the path (`cmd/server/entries_test.go`)
+
+#### Scenario: Database error with a private entry
+
+- **WHEN** the database refuses an entry of the private file with an error text that holds its id
+- **THEN** service and command report `database_error` with section and position and without the id
   (`cmd/server/entries_test.go`)
 
 ### Requirement: Public example file
@@ -137,6 +169,12 @@ The public file SHALL be valid and hold no secret, address, email address or pro
 - **WHEN** the embedded file is checked
 - **THEN** it passes the validation, every id starts with `example-`, and no value matches the patterns for an address, an
   email address, a key or a `provider` field (`internal/entries/examples_test.go`)
+
+#### Scenario: Example category works
+
+- **WHEN** the embedded file is checked with the rules of `benchmark-v2` for tasks and categories
+- **THEN** every task has an expectation, and `example-recipes` has two enabled, scored tasks, is active and is routable
+  (`internal/entries/examples_test.go`)
 
 ### Requirement: Every stored kind has an example
 
@@ -162,7 +200,8 @@ Every table SHALL have an example entry or an exception with a reason, found by 
 ### Requirement: Export
 
 An admin SHALL be able to export tasks, categories, judges and portable settings as one document. It SHALL hold no result,
-user, group, token, key, provider configuration or address.
+user, group, token, key, provider configuration or address. An export that this version could not import SHALL be refused
+with the reasons.
 
 #### Scenario: Content of the export
 
@@ -170,6 +209,31 @@ user, group, token, key, provider configuration or address.
   token, and a value in every setting
 - **THEN** the export has the edited and the own task, the category, the judges and the settings of design D5 and nothing
   else (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Fixed list of fields
+
+- **WHEN** the field names of every type of the document are listed
+- **THEN** they equal the fixed list of the test (`internal/entries/document_test.go`)
+
+#### Scenario: Limits of the export
+
+- **WHEN** an instance has 1000 tasks and a document of at most 8 MiB, then 1001 tasks, then fewer tasks with more than
+  8 MiB
+- **THEN** the first export is `200` and its import is accepted, the other two are `409 not_portable` with the limit as
+  reason (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Old task
+
+- **WHEN** a stored task has a prompt of 32000 characters, then one of 32001, then no yardstick, then an old category
+  name that a new save refuses
+- **THEN** the first export is accepted by the import of an empty instance, each of the others is `409 not_portable` and
+  names the task and the problem (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Setting outside the range
+
+- **WHEN** the environment sets `BENCHMARK_CONCURRENCY=50`, and once `SELECTION_CACHE_TTL=1m30s`
+- **THEN** the first export is `409 not_portable` and names the key, the second has `90s`
+  (`cmd/server/entries_handlers_test.go`)
 
 #### Scenario: Portable settings
 
@@ -206,9 +270,46 @@ SHALL also replace entries of the same key. It SHALL never delete.
 
 #### Scenario: Invalid document
 
-- **WHEN** a document has another version, an unknown field, a duplicate id, a setting that is not portable, or the mode is
+- **WHEN** a document has another version, an unknown field, a duplicate id or a setting that is not portable, or the mode is
   `replace`
-- **THEN** the answer is `400` and nothing is written (`cmd/server/entries_handlers_test.go`)
+- **THEN** the answer is `400` and neither the database nor `.env` is written (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Invalid setting values
+
+- **WHEN** a document with one new task has a cache TTL of `abc`, `5` or `99999999999999h`, a concurrency of `0`, `21`, `2.5`
+  or `"3"`, a toggle `"yes"`, or only two of the three model selection keys
+- **THEN** each answer is `400` with the key, and neither the database, `.env` nor the running configuration changed
+  (`cmd/server/entries_handlers_test.go`, values in `internal/config/development_test.go`)
+
+#### Scenario: Setting references
+
+- **WHEN** a document names a selection provider that is not configured, then a configured one with a model that is not in
+  the catalog
+- **THEN** the group is skipped with `unknown_provider`, then `unknown_model`, no key of it is written, and the other
+  entries are added (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Environment wins
+
+- **WHEN** a document is imported with `mode=overwrite` while the environment has `BENCHMARK_CONCURRENCY` and
+  `MODEL_SELECTION_MODEL`
+- **THEN** both, and the whole model selection group, are skipped with `set_in_environment`, and `.env` and memory keep
+  their values (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Settings cannot be saved
+
+- **WHEN** the database entries are stored and writing `.env` then fails
+- **THEN** the answer is `200`, lists the entries as added and every setting with `write_failed`, memory is unchanged, and
+  the same import succeeds later (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Restart named
+
+- **WHEN** an import changes `SELECTION_CACHE_TTL` and `BENCHMARK_CONCURRENCY`
+- **THEN** `restart_required` has only the first (`cmd/server/entries_handlers_test.go`)
+
+#### Scenario: Settings page unchanged
+
+- **WHEN** the existing tests of `PATCH /admin/settings` run
+- **THEN** they pass without a change (`cmd/server/settings_handlers_test.go`)
 
 #### Scenario: Size and content type
 
@@ -222,8 +323,8 @@ SHALL also replace entries of the same key. It SHALL never delete.
 
 #### Scenario: Audit without content
 
-- **WHEN** an import succeeds
-- **THEN** one audit entry has mode and counts, and neither it nor the log has a name, prompt or expectation
+- **WHEN** an export and an import succeed
+- **THEN** each has one audit entry with the actor and counts, the import also with the mode, and neither these nor the log has a name, prompt or expectation
   (`cmd/server/entries_handlers_test.go`)
 
 ### Requirement: Development marker
@@ -244,6 +345,12 @@ A development instance SHALL show its commit and build time. Any other instance 
 
 - **WHEN** the commit is `my-host` or the time is `yesterday`
 - **THEN** that value counts as unknown and is left out (`internal/buildinfo/buildinfo_test.go`)
+
+#### Scenario: Build arguments
+
+- **WHEN** the check of the `RUN` line gets a commit with a space, a quote or `;`, and a time with a space
+- **THEN** it ends with an error before `go build`; with valid and with empty values it passes
+  (`internal/buildinfo/dockerfile_test.go`, which runs the check taken from the `Dockerfile` with `sh`)
 
 #### Scenario: Tab title
 

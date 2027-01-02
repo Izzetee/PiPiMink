@@ -11,9 +11,11 @@ The same file format also solves a second need: moving tasks, categories, judges
 ## What Changes
 
 - **Example file**: `internal/entries/examples.json`, embedded in the binary: invented benchmark tasks with expectations,
-  one own category with terms, a judge panel and settings. Profiles and clients join with `routing-profiles`.
+  one own category with terms, a judge panel and settings. Profiles, clients and cost tiers join with
+  `routing-profiles` M1.
 - **Development instance**: new variable `DEVELOPMENT_INSTANCE`, default off. Only then does the service add missing
-  examples at start and after each reload of the models, and only then does `pipimink seed` work. Anywhere else the
+  examples at start, after each reload of the models and after a model was switched on, and only then does `pipimink seed`
+  work. The start is the complete way; the command adds everything except settings and says so. Anywhere else the
   command refuses before it opens the database.
 - **Adds only**: an entry that exists is never changed. An example that a person deleted stays deleted; PiPiMink
   remembers what it placed. `pipimink seed --again` brings deleted examples back.
@@ -22,7 +24,7 @@ The same file format also solves a second need: moving tasks, categories, judges
 - **Private file**: `SEED_FILE` names a second file of the same format, applied before the public one.
 - **Export and import**: `GET /admin/entries/export` and `POST /admin/entries/import` (admin), independent of the
   development switch. Import adds what is missing; `mode=overwrite` also replaces entries of the same key. It never
-  deletes.
+  deletes. Setting values are checked before any write, and an export that could not be imported is refused with reasons.
 - **Marker**: on a development instance `GET /admin/status` also gives `development`, `commit` and `buildTime`, and the
   browser tab title shows them. The marker on the page comes with `console-2`.
 - **Rule with a test**: every table of the schema is either a kind with an example or an exception with a reason.
@@ -40,7 +42,7 @@ None.
 ## Impact
 
 - Code: `main.go` (subcommand), new `internal/entries/` (format, validation, example file) and `internal/buildinfo/`, new
-  `cmd/server/entries.go` and `entries_handlers.go`, `cmd/server/server.go` (start order), `models.go` (hook),
+  `cmd/server/entries.go` and `entries_handlers.go`, `cmd/server/server.go` (start order), `models.go` and `handlers.go` (hooks),
   `settings_handlers.go` (shared function), `status_handler.go`, `internal/config/`, `internal/database/` (one migration,
   insert functions), `web/console/src/App.tsx` and `api/status.ts` (tab title), `Dockerfile`, `docs/`, `SETUP.md`,
   `.env.example`, `CHANGELOG.md`.
