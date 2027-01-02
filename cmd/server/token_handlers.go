@@ -31,7 +31,7 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		body.Name = ""
 	}
 
-	tokenID, plaintext, err := s.db.CreateUserAPIToken(userID, body.Name)
+	tokenID, plaintext, err := s.db.CreateUserAPIToken(userID, body.Name, nil)
 	if err != nil {
 		http.Error(w, "error creating token", http.StatusInternalServerError)
 		return

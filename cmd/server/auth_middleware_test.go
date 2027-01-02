@@ -300,5 +300,5 @@ func (s *ServerTestSuite) TestCreateToken_BearerRejected() {
 
 	s.server.GetRouter().ServeHTTP(s.recorder, req)
 	s.Equal(http.StatusForbidden, s.recorder.Code)
-	s.mockDB.AssertNotCalled(s.T(), "CreateUserAPIToken", mock.Anything, mock.Anything)
+	s.mockDB.AssertNotCalled(s.T(), "CreateUserAPIToken", mock.Anything, mock.Anything, mock.Anything)
 }

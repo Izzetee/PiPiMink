@@ -47,7 +47,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 4. Database insert
 
-- [ ] 4.1 Test first: a sqlmock test of the insert in `internal/database/` (spec "Default token lifetime" scenario
+- [x] 4.1 Test first: a sqlmock test of the insert in `internal/database/` (spec "Default token lifetime" scenario
   "Default expiry", row part: the statement carries `expires_at`, `NULL` for a nil expiry), then
   `CreateUserAPIToken(userID, name, expiresAt *time.Time)`, the interface in `cmd/server/interfaces.go` and the mock in
   `cmd/server/handlers_test.go` (D3), and in the same task every existing caller so nothing is red between tasks:

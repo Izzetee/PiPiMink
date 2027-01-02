@@ -63,7 +63,7 @@ type DatabaseInterface interface {
 	GetLatencyPercentilesFiltered(start, end time.Time, userID string) ([]database.LatencyPercentilesRow, error)
 
 	// User API token methods
-	CreateUserAPIToken(userID, name string) (id string, tokenPlaintext string, err error)
+	CreateUserAPIToken(userID, name string, expiresAt *time.Time) (id string, tokenPlaintext string, err error)
 	GetUserByAPIToken(tokenHash string) (*database.UserRow, error)
 	ListUserAPITokens(userID string) ([]database.UserAPITokenRow, error)
 	RevokeUserAPIToken(tokenID, userID string) error

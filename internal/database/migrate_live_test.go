@@ -198,7 +198,7 @@ func TestLive_UserAPIToken_ResolvesUser(t *testing.T) {
 		AuthSource: "local", Groups: []string{"dev"},
 		LastLogin: now, CreatedAt: now,
 	}))
-	_, plain, err := db.CreateUserAPIToken("u1", "test")
+	_, plain, err := db.CreateUserAPIToken("u1", "test", nil)
 	require.NoError(t, err)
 
 	u, err := db.GetUserByAPIToken(HashToken(plain))

@@ -269,8 +269,8 @@ func (m *MockDB) SaveAuditEntry(e database.AuditEntryRow) error {
 
 // User API token mock methods
 
-func (m *MockDB) CreateUserAPIToken(userID, name string) (string, string, error) {
-	args := m.Called(userID, name)
+func (m *MockDB) CreateUserAPIToken(userID, name string, expiresAt *time.Time) (string, string, error) {
+	args := m.Called(userID, name, expiresAt)
 	return args.String(0), args.String(1), args.Error(2)
 }
 

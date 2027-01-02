@@ -1662,8 +1662,9 @@ func HashToken(plaintext string) string {
 }
 
 // CreateUserAPIToken generates a new API token for the given user.
+// A nil expiresAt stores a token without expiry.
 // Returns the token ID, plaintext token (shown once), and any error.
-func (db *DB) CreateUserAPIToken(userID, name string) (string, string, error) {
+func (db *DB) CreateUserAPIToken(userID, name string, expiresAt *time.Time) (string, string, error) {
 	// Generate random token ID and plaintext
 	idBytes := make([]byte, 16)
 	if _, err := rand.Read(idBytes); err != nil {
@@ -1679,9 +1680,9 @@ func (db *DB) CreateUserAPIToken(userID, name string) (string, string, error) {
 	tokenHash := HashToken(plaintext)
 
 	_, err := db.Exec(`
-		INSERT INTO user_api_tokens (id, user_id, name, token_hash)
-		VALUES ($1, $2, $3, $4)
-	`, tokenID, userID, name, tokenHash)
+		INSERT INTO user_api_tokens (id, user_id, name, token_hash, expires_at)
+		VALUES ($1, $2, $3, $4, $5)
+	`, tokenID, userID, name, tokenHash, expiresAt)
 	if err != nil {
 		return "", "", fmt.Errorf("error creating API token: %w", err)
 	}
