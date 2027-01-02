@@ -237,4 +237,25 @@ Reported by the owner from outside the sandbox (Linux, Python), not checked here
 model 134 MiB of memory; with the input cut to 128 tokens p50 is 18 ms on 2 CPUs (short prompts 3 ms), 512 tokens took
 94 ms. He asks to cut the input to 128 tokens.
 
-Still open: page host, file host and place of delivery.
+| Page host | `huggingface.co` |
+| File host | `us.aws.cdn.hf.co`, for both files |
+| Place of delivery | the project's own container registry, as proposed; its digest is not known yet |
+
+**Task 2.8 is met:** the facts of one candidate and the place are complete.
+
+### What the owner decided for the next tasks
+
+- **No download in the sandbox and no host request.** H5 is dropped; the two hosts above are recorded only.
+- The owner has fetched both files and reports that both checksums match. He will put them into the project's container
+  registry and into the sandbox image:
+  `/opt/models/paraphrase-multilingual-MiniLM-L12-v2/model.onnx` and `sentencepiece.bpe.model` in the same folder.
+- Tasks 2.9 and 2.9b read the files from that folder and check the SHA-256. CI fetches them from the registry later.
+- The other tasks go on; he will say when the image is there.
+
+Reported by him about the weights file, to be checked again in 2.9: standard ONNX only, opset 14, no custom operator;
+inputs `input_ids`, `attention_mask` and `token_type_ids`; output `last_hidden_state`, of which the mean is taken. Token
+ids are the piece id plus 1, with 0 before and 2 after the text. The input is cut to 128 tokens.
+
+**Differs from the approved change:** D17 and task 2.9b prove delivery in a sandbox run that has no copy of the file,
+through `scripts/router-check.sh --fetch-model`. An image that holds the files does not give that proof. D17 makes b2 and
+c2 not shippable without it, so this has to be settled before task 2.9b.

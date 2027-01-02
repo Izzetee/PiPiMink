@@ -80,7 +80,7 @@ the `AGENTS.md` section "Dark Factory runs".
   passes
 - [ ] 2.7 `router-eval train` and model b1 behind the `Classifier` trait; settings chosen on the tuning part only;
   check: training twice gives byte-equal weights and the tuning report has the rows (a), (b1) and (c1)
-- [ ] 2.8 Owner gate for model b2 (D17, owner decision O4): a sheet with one or more candidates and the six facts for
+- [x] 2.8 Owner gate for model b2 (D17, owner decision O4): a sheet with one or more candidates and the six facts for
   each, all marked unconfirmed, then `ask_question` in which the owner confirms or sends the facts, names another
   candidate or goes on without b2, and names the place of delivery (D17; proposed: the project's own container
   registry); nothing is downloaded; check: the owner's answer with the complete facts of one candidate and the place, or
