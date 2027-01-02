@@ -80,6 +80,7 @@ fn eat(input: &mut &str, expected: char) -> bool {
     }
 }
 
+#[allow(clippy::panic, reason = "test helper")]
 fn object(value: &Json) -> &BTreeMap<String, Json> {
     match value {
         Json::Object(object) => object,
@@ -87,6 +88,7 @@ fn object(value: &Json) -> &BTreeMap<String, Json> {
     }
 }
 
+#[allow(clippy::panic, reason = "test helper")]
 fn number(value: &Json) -> f64 {
     match value {
         Json::Number(number) => *number,
