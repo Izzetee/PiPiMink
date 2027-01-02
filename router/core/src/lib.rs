@@ -2,4 +2,5 @@
 
 pub mod classify;
 pub mod request;
+pub mod score;
 pub mod snapshot;

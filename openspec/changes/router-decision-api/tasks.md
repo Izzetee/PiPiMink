@@ -68,7 +68,7 @@ the `AGENTS.md` section "Dark Factory runs".
   classifier and the decision input (D4, D5); check: `cargo test --locked -p pipimink-router-core` passes
 - [x] 2.4a Test first: `router/core/tests/snapshot.rs`, then snapshot types and validation (D14) and the hand-written
   contract file `router/testdata/contract/snapshot-v1.json`; check: the named tests pass
-- [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, all chains, properties), then candidates, evidence, rank
+- [x] 2.4b Test first: `router/core/tests/score.rs` (D6 table, all chains, properties), then candidates, evidence, rank
   and reason, and own categories before the classifier in `detect_category`
   (D5), the production scorer; check: the named tests pass
 - [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
