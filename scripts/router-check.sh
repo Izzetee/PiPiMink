@@ -89,9 +89,11 @@ step licence-test c_licence_test
 step lockfile-unchanged c_lock
 if [ "$EVAL" = 1 ]; then
   MS='[0-9]+\.[0-9]{3} ms'
+  # A p95 less than a microsecond from its limit is printed with every nanosecond.
+  P95='[0-9]+\.([0-9]{3}|[0-9]{6}) ms'
   gate eval-latency latency \
-    "^keywords: 2 KiB p50 $MS, p95 $MS, maximum $MS, .*: ok$" \
-    "^keywords: 16 KiB p50 $MS, p95 $MS, maximum $MS, .*: ok$"
+    "^keywords: 2 KiB p50 $MS, p95 $P95, maximum $MS, .*: ok$" \
+    "^keywords: 16 KiB p50 $MS, p95 $P95, maximum $MS, .*: ok$"
   gate eval-memory memory '^keywords: peak memory [0-9]+\.[0-9] MiB, .*: ok$'
   [ "$WITHOUT_MODEL" = 1 ] && echo "note: model not checked"
 elif [ "$WITHOUT_MODEL" = 1 ]; then
