@@ -1,0 +1,160 @@
+{"id":"de-coding-01","lang":"de","category":"coding","text":"Ich brauche eine Python-Funktion, die aus einer Liste alle doppelten Einträge entfernt, die ursprüngliche Reihenfolge aber beibehält."}
+{"id":"de-coding-02","lang":"de","category":"coding","text":"Warum läuft meine Schleife endlos?\n\n```python\ni = 0\nwhile i < 10:\n    print(i)\n```"}
+{"id":"de-coding-03","lang":"de","category":"coding","text":"sql abfrage: alle kunden ohne eine einzige bestellung. tabellen kunden(id, name) und bestellungen(id, kunden_id)"}
+{"id":"de-coding-04","lang":"de","category":"coding","text":"Kannst du mir das hier etwas lesbarer umschreiben? Die drei verschachtelten if-Blöcke machen mich wahnsinnig:\n\nif a:\n  if b:\n    if c:\n      return 1\nreturn 0"}
+{"id":"de-coding-05","lang":"de","category":"coding","text":"Wie kriege ich in Git den letzten Commit rückgängig, ohne meine Änderungen zu verlieren?"}
+{"id":"de-coding-06","lang":"de","category":"coding","text":"Mein Programm stürzt beim Einlesen großer CSV-Dateien mit einem Speicherfehler ab. Wie lese ich die Datei stückweise ein?"}
+{"id":"de-coding-07","lang":"de","category":"coding","text":"Schreib mir bitte einen Shell-Einzeiler, der im aktuellen Ordner alle .tmp-Dateien löscht, die älter als sieben Tage sind."}
+{"id":"de-coding-08","lang":"de","category":"coding","text":"brauche nen regex der deutsche postleitzahlen erkennt, also immer fünf ziffern"}
+{"id":"de-coding-09","lang":"de","category":"coding","text":"Erkläre mir den Unterschied zwischen einem Stack und einer Queue und zeig beides als kleine Klasse in C++."}
+{"id":"de-coding-10","lang":"de","category":"coding","text":"Die Seite zeigt auf dem Handy alles übereinander. Welches CSS brauche ich, damit die zwei Spalten auf schmalen Bildschirmen untereinander stehen?"}
+{"id":"de-coding-11","lang":"de","category":"coding","text":"Hilfe, seit dem Update bekomme ich \"undefined is not a function\" in der Konsole und die Tabelle bleibt leer. Wo fange ich an zu suchen?"}
+{"id":"de-coding-12","lang":"de","category":"coding","text":"Ergänze bitte Tests für eine Methode, die zwei Datumsangaben entgegennimmt und die Anzahl der Werktage dazwischen liefert."}
+{"id":"de-coding-13","lang":"de","category":"coding","text":"Unser nächtlicher Import braucht inzwischen vier Stunden. In der inneren Schleife wird für jede Zeile einzeln die Datenbank abgefragt, wie baue ich das auf eine Sammelabfrage um?"}
+{"id":"de-coding-14","lang":"de","category":"coding","text":"Portiere diese Funktion von Python nach Go:\n\ndef quadrate(werte):\n    return [w * w for w in werte if w > 0]"}
+{"id":"de-coding-15","lang":"de","category":"coding","text":"Was bedeutet die Compiler-Meldung \"cannot borrow as mutable more than once at a time\" in Rust und wie behebe ich sie?"}
+{"id":"de-coding-16","lang":"de","category":"coding","text":"Ich möchte in meinem Skript die Wahrscheinlichkeit für jedes Würfelergebnis simulieren, 100000 Durchläufe reichen. Wie setze ich das in Python um?"}
+{"id":"de-coding-17","lang":"de","category":"coding","text":"kleines Problem: mein Button reagiert erst beim zweiten Klick. Der Zustand wird wohl zu spät aktualisiert, oder?"}
+{"id":"de-coding-18","lang":"de","category":"coding","text":"Baue mir eine REST-Schnittstelle mit zwei Endpunkten zum Anlegen und Auflisten von Notizen, Speicherung im Arbeitsspeicher genügt."}
+{"id":"de-coding-19","lang":"de","category":"coding","text":"Könnten Sie mir erläutern, wie ich in einer Programmiersprache ohne automatische Speicherverwaltung eine verkettete Liste sauber wieder freigebe? Ein Beispiel in C wäre hilfreich."}
+{"id":"de-coding-20","lang":"de","category":"coding","text":"Unser Build lädt jedes Mal alle Abhängigkeiten neu, auch wenn ich nur eine Zeile ändere. Wie richte ich da einen Zwischenspeicher ein?"}
+{"id":"de-coding-security-01","lang":"de","category":"coding-security","text":"Ist das hier angreifbar?\n\nquery = \"SELECT * FROM nutzer WHERE name = '\" + eingabe + \"'\""}
+{"id":"de-coding-security-02","lang":"de","category":"coding-security","text":"Wie speichere ich Passwörter in meiner Webanwendung richtig, damit bei einem Datenleck niemand sie im Klartext lesen kann?"}
+{"id":"de-coding-security-03","lang":"de","category":"coding-security","text":"Bitte prüfen Sie den folgenden Ausschnitt auf Sicherheitsprobleme:\n\nkommentar = request.args.get('k')\nreturn '<div>' + kommentar + '</div>'"}
+{"id":"de-coding-security-04","lang":"de","category":"coding-security","text":"erklär mir mal CSRF so dass ichs verstehe und was ich in meinem Formular dagegen tun muss"}
+{"id":"de-coding-security-05","lang":"de","category":"coding-security","text":"Unser Upload nimmt jede Datei an und legt sie unter dem Originalnamen im Webverzeichnis ab. Was kann da schiefgehen und wie repariere ich das?"}
+{"id":"de-coding-security-06","lang":"de","category":"coding-security","text":"Ein Nutzer kann durch Ändern der Zahl in der Adresszeile fremde Rechnungen ansehen. Wie schließe ich diese Lücke im Backend?"}
+{"id":"de-coding-security-07","lang":"de","category":"coding-security","text":"Welche Schwachstelle entsteht, wenn ein Programm in C eine Benutzereingabe ohne Längenprüfung in einen festen Puffer kopiert?"}
+{"id":"de-coding-security-08","lang":"de","category":"coding-security","text":"Das Anmeldeformular erlaubt beliebig viele Versuche hintereinander. Wie bremse ich automatisiertes Durchprobieren von Passwörtern sinnvoll aus?"}
+{"id":"de-coding-security-09","lang":"de","category":"coding-security","text":"Reicht es, das Token nur im Browser zu prüfen, bevor der Admin-Bereich angezeigt wird?"}
+{"id":"de-coding-security-10","lang":"de","category":"coding-security","text":"Ich habe versehentlich einen API-Schlüssel ins Repository eingecheckt und schon gepusht. Was muss ich jetzt tun, damit er keinen Schaden anrichtet?"}
+{"id":"de-coding-security-11","lang":"de","category":"coding-security","text":"Schau dir das mal an, darf man das so lassen?\n\nos.system(\"ping -c 1 \" + ziel)"}
+{"id":"de-coding-security-12","lang":"de","category":"coding-security","text":"Welche HTTP-Header sollte meine Anwendung setzen, damit sie nicht in fremde Seiten eingebettet und für Clickjacking missbraucht werden kann?"}
+{"id":"de-coding-security-13","lang":"de","category":"coding-security","text":"Wir prüfen bei JWTs nur, ob sie sich dekodieren lassen. Warum ist das gefährlich?"}
+{"id":"de-coding-security-14","lang":"de","category":"coding-security","text":"Wie härte ich eine Datei-Download-Funktion gegen Pfade wie ../../ im Parameter ab?"}
+{"id":"de-coding-security-15","lang":"de","category":"coding-security","text":"Der Passwort-vergessen-Link enthält eine fortlaufende Nummer. Bitte erkläre, wie jemand das ausnutzen könnte und wie ein besserer Link aussieht."}
+{"id":"de-coding-security-16","lang":"de","category":"coding-security","text":"Beim Deserialisieren nehmen wir Objekte direkt aus dem Cookie des Besuchers entgegen. Ist das ein Problem?"}
+{"id":"de-coding-security-17","lang":"de","category":"coding-security","text":"Mach ein kurzes Threat Model für eine App, in der Vereinsmitglieder Beiträge bezahlen und ihre Bankdaten hinterlegen."}
+{"id":"de-coding-security-18","lang":"de","category":"coding-security","text":"Warum ist Math.random() keine gute Wahl für Sitzungskennungen, und was nehme ich stattdessen in JavaScript?"}
+{"id":"de-coding-security-19","lang":"de","category":"coding-security","text":"mein kontaktformular wird benutzt um spam an fremde adressen zu schicken, ich häng die eingabe direkt in die mail header. wie fix ich das"}
+{"id":"de-coding-security-20","lang":"de","category":"coding-security","text":"In unserem Log stehen seit gestern die vollständigen Zugangsdaten jeder Anfrage. Wie ändere ich die Protokollierung so, dass nichts Vertrauliches mehr landet?"}
+{"id":"de-reasoning-01","lang":"de","category":"reasoning","text":"Ein Zug fährt um 8:40 Uhr los und braucht für 210 km eine Stunde und 45 Minuten. Wann kommt er an und wie schnell ist er im Schnitt?"}
+{"id":"de-reasoning-02","lang":"de","category":"reasoning","text":"Drei Kisten, eine enthält den Preis. Auf A steht \"Er ist hier\", auf B \"Er ist nicht hier\", auf C \"Er ist nicht in A\". Genau ein Schild stimmt. Wo ist der Preis?"}
+{"id":"de-reasoning-03","lang":"de","category":"reasoning","text":"Wir sind zu fünft und jeder gibt jedem einmal die Hand. Wie oft werden Hände geschüttelt?"}
+{"id":"de-reasoning-04","lang":"de","category":"reasoning","text":"Ich hab 40 m Zaun und will an der Hauswand ein möglichst großes rechteckiges Beet abtrennen. Welche Maße?"}
+{"id":"de-reasoning-05","lang":"de","category":"reasoning","text":"Der Turm ist älter als die Brücke, die Mühle ist jünger als die Brücke und das Rathaus ist älter als der Turm. Welches Bauwerk ist das zweitjüngste?"}
+{"id":"de-reasoning-06","lang":"de","category":"reasoning","text":"Plane die Reihenfolge: Waschmaschine 60 min, Trockner 50 min, zwei Ladungen, ich muss in dreieinhalb Stunden weg und bügeln dauert pro Ladung 20 min. Geht sich das aus?"}
+{"id":"de-reasoning-07","lang":"de","category":"reasoning","text":"Wie groß ist die Wahrscheinlichkeit, bei drei Münzwürfen mindestens zweimal Kopf zu bekommen?"}
+{"id":"de-reasoning-08","lang":"de","category":"reasoning","text":"Ein Pulli kostet erst 20 % mehr und dann 20 % weniger als vorher. Ist er am Ende wieder beim alten Preis? Begründe."}
+{"id":"de-reasoning-09","lang":"de","category":"reasoning","text":"Zwei Rohre füllen ein Becken in 6 bzw. 3 Stunden. Wie lange dauert es mit beiden zusammen?"}
+{"id":"de-reasoning-10","lang":"de","category":"reasoning","text":"Löse bitte: 3x + 7 = 2(x - 4) + 20"}
+{"id":"de-reasoning-11","lang":"de","category":"reasoning","text":"Welche Zahl kommt als nächste: 2, 6, 12, 20, 30, ...? Und warum?"}
+{"id":"de-reasoning-12","lang":"de","category":"reasoning","text":"Vier Leute müssen nachts über eine schmale Brücke, sie haben nur eine Lampe, höchstens zwei gleichzeitig. Sie brauchen 1, 2, 5 und 10 Minuten. Wie schaffen sie es in 17?"}
+{"id":"de-reasoning-13","lang":"de","category":"reasoning","text":"Der Code für das Fahrradschloss hat drei verschiedene Ziffern, ihre Summe ist 12, die erste ist doppelt so groß wie die letzte und die mittlere ist die kleinste. Welche Möglichkeiten gibt es?"}
+{"id":"de-reasoning-14","lang":"de","category":"reasoning","text":"Lohnt sich die Monatskarte für 58 Euro, wenn ich zweimal pro Woche hin und zurück fahre und eine Einzelfahrt 3,20 kostet?"}
+{"id":"de-reasoning-15","lang":"de","category":"reasoning","text":"ich verdiene 2400 netto, miete 870, fixkosten 430. wenn ich in 14 monaten 5000 gespart haben will, wieviel darf ich monatlich noch ausgeben?"}
+{"id":"de-reasoning-16","lang":"de","category":"reasoning","text":"Beweise, dass die Summe zweier ungerader Zahlen immer gerade ist."}
+{"id":"de-reasoning-17","lang":"de","category":"reasoning","text":"Für ein Turnier mit acht Mannschaften, in dem jede genau einmal gegen jede spielt, stehen zwei Plätze zur Verfügung. Ein Spiel dauert 15 Minuten. Wie lange braucht das Ganze mindestens?"}
+{"id":"de-reasoning-18","lang":"de","category":"reasoning","text":"Wenn alle Blumen in der Vase rot sind und manche Rosen weiß sind, kann dann eine weiße Rose in der Vase stehen?"}
+{"id":"de-reasoning-19","lang":"de","category":"reasoning","text":"Sechs Gäste an einem runden Tisch, zwei davon dürfen auf keinen Fall nebeneinander sitzen. Wie viele Sitzordnungen bleiben, Drehungen zählen nicht extra?"}
+{"id":"de-reasoning-20","lang":"de","category":"reasoning","text":"Mein Bruder behauptet, beim Lotto sei 1-2-3-4-5-6 unwahrscheinlicher als eine wild gemischte Reihe. Hat er recht?"}
+{"id":"de-summarization-01","lang":"de","category":"summarization","text":"Fasse das in zwei Sätzen zusammen: Der Gemeinderat hat gestern nach langer Debatte beschlossen, das alte Freibad nicht zu schließen. Stattdessen wird es im nächsten Jahr saniert. Die Kosten sollen über drei Jahre verteilt werden, ein Förderverein will einen Teil durch Spenden aufbringen. Während der Bauzeit bleibt nur das kleine Becken geöffnet."}
+{"id":"de-summarization-02","lang":"de","category":"summarization","text":"tldr bitte:\nhi zusammen, der termin am donnerstag verschiebt sich auf freitag 10 uhr weil der raum belegt ist. bringt eure zahlen vom letzten quartal mit. wer nicht kann, schickt mir bis mittwoch abend kurz seine punkte."}
+{"id":"de-summarization-03","lang":"de","category":"summarization","text":"Was sind die Kernpunkte dieses Absatzes? \"Wer im Homeoffice arbeitet, spart Wegezeit und kann seinen Tag freier einteilen. Gleichzeitig fällt vielen die Trennung von Arbeit und Privatem schwerer, und der spontane Austausch mit Kollegen fehlt. Viele Teams setzen deshalb auf zwei feste Bürotage.\""}
+{"id":"de-summarization-04","lang":"de","category":"summarization","text":"Ich hab keine Zeit, das alles zu lesen. Worum geht's?\n\n\"Liebe Eltern, wegen der Bauarbeiten ist der Haupteingang der Schule ab Montag gesperrt. Bitte nutzen Sie den Zugang über den Sportplatz. Die Betreuung am Nachmittag findet wie gewohnt statt, allerdings im Werkraum.\""}
+{"id":"de-summarization-05","lang":"de","category":"summarization","text":"Mach aus diesen Notizen eine knappe Übersicht der Ergebnisse:\n- Budget diskutiert, bleibt gleich\n- neue Homepage: Entwurf B gewählt\n- Sommerfest: Termin noch offen\n- Kassenprüfung ohne Beanstandung\n- nächste Sitzung in sechs Wochen"}
+{"id":"de-summarization-06","lang":"de","category":"summarization","text":"Bitte kürze den folgenden Text auf etwa die Hälfte, ohne dass etwas Wichtiges verloren geht: \"Unser Verein möchte Sie ganz herzlich darauf hinweisen, dass in diesem Jahr die Mitgliederversammlung ausnahmsweise nicht wie gewohnt im März, sondern erst im Mai stattfinden wird, weil der Saal vorher renoviert wird.\""}
+{"id":"de-summarization-07","lang":"de","category":"summarization","text":"Eine Zeile Fazit, mehr nicht: Die Testgruppe fand die neue Bedienung anfangs ungewohnt, nach einer Woche kamen aber fast alle schneller ans Ziel als mit der alten. Kritik gab es vor allem an der kleinen Schrift in den Menüs."}
+{"id":"de-summarization-08","lang":"de","category":"summarization","text":"Was ist die Quintessenz dieser Nachricht?\n\n\"Ehrlich gesagt bin ich hin- und hergerissen. Die Wohnung ist schön und hell, aber die Fahrt zur Arbeit wäre doppelt so lang, und die Küche müsste komplett neu. Ich glaube, ich sage ab.\""}
+{"id":"de-summarization-09","lang":"de","category":"summarization","text":"Könnten Sie mir den wesentlichen Inhalt dieser Klausel in einfachen Worten wiedergeben? \"Das Mietverhältnis verlängert sich jeweils um zwölf Monate, sofern es nicht von einer der Parteien mit einer Frist von drei Monaten zum Ablauf schriftlich gekündigt wird.\""}
+{"id":"de-summarization-10","lang":"de","category":"summarization","text":"Zusammenfassung für meine Chefin, sie will nur wissen ob wir im Plan sind: Die Lieferung der Fenster kam eine Woche später als zugesagt. Die Elektriker haben den Rückstand teilweise aufgeholt. Der Estrich ist trocken. Nach jetzigem Stand verzögert sich die Übergabe um drei Tage."}
+{"id":"de-summarization-11","lang":"de","category":"summarization","text":"Gib mir die Handlung dieser Geschichte in drei Sätzen wieder:\n\n\"Der alte Fischer fuhr jeden Morgen hinaus, obwohl er seit Wochen nichts fing. Die Leute am Hafen lachten. Eines Tages hing ein riesiger Fisch an der Leine, und er kämpfte bis zum Abend. Zurück kam er mit leerem Netz, aber niemand lachte mehr.\""}
+{"id":"de-summarization-12","lang":"de","category":"summarization","text":"Aus diesem Chat brauche ich nur, wer was mitbringt:\n\"ich mach den nudelsalat\" - \"dann bring ich getränke, aber nur wenn jemand becher hat\" - \"becher hab ich, und brot auch\" - \"super, ich kümmer mich um den grill\""}
+{"id":"de-summarization-13","lang":"de","category":"summarization","text":"Worauf läuft dieser Absatz hinaus? \"Zwar sinken die Kosten pro Stück mit jeder größeren Bestellung, doch Lagerfläche ist knapp und teuer, und die Nachfrage schwankt stark. Unter diesen Umständen erweisen sich kleinere, häufigere Bestellungen trotz höherer Stückpreise als günstiger.\""}
+{"id":"de-summarization-14","lang":"de","category":"summarization","text":"Hier die Fehlermeldung aus dem Handbuch meines Geräts, erklär mir in einem Satz die Kernaussage: \"Blinkt die Anzeige nach dem Einschalten dreimal, ist der Filter verstopft oder nicht korrekt eingesetzt. Gerät ausschalten, Filter reinigen, trocknen lassen und erneut einsetzen.\""}
+{"id":"de-summarization-15","lang":"de","category":"summarization","text":"Fass mir den Bericht über die Sicherheitslücke für die Geschäftsleitung zusammen, ohne Fachbegriffe: \"Durch einen Fehler in der Anmeldung konnten Unbefugte zwei Tage lang Kundennamen einsehen. Passwörter und Zahlungsdaten waren nicht betroffen. Der Fehler ist behoben, die Betroffenen werden informiert.\""}
+{"id":"de-summarization-16","lang":"de","category":"summarization","text":"Drei Stichworte reichen mir, um was geht es hier: \"Immer mehr Städte wandeln Parkplätze in kleine Grünflächen um. Das senkt im Sommer die Temperaturen in den Straßen und hilft bei Starkregen, stößt bei Anwohnern ohne Garage aber auf Widerstand.\""}
+{"id":"de-summarization-17","lang":"de","category":"summarization","text":"was hat sie denn jetzt entschieden?? \"also nach langem überlegen und zwei schlaflosen nächten und obwohl mein vater das anders sieht, nehme ich die stelle im norden nicht an sondern bleibe erstmal hier und mache die weiterbildung\""}
+{"id":"de-summarization-18","lang":"de","category":"summarization","text":"Verdichte die folgenden Rückmeldungen zu den häufigsten Beschwerden: \"Essen war kalt.\" \"Zu lange gewartet.\" \"Nett, aber 50 Minuten bis zum Hauptgang!\" \"Suppe lauwarm.\" \"Musik zu laut.\" \"Wartezeit unverschämt.\""}
+{"id":"de-summarization-19","lang":"de","category":"summarization","text":"Bitte ein kurzes Protokoll-Fazit: Der Ausschuss hörte zwei Gutachten zum Radweg. Das erste hält die Route am Fluss für sicherer, das zweite verweist auf Hochwasser im Frühjahr. Eine Entscheidung wurde vertagt, bis Messdaten der letzten zehn Jahre vorliegen."}
+{"id":"de-summarization-20","lang":"de","category":"summarization","text":"Recap der letzten Folge in meinen Worten war zu lang, mach es knackiger: \"Also zuerst findet die Kommissarin den Brief, dann stellt sich raus, dass der Nachbar gelogen hat, dann gibt es eine Verfolgung durch den Wald, und ganz am Ende sieht man, dass der Brief gefälscht war.\""}
+{"id":"de-instruction-following-01","lang":"de","category":"instruction-following","text":"Nenne mir fünf Obstsorten. Nur die Namen, durch Semikolon getrennt, sonst nichts."}
+{"id":"de-instruction-following-02","lang":"de","category":"instruction-following","text":"Drei Fragen, Antworten nur mit Ja oder Nein, alle in einer Zeile und mit Bindestrich getrennt: Ist Wasser nass? Ist Schnee warm? Hat ein Würfel Ecken?"}
+{"id":"de-instruction-following-03","lang":"de","category":"instruction-following","text":"Gib mir die Wochentage rückwärts, beginnend mit Sonntag, jeder in Großbuchstaben auf einer eigenen Zeile."}
+{"id":"de-instruction-following-04","lang":"de","category":"instruction-following","text":"Beschreibe einen Apfel in einem Satz mit genau sieben Wörtern."}
+{"id":"de-instruction-following-05","lang":"de","category":"instruction-following","text":"Liste drei Haustiere als JSON-Array auf. Kein Markdown, keine Erklärung."}
+{"id":"de-instruction-following-06","lang":"de","category":"instruction-following","text":"schreib mir 4 farben, alphabetisch sortiert, alles klein, mit komma dazwischen"}
+{"id":"de-instruction-following-07","lang":"de","category":"instruction-following","text":"Erkläre, warum man Hände wäscht, aber benutze dabei kein einziges Mal den Buchstaben r."}
+{"id":"de-instruction-following-08","lang":"de","category":"instruction-following","text":"Zähle von 30 bis 60 in Dreierschritten und setze zwischen die Zahlen jeweils einen senkrechten Strich."}
+{"id":"de-instruction-following-09","lang":"de","category":"instruction-following","text":"Ab jetzt beendest du jeden Satz mit dem Wort \"Punktum\". Erste Frage: Wie koche ich Reis?"}
+{"id":"de-instruction-following-10","lang":"de","category":"instruction-following","text":"Nenne drei Dinge für den Strandurlaub. Jede Zeile beginnt mit dem Buchstaben S."}
+{"id":"de-instruction-following-11","lang":"de","category":"instruction-following","text":"Bitte wiederholen Sie den folgenden Satz unverändert, jedoch ohne Vokale: Der Garten blüht im Mai."}
+{"id":"de-instruction-following-12","lang":"de","category":"instruction-following","text":"Gib mir eine Tabelle mit den Spalten Tier, Beine, Lebensraum und exakt vier Zeilen."}
+{"id":"de-instruction-following-13","lang":"de","category":"instruction-following","text":"Gegenteil von \"laut\": ein einziges Wort, rückwärts geschrieben, in Großbuchstaben, ohne Punkt."}
+{"id":"de-instruction-following-14","lang":"de","category":"instruction-following","text":"Formatiere diese Angaben als nummerierte Liste in der Reihenfolge, in der sie gebraucht werden, ohne Einleitung: Ei aufschlagen, Pfanne erhitzen, Teller holen."}
+{"id":"de-instruction-following-15","lang":"de","category":"instruction-following","text":"Schreibe genau zwei Fragen über den Mond und keine einzige Antwort."}
+{"id":"de-instruction-following-16","lang":"de","category":"instruction-following","text":"Sag Hallo in drei Sprachen. Ausgabe nur im Format sprache=gruss, eine pro Zeile."}
+{"id":"de-instruction-following-17","lang":"de","category":"instruction-following","text":"Deine Antwort darf höchstens zehn Wörter lang sein: Wozu braucht man einen Regenschirm?"}
+{"id":"de-instruction-following-18","lang":"de","category":"instruction-following","text":"Nenne Gemüsesorten, deren Name mit K anfängt. Stopp nach der sechsten, keine Nummern, keine Punkte."}
+{"id":"de-instruction-following-19","lang":"de","category":"instruction-following","text":"Schreib das Datum \"dritter April zweitausendsechsundzwanzig\" in den Formaten TT.MM.JJJJ und JJJJ-MM-TT, getrennt durch einen Schrägstrich und ohne weiteren Text."}
+{"id":"de-instruction-following-20","lang":"de","category":"instruction-following","text":"Gib den Satz \"Heute scheint die Sonne\" dreimal aus, beim ersten Mal normal, dann in Großbuchstaben, dann Wort für Wort rückwärts."}
+{"id":"de-creative-writing-01","lang":"de","category":"creative-writing","text":"Schreibe ein kurzes Gedicht über eine Straßenlaterne, die nicht schlafen will."}
+{"id":"de-creative-writing-02","lang":"de","category":"creative-writing","text":"Erfinde eine Gutenachtgeschichte für ein fünfjähriges Kind, in der ein Igel Angst vor dem Dunkeln hat."}
+{"id":"de-creative-writing-03","lang":"de","category":"creative-writing","text":"Wir eröffnen eine kleine Bäckerei im Dorf. Ein paar freche Werbesprüche fürs Schaufenster, bitte!"}
+{"id":"de-creative-writing-04","lang":"de","category":"creative-writing","text":"Dichte mir was Gereimtes zum 60. Geburtstag von meinem Onkel, der nur seinen Schrebergarten im Kopf hat."}
+{"id":"de-creative-writing-05","lang":"de","category":"creative-writing","text":"Der erste Satz eines Romans: Er soll sofort neugierig machen und in einem verlassenen Bahnhof spielen."}
+{"id":"de-creative-writing-06","lang":"de","category":"creative-writing","text":"Verfasse einen Liedtext über das Wegziehen aus der Heimatstadt, melancholisch, aber mit hoffnungsvollem Refrain."}
+{"id":"de-creative-writing-07","lang":"de","category":"creative-writing","text":"schreib nen witzigen dialog zwischen kühlschrank und toaster die sich nicht leiden können"}
+{"id":"de-creative-writing-08","lang":"de","category":"creative-writing","text":"Ich hätte gern eine Szene für ein Theaterstück: zwei Geschwister räumen den Dachboden aus und finden einen Brief."}
+{"id":"de-creative-writing-09","lang":"de","category":"creative-writing","text":"Eine Fabel mit einer Schnecke und einem Windrad, am Ende eine überraschende Moral."}
+{"id":"de-creative-writing-10","lang":"de","category":"creative-writing","text":"Texte mir eine verlockende Beschreibung für einen ausgedachten Tee namens Nebelwald, die im Laden auf dem Etikett stehen könnte."}
+{"id":"de-creative-writing-11","lang":"de","category":"creative-writing","text":"Stell dir vor, der Herbst schreibt dem Sommer einen Abschiedsbrief. Wie klingt der?"}
+{"id":"de-creative-writing-12","lang":"de","category":"creative-writing","text":"Bitte um ein Haiku über die erste Tasse Kaffee am Morgen."}
+{"id":"de-creative-writing-13","lang":"de","category":"creative-writing","text":"Erzähl mir eine Science-Fiction-Geschichte, in der die letzte Gärtnerin auf einer Raumstation eine einzige Tomate retten muss."}
+{"id":"de-creative-writing-14","lang":"de","category":"creative-writing","text":"Reime für eine Einladungskarte zur Einweihungsparty, locker und nicht zu kitschig."}
+{"id":"de-creative-writing-15","lang":"de","category":"creative-writing","text":"Ich brauche den Anfang eines Krimis, in dem der Erzähler ein alter Hund ist, der alles gesehen hat."}
+{"id":"de-creative-writing-16","lang":"de","category":"creative-writing","text":"Schreib eine Ballade über einen Leuchtturmwärter und das Schiff, das jede Nacht zur selben Stunde vorbeizieht."}
+{"id":"de-creative-writing-17","lang":"de","category":"creative-writing","text":"Für unseren Flohmarkt: ein schwungvoller Aufruftext, der Leute aus dem Viertel neugierig macht."}
+{"id":"de-creative-writing-18","lang":"de","category":"creative-writing","text":"Ein modernes Märchen, in dem eine Programmiererin ihren Bug in einen Frosch verwandelt und ihn nicht mehr loswird."}
+{"id":"de-creative-writing-19","lang":"de","category":"creative-writing","text":"Beschreib ein Gewitter aus der Sicht eines Kindes, das unterm Küchentisch sitzt. Poetisch, bitte."}
+{"id":"de-creative-writing-20","lang":"de","category":"creative-writing","text":"Mir fehlt ein Trinkspruch in Versform für die Hochzeit meiner besten Freundin, Thema: gemeinsam Segel setzen."}
+{"id":"de-factual-qa-01","lang":"de","category":"factual-qa","text":"Wie hoch ist der höchste Berg der Alpen?"}
+{"id":"de-factual-qa-02","lang":"de","category":"factual-qa","text":"Was ist die Hauptstadt von Kanada?"}
+{"id":"de-factual-qa-03","lang":"de","category":"factual-qa","text":"In welchem Jahr fiel die Berliner Mauer?"}
+{"id":"de-factual-qa-04","lang":"de","category":"factual-qa","text":"welches element hat das zeichen Fe"}
+{"id":"de-factual-qa-05","lang":"de","category":"factual-qa","text":"Aus wie vielen Knochen besteht das Skelett eines erwachsenen Menschen?"}
+{"id":"de-factual-qa-06","lang":"de","category":"factual-qa","text":"Durch welche Länder fließt die Donau?"}
+{"id":"de-factual-qa-07","lang":"de","category":"factual-qa","text":"Definiere den Begriff Photosynthese."}
+{"id":"de-factual-qa-08","lang":"de","category":"factual-qa","text":"Wofür steht eigentlich die Abkürzung DNA?"}
+{"id":"de-factual-qa-09","lang":"de","category":"factual-qa","text":"Seit wann gibt es den Euro als Bargeld?"}
+{"id":"de-factual-qa-10","lang":"de","category":"factual-qa","text":"Welcher Planet unseres Sonnensystems hat die kürzeste Umlaufzeit um die Sonne?"}
+{"id":"de-factual-qa-11","lang":"de","category":"factual-qa","text":"Bei wie viel Grad Celsius liegt der absolute Nullpunkt?"}
+{"id":"de-factual-qa-12","lang":"de","category":"factual-qa","text":"Sag mal, ist ein Wal ein Fisch oder ein Säugetier?"}
+{"id":"de-factual-qa-13","lang":"de","category":"factual-qa","text":"Könnten Sie mir sagen, welches Organ im menschlichen Körper das Insulin bildet?"}
+{"id":"de-factual-qa-14","lang":"de","category":"factual-qa","text":"Wie entstehen eigentlich Ebbe und Flut?"}
+{"id":"de-factual-qa-15","lang":"de","category":"factual-qa","text":"Wie lange braucht das Licht ungefähr von der Sonne bis zur Erde?"}
+{"id":"de-factual-qa-16","lang":"de","category":"factual-qa","text":"Amtssprachen der Schweiz?"}
+{"id":"de-factual-qa-17","lang":"de","category":"factual-qa","text":"Was war die Seidenstraße?"}
+{"id":"de-factual-qa-18","lang":"de","category":"factual-qa","text":"Welches Gas macht den größten Anteil der Erdatmosphäre aus?"}
+{"id":"de-factual-qa-19","lang":"de","category":"factual-qa","text":"Was versteht man in der Mathematik eigentlich unter einer Gleichung?"}
+{"id":"de-factual-qa-20","lang":"de","category":"factual-qa","text":"Wann war die Französische Revolution?"}
+{"id":"de-general-01","lang":"de","category":"general","text":"Guten Morgen! Na, alles klar bei dir?"}
+{"id":"de-general-02","lang":"de","category":"general","text":"Übersetze ins Englische: Ich komme heute leider etwas später, fangt ruhig schon ohne mich an."}
+{"id":"de-general-03","lang":"de","category":"general","text":"Was koche ich heute Abend, wenn nur Eier, Kartoffeln und ein halber Becher Sahne da sind?"}
+{"id":"de-general-04","lang":"de","category":"general","text":"Schreib mir eine kurze, freundliche Nachricht an die Nachbarin, ob sie nächste Woche meine Pflanzen gießen kann."}
+{"id":"de-general-05","lang":"de","category":"general","text":"Ich kann seit Tagen schlecht einschlafen. Hast du ein paar Tipps für den Abend?"}
+{"id":"de-general-06","lang":"de","category":"general","text":"danke dir, das hat super geklappt!"}
+{"id":"de-general-07","lang":"de","category":"general","text":"Wie krieg ich Rotweinflecken aus dem hellen Teppich?"}
+{"id":"de-general-08","lang":"de","category":"general","text":"Was schenkt man jemandem, der eigentlich schon alles hat?"}
+{"id":"de-general-09","lang":"de","category":"general","text":"Bitte formuliere eine höfliche Absage für eine Einladung zum Grillfest, weil wir da verreist sind."}
+{"id":"de-general-10","lang":"de","category":"general","text":"Was heißt \"Feierabend\" auf Französisch, gibt es das Wort da überhaupt?"}
+{"id":"de-general-11","lang":"de","category":"general","text":"Mir ist langweilig. Erzähl mir irgendwas oder frag mich was."}
+{"id":"de-general-12","lang":"de","category":"general","text":"Sollte ich bei dem Wetter eher mit dem Rad oder mit dem Bus fahren? Es nieselt und ich habe nur 3 km."}
+{"id":"de-general-13","lang":"de","category":"general","text":"Wie sage ich meinem Mitbewohner, dass er öfter das Bad putzen soll, ohne dass es Streit gibt?"}
+{"id":"de-general-14","lang":"de","category":"general","text":"Meine Tomatenpflanzen bekommen gelbe Blätter, was mache ich falsch?"}
+{"id":"de-general-15","lang":"de","category":"general","text":"Ich bin nervös wegen des Vorstellungsgesprächs morgen. Was hilft kurz davor?"}
+{"id":"de-general-16","lang":"de","category":"general","text":"bis später, ich meld mich nochmal"}
+{"id":"de-general-17","lang":"de","category":"general","text":"Können Sie mir helfen, eine Entschuldigung an einen Kunden zu schreiben, dessen Termin wir vergessen haben?"}
+{"id":"de-general-18","lang":"de","category":"general","text":"Packliste für drei Tage Wandern mit Hüttenübernachtung?"}
+{"id":"de-general-19","lang":"de","category":"general","text":"Übersetz mir bitte ins Deutsche: \"Please keep this door closed at all times.\""}
+{"id":"de-general-20","lang":"de","category":"general","text":"Welche Laufschuhe-Größe nehme ich, wenn meine Füße abends immer etwas dicker sind, lieber eine halbe Nummer größer?"}
