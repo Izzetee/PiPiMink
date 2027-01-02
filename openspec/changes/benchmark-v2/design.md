@@ -915,6 +915,17 @@ Coordinator decisions, reversible. They fill gaps of this plan.
   request are ignored as before. Save and delete end with their request, after 30 s at the latest.
 - **For 2.3: small weights.** D3 allows every weight above 0, so a save keeps tiny ones. The answer score divides all
   weights by the largest one before it sums them.
+- **C12 Ignoring case (task 2.3).** In `contains` and `not_contains` it is Unicode simple case folding, so `ÄRGER`
+  matches `ärger`. No other normalisation.
+- **C13 No result instead of zero (task 2.3).** The answer score returns an error, never 0 or a partial sum, when a
+  criterion has no points, points are outside 0 to 10 or not a finite number, or nothing is there to score by. A stored
+  check that cannot be evaluated is an error too, not "failed".
+- **C14 The answer as given (task 2.3).** Checks see the answer exactly as the model gave it. `equals` trims both sides;
+  `matches` searches the untrimmed answer. An empty answer follows the table literally, so it passes `max_words` and
+  `not_contains`.
+- **C15 Blank expectation (task 2.3).** An expectation of white space only says nothing, like a blank criterion (C11):
+  it adds no criterion `Expectation`, and a judged task with nothing else is `400 no_yardstick` when saved switched on.
+- **C16 Non-empty lines (task 2.3).** For `max_lines` a line of white space only is empty. Lines end at a line feed.
 - **Upgrade wait (for the upgrade notes of task 5.5).** The `ALTER TABLE` of migration 2 waits behind a long reader of
   `benchmark_task_configs` (for example a running dump), and the start waits with it.
 

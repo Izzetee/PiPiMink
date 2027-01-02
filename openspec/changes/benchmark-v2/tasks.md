@@ -40,7 +40,7 @@ the `AGENTS.md` section "Dark Factory runs".
   `00002_benchmark_v2.sql` (D2) and the `fresh` mark in `Migrate` (D14); check: pass under `scripts/df-check.sh --db`
 - [x] 2.2 Test first: `cmd/server/config_handlers_test.go` "Old form", "Large task" (save part), then the task fields in
   `internal/benchmark/task.go`, store, reset and handler (D3); check: the scenarios pass and no existing test is changed
-- [ ] 2.3 Test first: `internal/benchmark/checks_test.go`, then checks and the answer score (D3); check: scenarios
+- [x] 2.3 Test first: `internal/benchmark/checks_test.go`, then checks and the answer score (D3); check: scenarios
   "Weighted score", "Check table", "Nothing invented" (scoring part), "Check against expectation" (score part) and
   "Built-in format rule" pass
 - [ ] 2.4 Test first: `internal/benchmark/terms_test.go`, then name rules, suggestion and matching (D10); check: scenarios
