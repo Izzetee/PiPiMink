@@ -49,10 +49,9 @@ None.
 
 - This change: planning artifacts only.
 - Later implementation: `cmd/server/handlers.go` (or a new `benchmark_export_handlers.go`), `cmd/server/server.go`,
-  `cmd/server/auth_middleware.go` (an exact-path rule for the export before the `/benchmarks/` prefix rule), a
-  read-only query in `internal/database/database.go` (per model and category: average score, result count, distinct
-  judges, latest `run_at`), `docs/schemas/benchmark-export.v1.json`, Swagger, `SETUP.md`, `.env.example`.
-- Database schema: none (reads `benchmark_results` and `models`; existing indexes cover the query). HTTP API: one new
+  `cmd/server/auth_middleware.go` (an exact-path rule for the export before the `/benchmarks/` prefix rule), the
+  evidence of `benchmark-v2` (`EvidenceForRouter()`), `docs/schemas/benchmark-export.v1.json`, Swagger, `SETUP.md`, `.env.example`.
+- Database schema: none (reads the router evidence of `benchmark-v2` and `models`). HTTP API: one new
   `GET` endpoint. Environment variable names: `BENCHMARK_EXPORT_MAX_AGE` (new). `providers.json` fields: none. Docker
   image: none.
 

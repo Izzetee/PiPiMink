@@ -38,8 +38,8 @@ of a routing profile → excluded; otherwise concrete. Duplicates SHALL count on
 Once a refresh has succeeded, the status SHALL list, sorted by kind, profile and model: each stored profile's model,
 default and fallback not in the catalog (`profile_model_not_in_catalog`, `default_model_not_in_catalog`,
 `fallback_model_not_in_catalog`), each `fallback_not_allowed` and `fallback_reachable_by_denied` of `routing-profiles`,
-and the selection or judge model whose provider is the gateway when not in the catalog. A name is in the catalog when
-listed from the gateway source and not removed upstream, enabled or not.
+and the selection model and each effective judge on the gateway when not in the catalog. A
+name is in the catalog when listed from the gateway source and not removed upstream, enabled or not.
 
 #### Scenario: Profile validation
 
@@ -64,3 +64,9 @@ listed from the gateway source and not removed upstream, enabled or not.
 
 - **WHEN** the gateway is the selection provider and `MODEL_SELECTION_MODEL` is not in the catalog
 - **THEN** the issues contain `selection_model_not_in_catalog` and `judge_model_not_in_catalog` with that model name
+
+#### Scenario: Judges of a panel
+
+- **WHEN** a panel of three gateway judges is saved and two of them are not in the catalog
+- **THEN** the issues contain `judge_model_not_in_catalog` once for each of the two
+  (`cmd/server/gateway_catalog_test.go`)

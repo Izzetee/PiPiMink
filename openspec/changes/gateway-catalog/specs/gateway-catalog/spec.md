@@ -152,11 +152,11 @@ issues. It SHALL never contain a response body or a key.
 
 ### Requirement: Catalog issues
 
-Once a refresh has succeeded, the status SHALL list, sorted by kind, profile and model: each router profile model not in
+After a successful refresh the status SHALL list, sorted by kind, profile and model: each router profile model not in
 the catalog (`profile_model_not_in_catalog`, or `default_model_not_in_catalog` for the profile's default), and the
-selection or judge model whose provider is the gateway when not in the catalog (`selection_model_not_in_catalog`,
-`judge_model_not_in_catalog`). A name is in the catalog when listed from the gateway source and not removed upstream,
-enabled or not.
+selection model and each effective judge on the gateway when not in the catalog
+(`selection_model_not_in_catalog`, `judge_model_not_in_catalog`). A name is in the catalog when listed from the gateway
+source and not removed upstream, enabled or not.
 
 #### Scenario: Profile validation
 
@@ -175,12 +175,19 @@ enabled or not.
 - **WHEN** the gateway is the selection provider and `MODEL_SELECTION_MODEL` is not in the catalog
 - **THEN** the issues contain `selection_model_not_in_catalog` and `judge_model_not_in_catalog` with that model name
 
+#### Scenario: Judges of a panel
+
+- **WHEN** a panel of three gateway judges is saved and two of them are not in the catalog
+- **THEN** the issues contain `judge_model_not_in_catalog` once for each of the two
+  (`cmd/server/gateway_catalog_test.go`)
+
 ### Requirement: Calls through the gateway
 
-When an enabled gateway provider exists and `MODEL_SELECTION_PROVIDER` is unset, the selection provider, and through its
-fallback the judge provider, SHALL be the gateway provider. Tagging, benchmarks and chat calls for gateway models SHALL
-go to the gateway's chat endpoint with PiPiMink's gateway key. Tagging a gateway model SHALL never delete it; a non-chat
-model SHALL be stored disabled. With `REQUIRE_AUTH_FOR_CHAT` false the start SHALL log a warning about anonymous chat.
+When an enabled gateway provider exists and `MODEL_SELECTION_PROVIDER` is unset, it SHALL be the selection provider and,
+without a saved panel, the judge provider. Tagging, benchmarks and chat
+calls for gateway models SHALL go to the gateway's chat endpoint with PiPiMink's gateway key. Tagging a gateway model
+SHALL never delete it; a non-chat model SHALL be stored disabled. With `REQUIRE_AUTH_FOR_CHAT` false the start SHALL log
+a warning about anonymous chat.
 
 #### Scenario: Selection default
 
@@ -190,9 +197,16 @@ model SHALL be stored disabled. With `REQUIRE_AUTH_FOR_CHAT` false the start SHA
 
 #### Scenario: Benchmark and tagging path
 
-- **WHEN** tagging and a one-task benchmark run for a gateway model against the stub gateway
+- **WHEN** tagging and a benchmark of one judged task, with one gateway judge of another family, run for a gateway model
+  against the stub gateway
 - **THEN** the stub receives `POST /v1/chat/completions` with the model's gateway name and PiPiMink's key for the
-  tagging call, the benchmark call and the judge call (`cmd/server/gateway_catalog_test.go`)
+  tagging call, the benchmark calls and the judge calls; for a model of the judge's own family there is no judge call
+  (`cmd/server/gateway_catalog_test.go`)
+
+#### Scenario: Measured model without tags
+
+- **WHEN** an enabled gateway model with a complete benchmark result gets empty tags in a refresh
+- **THEN** it stays enabled; one without a result is stored disabled (`cmd/server/gateway_catalog_test.go`)
 
 #### Scenario: Non-chat model kept
 

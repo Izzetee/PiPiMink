@@ -18,7 +18,7 @@ the `AGENTS.md` section "Dark Factory runs".
   milestone and for every iteration that touches authentication, tokens, logging of request data, configuration
   write-back, scripts or Dockerfiles; `a11y-reviewer` for every iteration that changes `web/console/src`.
 - Preconditions: M1 `depends_on` `routing-profiles` M3 (kind `done`); M2 `depends_on` M1 and the merged build of every
-  other 2.0 change (`router-decision-api`, `gateway-catalog`, `routing-profiles`, `brand-2`, `console-2`,
+  other 2.0 change (`benchmark-v2`, `router-decision-api`, `gateway-catalog`, `routing-profiles`, `brand-2`, `console-2`,
   `console-api-tokens`, `user-token-expiry`; kind `done`).
 - Final checks (section 8): `scripts/df-check.sh` (`scripts/df-check.sh --db` where a task names live database tests)
   and `scripts/safety-check.sh --only text --text <PR text file>` replace the by-hand list; each must report `0 fail` or

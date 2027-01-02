@@ -16,7 +16,7 @@ the `AGENTS.md` section "Dark Factory runs".
   followed by a `reviewer` task; `security` runs once per milestone and for every iteration that touches authentication,
   tokens, logging of request data, configuration write-back, scripts or Dockerfiles; `a11y-reviewer` for every iteration
   that changes `web/console/src`.
-- Preconditions: `router-decision-api` M2 merged (kind `done`; both changes edit
+- Preconditions: `benchmark-v2` M3 merged (kind `done`; the export reads its evidence) and `router-decision-api` M2 merged (kind `done`; both changes edit
   `auth_middleware.go`); M2 `depends_on` M1 of this change (kind `done`).
 - Final checks (section 3): `scripts/df-check.sh` (`scripts/df-check.sh --db` where a task names live database tests)
   and `scripts/safety-check.sh --only text --text <PR text file>` replace the by-hand list; each must report `0 fail` or
@@ -35,13 +35,13 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 1. M1 Benchmark correctness
 
-- [ ] 1.1 This milestone is the only home of the runner and scorer tests:
+- [ ] 1.1 The runner and scorer are rewritten and tested by `benchmark-v2` M2 and M3; only what is still missing here:
   tests for `internal/benchmark` runner and scorer (deterministic scoring, judge parsing for the three provider
   formats, normalisation to [0, 1]); check: `go test -short ./internal/benchmark/...` passes with the new tests
 
 ## 2. M2 Export endpoint
 
-- [ ] 2.1 Read-only aggregate query with distinct judges (design D6) and sqlmock tests; check: the scenarios "Scores
+- [ ] 2.1 Export rows from `EvidenceForRouter()` with judges (design D6) and tests; check: the scenarios "Scores
   match stored results" and "Mixed judges" pass
 - [ ] 2.2a `docs/schemas/benchmark-export.v1.json` with the constraints of D7, the synthetic fixture
   `docs/schemas/testdata/benchmark-export.v1.example.json` and the schema test that validates the fixture; check: the

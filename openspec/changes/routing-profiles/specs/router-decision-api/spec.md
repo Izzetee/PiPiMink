@@ -176,9 +176,10 @@ The router SHALL resolve the profile as `routing-profiles` "Profile resolution" 
 ### Requirement: Deterministic scoring
 
 The answer SHALL be a pure function of decision input, snapshot and time, by design D6 of `router-decision-api` and
-`routing-profiles` "Weighted scoring": candidates rank by evidence level, then by profile tags, then by the weighted
-score, then, for scores within `1e-9` of the best remaining one, by name. A candidate without evidence SHALL never win a
-scored decision. The `reason` SHALL show the evidence level, the score parts and what decided.
+`routing-profiles` "Weighted scoring": candidates rank by evidence level, then by the weighted score; among those equal
+to the best remaining one speed SHALL decide, then the cost tier, then profile tags, then tags, then the name; before
+both kinds of tags every model SHALL be out that is clearly worse than any other one left. A candidate without evidence
+SHALL never win a scored decision. The `reason` SHALL show the evidence level, the score parts and what decided.
 
 #### Scenario: Scoring table
 
@@ -187,8 +188,14 @@ scored decision. The `reason` SHALL show the evidence level, the score parts and
 
 #### Scenario: Chain of near-equal scores
 
-- **WHEN** `m-c` scores 0.7, `m-b` 0.7 − 0.8e-9 and `m-a` 0.7 − 1.6e-9, in every input order
-- **THEN** the rank is `m-b`, `m-c`, `m-a` each time (`router/core/tests/score.rs`)
+- **WHEN** all chains of `router-decision-api` design D6 are ranked in every input order
+- **THEN** the rank is the listed one each time (`router/core/tests/score.rs`)
+
+#### Scenario: Tags never beat a clearly better benchmark
+
+- **WHEN** 500 random snapshots are decided with default weights, once as they are and once with random tags and profile
+  tags
+- **THEN** in both the winner's score is at most 0.10 below the best one of its level (`router/core/tests/score.rs`)
 
 #### Scenario: Unmeasured model does not win
 
@@ -198,9 +205,10 @@ scored decision. The `reason` SHALL show the evidence level, the score parts and
 
 #### Scenario: Old results
 
-- **WHEN** `m-a` has 0.80 from 5 tasks 200 days ago and `m-b` 0.75 from 5 tasks 10 days ago, all else equal
-- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a`; with one of the five tasks of `m-a` (0.80) repeated 10
-  days ago it is `m-a`, because the newest result sets the age (`router/core/tests/score.rs`)
+- **WHEN** `m-a` has 0.80 from 5 tasks 200 days ago and `m-b` 0.75 from 5 tasks 10 days ago, margins 0.01, all else equal
+- **THEN** the answer is `m-b`; with `m-a` at 0.95 it is `m-a`; with `coding` of `m-a` measured again completely 10 days
+  ago (0.80) it is `m-a`; an incomplete repeat leaves `last_run_at` and so the answer `m-b`
+  (`router/core/tests/score.rs`)
 
 #### Scenario: Stable result
 
@@ -236,22 +244,23 @@ time; that token SHALL open no other path.
 
 #### Scenario: One bad model does not stop updates
 
-- **WHEN** one model has 10000 strengths, another a stored score of 7, a third a result in category `my-own` beside one
-  in `coding`, and a client is removed
-- **THEN** the document is served without that client, the first model has 64 strengths, the second is missing and named
-  in the log, the third is there with `coding` and without `my-own`, and the router accepts the document
-  (`internal/routersync/snapshot_test.go`)
+- **WHEN** one model has 10000 strengths, another stored entries with score 7, margin 1.52 and NaN beside
+  a good one, a third a result in the inactive category `my-own`
+  beside one in `coding`, and a client is removed
+- **THEN** the document is served without that client, the first model has 64 strengths, the second keeps its other
+  categories and is named in the log, the third is there with `coding` and without `my-own`, and the router accepts the
+  document (`internal/routersync/snapshot_test.go`)
 
-#### Scenario: Latest result per task
+#### Scenario: Evidence of the benchmark
 
-- **WHEN** a model has two results for task `t1` (0.2, then 0.8 later) and one for `t2` (0.6) in `coding`
-- **THEN** the snapshot has score 0.7, `results` 2 and the later `last_run_at`; of two results of `t1` with the same
-  time the one with the higher row id counts
-  (`internal/database/router_evidence_live_test.go`, PostgreSQL)
+- **WHEN** a model has a complete `coding` result of `benchmark-v2` with score 0.7, margin 0.05 and 5 tasks, an own active
+  category with terms, and results of the old benchmark in `reasoning`
+- **THEN** the document has `coding` with these values and the latency of that category, the own category with its terms,
+  and nothing for `reasoning` (`internal/database/router_evidence_live_test.go`, PostgreSQL)
 
 #### Scenario: Nothing private in the document
 
-- **WHEN** the document is built for providers with base URLs and keys and for rows with prompts
+- **WHEN** the document is built for providers with base URLs and keys and for rows with prompts and example prompts of a category
 - **THEN** its field names equal the fixed list of the test and no URL, key or prompt occurs in it
   (`internal/routersync/snapshot_test.go`)
 

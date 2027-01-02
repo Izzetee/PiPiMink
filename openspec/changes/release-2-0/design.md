@@ -14,7 +14,7 @@ State the build starts from (after P1 to P4): the proxy chat endpoints (`/chat`,
 `/api/*`) route with profiles or the legacy selector (P3); `POST /v1/route` with router token, profiles in the database,
 gateway catalog with provider type `agentgateway`; console 2.0 with a setup wizard that patches `ROUTING_MODE`;
 `GET /admin/status` (public: admin key, providers, counts, OAuth); the settings registry with `SetSettingValue`; goose
-SQL migrations 2 to 4; `CHANGELOG.md` with `[Unreleased]` entries of P1 to P4; console `package.json` version `0.8.1`,
+SQL migrations 2 to 5; `CHANGELOG.md` with `[Unreleased]` entries of P1 to P4; console `package.json` version `0.8.1`,
 Swagger `@version 1.0` in `main.go`; the release workflow builds `linux/amd64` and `linux/arm64`, signs with cosign and
 takes the notes from the `## [<version>]` section.
 
@@ -125,7 +125,7 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
   within the gateway timeout; with only PiPiMink's Go service stopped `auto` still works; the Gateway page shows
   decisions), the silent-fallback check, the measured decision latency from P1; it links the detailed P1 to P3 sections,
   which stay. "Proxy mode": the existing provider-based setup sections moved under this heading unchanged. "Upgrading to
-  2.0": the mode stays `proxy` with a notice and should be set explicitly; migrations 2 to 4 are additive and run at
+  2.0": the mode stays `proxy` with a notice and should be set explicitly; migrations 2 to 5 are additive and run at
   start (or `pipimink migrate` with `DATABASE_MIGRATE_ON_START=false`); rollback to 0.8.x is possible (new tables and
   columns are ignored; models removed upstream count as enabled again; callout rows enter the old analytics); upgrade
   order: the router first, then PiPiMink, rollback in reverse; new variable names of PiPiMink (`ROUTER_SYNC_TOKEN`,
@@ -151,7 +151,7 @@ quick start." `cmd/server/docs_consistency_test.go` checks the section and the v
 
 1. All 2.0 changes merged, `ci-ok` green on the merge commit of M2, `openspec validate --all --strict` passes, the
    earlier changes archived.
-2. Upgrade check: start the M2 image on a copy of a 0.8.x database with models: migrations 2 to 4 apply once, the log
+2. Upgrade check: start the M2 image on a copy of a 0.8.x database with models: migrations 2 to 5 apply once, the log
    shows the `default-existing` notice, proxy chat works; start 0.8.1 again on the migrated database: it serves.
 3. Gateway end-to-end check with agentgateway v1.8.1 (as in the P0 spike, with the generated snippet): `auto` answered
    by the chosen model, fallback with the router stopped, `auto` still answered with only the Go service stopped, the
@@ -225,7 +225,7 @@ The specs are written for the owner's answers (see "Approval"): Q1 B, Q2 A, Q3 A
 
 ## Migration Plan
 
-Upgrade: deploy the 2.0.0 router image first where one runs, then the 2.0.0 image; migrations 2 to 4 run at start
+Upgrade: deploy the 2.0.0 router image first where one runs, then the 2.0.0 image; migrations 2 to 5 run at start
 (additive); an existing installation keeps proxy mode with a notice until `ROUTING_MODE` is set. Rollback: 0.8.1 image
 on the migrated database (see "Upgrading to 2.0").
 

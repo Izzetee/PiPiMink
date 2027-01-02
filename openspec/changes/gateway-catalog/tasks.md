@@ -62,7 +62,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 4. M1 Database
 
-- [ ] 4.1 Migration `00003_models_removed_upstream.sql` (D5), `GetAllModels` column, updates of
+- [ ] 4.1 Migration `00004_models_removed_upstream.sql` (D5), `GetAllModels` column, updates of
   `database_sqlmock_test.go` and `migrate_sqlmock_test.go`, extension of `migrate_live_test.go`; check: spec
   "Migration" passes (`scripts/df-check.sh --db`, or `go test ./internal/database/...` with PostgreSQL through the
   `DATABASE_URL` that `--db` exports; the `-short` part also runs without)
@@ -88,9 +88,11 @@ the `AGENTS.md` section "Dark Factory runs".
 
 - [ ] 6.1 Test first: spec "Selection default" (`gateway_config_test.go`), then the default of D3; check: the named test
   passes
-- [ ] 6.2 Test first: spec "Benchmark and tagging path" and "Non-chat model kept", then the `fetchAndTagModels`,
+- [ ] 6.2 Test first: spec "Benchmark and tagging path", "Measured model without tags" and "Non-chat
+  model kept", then the `fetchAndTagModels`,
   `tagModels` (no deletion, removed targets skipped) and `handleTestProvider` branches (D7); check: the named tests pass
-- [ ] 6.3 Test first: spec "Profile validation", "Disabled model is in the catalog" and "Judge and selection model",
+- [ ] 6.3 Test first: spec "Profile validation", "Disabled model is in the catalog", "Judge and selection model"
+  and "Judges of a panel",
   then the issues of D9 and the gauge; check: the named tests pass
 - [ ] 6.4 Console: `agentgateway` in `ProviderType` and the `ProviderModal.tsx` select (D2), test
   `ProviderModal.test.tsx` (this adds one option to an existing select, so no design gate applies); check: `cd

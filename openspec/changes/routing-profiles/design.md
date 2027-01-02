@@ -37,7 +37,7 @@ every behaviour has a named test; existing tests stay unchanged.
 
 ### D1 Plan only, three build milestones (decided)
 
-**M1** (Go) store and API: migration 4, the `internal/routingdoc` package (types and validation), the database store,
+**M1** (Go) store and API: migration 5, the `internal/routingdoc` package (types and validation), the database store,
 reloader, profile, default, subject, cost, import and export endpoints, seed, audit, P2 exclusions and issues. **M2**
 (Rust and Go) decisions: snapshot schema 2, resolution with `requested`, `user` and allowed profiles, tag and category
 ordering, weighted scoring with cost, the not-allowed counter, the internal modes of `POST /v1/route`, preview. **M3**
@@ -48,7 +48,7 @@ ordering, weighted scoring with cost, the not-allowed counter, the internal mode
 `internal/benchmark` imports `internal/config`, and `config` must parse routing documents. So the new leaf package
 `internal/routingdoc` imports only the standard library and holds `Document`, `Profile`, `Subject`, `Weights`,
 `Validate`, the version 1 mapping, `ModelNamePattern` (moved from P1's `config`, which keeps
-`var ModelNamePattern = routingdoc.ModelNamePattern`), `Categories` (the seven benchmark category names plus `general`),
+`var ModelNamePattern = routingdoc.ModelNamePattern`), `Categories` (the seven built-in category names plus `general`; the operator's own ones are matched by name pattern, D3),
 the snippet generator and `FallbackIssues` (D9). `internal/config`, `internal/database` and `internal/routersync` import
 it. `internal/routingdoc/categories_test.go` (external test package) asserts that `Categories` without `general` equals
 `benchmark.AllCategories()`. Check: `go list -f '{{join .Imports "\n"}}' ./internal/routingdoc | grep -c pipimink`
@@ -59,7 +59,7 @@ implementation in Go.
 
 ### D2 Storage (normative)
 
-`internal/database/migrations/sql/00004_routing_profiles.sql`:
+`internal/database/migrations/sql/00005_routing_profiles.sql`:
 
 ```sql
 -- +goose Up
@@ -124,7 +124,7 @@ file.
       "default_model": "backend/safe-default",
       "fallback_model": "",
       "reasoning_effort": "",
-      "weights": {"quality": 0.9, "latency": 0.1, "cost": 0},
+      "weights": {"quality": 1, "latency": 0, "cost": 0},
       "category_overrides": {}
     },
     "auto-coding": {
@@ -171,7 +171,7 @@ This is `docs/examples/routing-profiles.example.json` (and a valid profiles file
 | `.fallback_model` | `""` or matches the pattern and is no profile name |
 | `.reasoning_effort` | `""`, `minimal`, `low`, `medium`, `high` |
 | `.weights.quality`, `.latency`, `.cost` | finite, 0 to 1; sum > 0 (sum failure path `.weights`) |
-| `.category_overrides` | keys in `routingdoc.Categories` (else path `.category_overrides`); each value `{"models": [...]}` with 1 to 200 unique entries of `models` |
+| `.category_overrides` | keys in `routingdoc.Categories` or matching `^[a-z0-9][a-z0-9_-]{0,39}$` (else path `.category_overrides`); each value `{"models": [...]}` with 1 to 200 unique entries of `models` |
 | `default_profile` | `""` or an existing profile |
 | `subjects` | ≤ 10000; `(kind, name)` unique |
 | `subjects[i].kind` | `client` or `user` |
@@ -180,11 +180,14 @@ This is `docs/examples/routing-profiles.example.json` (and a valid profiles file
 | `subjects[i].allowed_profiles` | ≤ 100 unique existing profiles; when non-empty it contains the default |
 | `model_costs` | ≤ 2000; keys match the pattern; values integers 1 to 5 |
 
-**Weights** (owner decision O7): one `quality` weight; inside it benchmarks to tags stay 2:1 and are not configurable.
-The defaults 0.9/0.1/0 are P1's 0.6/0.3/0.1.
+**Weights**: one `quality` weight (owner decision O7). Since `benchmark-v2` (owner decision B2) it is the benchmark alone;
+tags only break ties. The defaults 1/0/0 are P1's order, with the cost tier between speed and tags.
+
+**Own categories** in `category_overrides`: `PUT` of a profile also refuses a name that is neither built-in nor a stored
+own category (`400 invalid_profile`); a file or import accepts it, and a name without a category never matches.
 
 Omitted optional fields take the defaults (`description` `""`, `tags` `[]`, `fallback_model` `""`,
-`reasoning_effort` `""`, `weights` 0.9/0.1/0, `category_overrides` `{}`). The effective fallback is `fallback_model` or
+`reasoning_effort` `""`, `weights` 1/0/0, `category_overrides` `{}`). The effective fallback is `fallback_model` or
 else `default_model`. Version 1 maps as the spec scenario "Version 1 import" says; P1 D3 uses the same name rules and
 limits, so every file P1 accepts maps to a valid version 2 document (spec scenario "Former P1 files"). Messages are
 fixed texts (e.g. `must be one of models`) and never echo a value.
@@ -242,7 +245,7 @@ the same model; `default_profile` replaces the default only when non-empty. Audi
   seconds as in P1), not the in-memory state, so all replicas give the same bytes. Fields: `schema` 2,
   `default_profile`; `profiles` with `models`, `default_model`, `reasoning_effort`, `tags`, `weights`,
   `category_overrides`; `subjects` (kind, name, default_profile, allowed_profiles) instead of `clients`; `costs`;
-  `models` as in schema 1 plus `callout` (boolean: the source rule of P2, so the model may be answered to the gateway).
+  `categories` and `models` as in schema 1 plus `callout` (boolean: the source rule of P2, so the model may be answered to the gateway).
   Direct models are now listed, with `callout` false, because proxy requests may use them. The size limit stays 16 MiB;
   no profile (empty store) is valid. User subjects bring user names into the snapshot and its file: the same operator,
   mode `0600`, never in a log line, a metric or a record, deleted when the file is too old (P1 D14); SETUP says that the
@@ -308,27 +311,38 @@ stored or put into a metric label.
    explicit restriction, like the allowlist, and is not lifted when none of its models is available or measured: then
    the answer is the `default_model` with cause `no_evidence`.
 3. **Evidence level** (P1 D6): a higher level ranks before a lower one, whatever tags and weights say.
-4. **Profile tags** (soft): within one level, models whose lower-cased `strengths` contain any of the profile's tags as
-   a substring rank before the others. No match in that level → tags change nothing.
-5. **Score** within the same level and tag group, with P1's rank rule for equal scores.
+4. **Score** within the same level, with P1's rounds.
 
-So a tag match never lifts a model with weaker evidence over a better measured one, and a model outside `models` is
-never a candidate, whatever its self-assessed tags say. `default_model` need not be in an override.
+A model outside `models` is never a candidate, whatever its self-assessed tags say. `default_model` need not be in an
+override.
 
-Score: `B`, `T`, `L` exactly as P1 D6; `Q = (2·B + T) / 3`; `C = (5 − tier) / 4` for a model with a tier, else `0.5`;
-weights `w = weights / (quality + latency + cost)`; `S = wq·Q + wl·L + wc·C`. What the weights can and cannot do:
+Score: `B`, `h` and the latency exactly as P1 D6; `L = 1 − (l − min) / (max − min)` over the candidates of the level
+with a known latency, `0` when unknown, so a missing value never helps, and `0.5` for the known ones when `max == min`;
+`C = (5 − tier) / 4` for a model with a tier, else `0.5`; weights `w = weights / (quality + latency + cost)`;
+`S = wq·B + wl·L + wc·C`. The rounds of P1 D6 run with `S` for `B`, and **equal to the best** is
+`S(best) − S(m) ≤ wq · min(0.10, sqrt(h(best)² + h(m)²)) + 1e-9`. Inside a round, in this order: speed (1.2 times the
+fastest), **cost** (the highest `C`), **benchmark again** (P1 step 4, with `B`, not `S`; its fixed set is what speed and
+cost left), **profile tags** (when any is left whose lower-cased `strengths` contain one of the profile's tags as a
+substring, only those), P1's tags, name.
 
-- **`quality` 0** is legal. Then latency and cost alone order the models of one evidence level; benchmarks still decide
-  which level a model has, so an unmeasured model still does not win.
-- **The cost signal** (approved as Q1) works the same way: it orders models of one level and never makes an exception to
-  the order above.
+- **Profile tags** come from the self interview. So they order only models that benchmark, speed and cost leave equal.
+  Under **any** weights neither they nor P1's tags lift a model over *any* one left after speed and cost whose benchmark
+  is better by P1's rule (`benchmark-v2` B2). Speed and cost may, when the operator gives them weight: that is his
+  explicit wish. Example: weights 1 / 0.3 / 0, `m-a` 0.90 and 1100 ms, `m-b` 0.60, 1000 ms and the tag, margins 0.04:
+  `S` is 0.692 for both, and `m-a` wins by `benchmark`. P1's fourth chain gives the same rank with these weights and
+  with its tag as profile tag.
+- **`quality` 0** is legal. Then latency and cost order the models of one evidence level, and the benchmark decides only
+  where they leave a tie; it still decides which level a model has, so an unmeasured model still does not win.
+- **The cost signal** (approved as Q1) orders models of one level: always as tie-break after speed, and as part of `S`
+  only with a cost weight.
 
 When no candidate has evidence the answer is the `default_model` (`no_evidence`). Every default answer keeps P1's
 invariant: when the `default_model` is not listed, or for the gateway has `callout` false, the answer is
-`503 no_safe_default`. The reason gains `c=<C>` after `l=` and `decided` the word `cost` (after `latency`) only when the
-profile's cost weight is above 0, and the word `profile_tags` when the runner-up has the same level but no tag match.
-Default answers use the resolved profile's `reasoning_effort`. With default weights the formula equals P1's (spec "P1
-equivalence").
+`503 no_safe_default`. `score` in the reason is `S`; `b=<B>`, `l=<L>` and `c=<C>` follow `ms=` only when the latency or cost weight is above 0.
+`decided` gains `cost` and `profile_tags` for these steps; when the runner-up was not equal to the best, it is the part
+with the largest weighted lead (`benchmark`, `latency`, `cost`; equal leads in this order). Default answers use the
+resolved profile's `reasoning_effort`. With default weights and no cost tier and no profile tags the rank equals P1's
+(spec "P1 equivalence").
 
 ### D7a Internal modes of `POST /v1/route` (normative)
 
@@ -342,7 +356,7 @@ is ignored like any unknown field, so a gateway can never reach an internal mode
 | `preview` | body field `callout` (boolean, default true) | none | plus `detail` |
 
 `detail`: `snapshot_etag`, `profile`, `resolved_by`, `category`, `outcome` (`scored`, `default`, `rejected`),
-`rejection`, `default_cause` and `candidates` with `model`, `evidence`, `score`, `quality`, `benchmark` (or `null`),
+`rejection`, `default_cause` and `candidates` with `model`, `evidence`, `score`, `benchmark` (or `null`), `margin`,
 `tags`, `latency`, `cost`, `results`, `last_run_at`, sorted by rank. In `preview` an unknown client is a `200` with
 outcome `rejected`. No new path and no new token: the sync token already opens the whole snapshot, so this adds only
 computation. In mode `proxy` the profile is the one `requested` names, also without a default profile; a name that is
@@ -367,10 +381,10 @@ it as a system and a user message in mode `preview` (`callout` true when a gatew
   "defaultCause": "",
   "model": "backend/model-b",
   "reasoningEffort": "",
-  "reason": "category=coding evidence=category candidates=3 score=0.86 b=0.80 t=1.00 l=0.80 decided=benchmark",
+  "reason": "category=coding evidence=category candidates=3 score=0.80 margin=0.04 ms=840 decided=benchmark",
   "snapshotCurrent": true,
   "candidates": [
-    {"model": "backend/model-b", "evidence": "category", "score": 0.86, "quality": 0.867, "benchmark": 0.8, "tags": 1,
+    {"model": "backend/model-b", "evidence": "category", "score": 0.8, "benchmark": 0.8, "margin": 0.04, "tags": 1,
      "latency": 0.8, "cost": 0.5, "results": 20, "lastRunAt": "2026-12-01T08:00:00Z"}
   ]
 }
@@ -509,12 +523,12 @@ may chat can name any profile, as he can name any registry model today. `docs/ex
 | `internal/routingdoc/categories_test.go` (new) | `Categories` equals the benchmark categories plus `general` |
 | `internal/routingdoc/snippet_test.go` (new) | parsed comparison with the P1 example, options incl. the `apiKey.user` cache key and `fallback=false`, duration and quoting rules, YAML parse, both fallback issues |
 | `router/core/tests/resolve.rs` (new) | D6 table |
-| `router/core/tests/candidates.rs` (new) | `callout` rule, tag order on both paths, tags never add a model, evidence before tags, overrides and the unavailable pin |
-| `router/core/tests/score.rs` (extended) | P1 equivalence over 500 snapshots, default weights 0.6/0.3/0.1, quality 0, cost weight, evidence before cost, allowlist property with tags and overrides |
+| `router/core/tests/candidates.rs` (new) | `callout` rule, tag order on both paths, tags never add a model, benchmark and evidence before tags, own category, overrides and the unavailable pin |
+| `router/core/tests/score.rs` (extended) | P1 equivalence over 500 snapshots, default weights 1/0/0, quality 0, cost weight, evidence before cost, allowlist property with tags and overrides |
 | `router/core/tests/snapshot.rs`, `internal/routersync/snapshot_test.go` (extended) | schema 2 contract file on both sides, schema 1 still loads |
 | `router/service/tests/profiles.rs` (new) | `user`, denied profile, deleted client, default model not served, change within 15 s, allowlist property, modes and their tokens, no record in a mode |
 | `internal/config/router_profiles_test.go`, `router_config_test.go` (extended) | version 2 file, missing default file, explicit missing file, bad budget and bad `ROUTER_URL` |
-| `internal/database/routing_store_sqlmock_test.go` (new), `routing_store_live_test.go` (new, PostgreSQL), `migrate_*` (updated, latest version 4) | advisory lock, read and replace in one transaction, rollback on a failing change, one default, round trip, two concurrent updates both kept, migration |
+| `internal/database/routing_store_sqlmock_test.go` (new), `routing_store_live_test.go` (new, PostgreSQL), `migrate_*` (updated, latest version 5) | advisory lock, read and replace in one transaction, rollback on a failing change, one default, round trip, two concurrent updates both kept, migration |
 | `cmd/server/routing_handlers_test.go` (new; mock embedding `*MockDB` with `routingStore`) | every endpoint and error code incl. `415`, in-use, last profile deleted, audit, preview |
 | `cmd/server/routing_seed_test.go` (new) | seed once, ignore later, invalid file |
 | `cmd/server/proxy_profiles_test.go` (new) | stub router: profile as model name, default profile on `/chat` and Ollama, router down with and without an available default, answer outside the profile, no `ROUTER_URL`, `/v1/models` |
@@ -538,7 +552,8 @@ re-plan, the table is in `router-decision-api`.
 - **Q5 Proxy mode**: (A, recommended) profiles apply when the request names a profile or a default profile is set,
   else the legacy LLM selector; (B) proxy mode always uses profiles and the legacy selector is removed in 2.0. Since the
   re-plan the first part needs a configured router; that refinement is O3 of `router-decision-api`.
-- **O7 Weights** (owner, 2027-01-01): one quality weight per profile; benchmarks to tags stay 2:1 (D3, D7).
+- **O7 Weights** (owner, 2027-01-01): one quality weight per profile (D3, D7). Its ratio of benchmarks to tags was 2:1;
+  `benchmark-v2` B2 replaces that part.
 - **O8 Unlisted client** (owner, 2027-01-01): without a default profile it is always refused, whatever it requests (D6).
   It applies to gateway clients only: in mode `proxy` the profile named by the request applies, also without a default
   profile (D7a; confirmed by the owner on 2027-01-01).
@@ -550,8 +565,8 @@ re-plan, the table is in `router-decision-api`.
   issue #152; SETUP says so.
 - [`has(apiKey.user)` and the `user` metadata path were not verified by the spike] → `user=false` by default, warning
   `user_metadata_required`, owner check in Handoff.
-- [Tags as a selection signal from self-assessed LLM output] → tags only order the admin-chosen `models` and never
-  outrank benchmark evidence; on the
+- [Tags as a selection signal from self-assessed LLM output] → tags only break ties among the admin-chosen `models` and
+  never outrank benchmark evidence; on the
   callout only gateway catalog models (`callout` true); the preview shows the candidates; profiles without tags behave
   as P1.
 - [The gateway serves a virtual model's fallback to every caller whenever the router does not answer] → denied requests
@@ -584,9 +599,9 @@ re-plan, the table is in `router-decision-api`.
 
 ## Migration Plan
 
-Deploy the new router image first (it reads snapshot schema 1 and 2), then Management: migration 4 runs at start (or
+Deploy the new router image first (it reads snapshot schema 1 and 2), then Management: migration 5 runs at start (or
 `pipimink migrate` first when `DATABASE_MIGRATE_ON_START=false`). An existing P1 profiles file seeds the empty store at
-the first start, so callout decisions continue unchanged (default weights reproduce P1). Rollback: previous Management
+the first start, so callout decisions continue unchanged (default weights keep P1's order). Rollback: previous Management
 image first, then the router; Management ignores the new tables and reads the profiles file again (a file that was
 converted to version 2 must be replaced by a version 1 file or an export converted back by hand; SETUP notes it).
 
@@ -599,7 +614,7 @@ Title: docs(openspec): plan routing-profiles (plan only)
 
 Plan-only OpenSpec change `routing-profiles`, phase P3 of #152: routing profiles named after gateway virtual models
 (`auto`, `auto-coding`, `auto-cheap`) with allowed models and tags, quality/latency/cost weights (quality-first by
-default, reproducing P1 exactly), default and fallback model and category overrides; per-client and optional per-user
+default, keeping P1's order), default and fallback model and category overrides; per-client and optional per-user
 defaults from gateway-verified identity; storage in the database with an admin API, import and export, the P1 file as
 seed; a side-effect-free decision preview; a gateway snippet generator for agentgateway v1.8.1 with the mandatory
 fallback, auth, timeout, quoted CEL and per-client cache key; proxy mode deciding with the same profiles. Depends on
@@ -611,7 +626,7 @@ fallback, auth, timeout, quoted CEL and per-client cache key; proxy mode decidin
 
 ## Impact
 
-- Database schema: none in this PR (planned: additive migration 4, three new tables)
+- Database schema: none in this PR (planned: additive migration 5, three new tables)
 - HTTP API: none in this PR (planned: /admin/routing/* endpoints; `user` on POST /v1/route, a not-allowed profile
   answered from the caller's default profile; profile names in GET /v1/models)
 - Environment variable names: none (planned: ROUTER_URL; ROUTER_PROFILES_FILE becomes a seed and import file)
