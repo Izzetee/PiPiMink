@@ -29,6 +29,19 @@ type createTokenResponse struct {
 }
 
 // handleCreateToken creates a new API token for the authenticated user.
+//
+// @Summary      Create an API token
+// @Description  Needs a signed-in session; a Bearer token cannot create tokens. The body is optional. Without expires_in the token gets the default lifetime (USER_TOKEN_DEFAULT_TTL). The token value is returned only once.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        request  body  createTokenRequest  false  "Token name and requested lifetime"
+// @Success      201  {object}  createTokenResponse
+// @Failure      400  {string}  string  "Invalid body or expires_in, or no user account"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      403  {string}  string  "Authenticated by a Bearer token"
+// @Failure      500  {string}  string  "Error creating token"
+// @Router       /auth/tokens [post]
 // Auth: user (enforced by middleware)
 func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 	userID := getUserID(r)
@@ -111,6 +124,16 @@ func decodeCreateTokenRequest(r io.Reader) (createTokenRequest, error) {
 }
 
 // handleListTokens lists all API tokens for the authenticated user.
+//
+// @Summary      List own API tokens
+// @Tags         auth
+// @Produce      json
+// @Param        Authorization  header  string  false  "Bearer token (alternative to a session)"
+// @Success      200  {array}   database.UserAPITokenRow
+// @Failure      400  {string}  string  "No user account"
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      500  {string}  string  "Error listing tokens"
+// @Router       /auth/tokens [get]
 // Auth: user (enforced by middleware)
 func (s *Server) handleListTokens(w http.ResponseWriter, r *http.Request) {
 	userID := getUserID(r)
@@ -134,6 +157,15 @@ func (s *Server) handleListTokens(w http.ResponseWriter, r *http.Request) {
 
 // handleRevokeToken revokes an API token. Users can revoke their own tokens;
 // admins can revoke any token.
+//
+// @Summary      Revoke an API token
+// @Tags         auth
+// @Param        id             path    string  true   "Token ID"
+// @Param        Authorization  header  string  false  "Bearer token (alternative to a session)"
+// @Success      204
+// @Failure      401  {string}  string  "Unauthorized"
+// @Failure      404  {string}  string  "Token not found or not owned by user"
+// @Router       /auth/tokens/{id} [delete]
 // Auth: user (enforced by middleware)
 func (s *Server) handleRevokeToken(w http.ResponseWriter, r *http.Request) {
 	tokenID := mux.Vars(r)["id"]

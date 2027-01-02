@@ -68,7 +68,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 6. Swagger
 
-- [ ] 6.1 Swagger annotations for `POST /auth/tokens`, `GET /auth/tokens` and `DELETE /auth/tokens/{id}` (D6), then
+- [x] 6.1 Swagger annotations for `POST /auth/tokens`, `GET /auth/tokens` and `DELETE /auth/tokens/{id}` (D6), then
   `./scripts/generate-swagger.sh` and commit `docs/`; check: `grep -c '"/auth/tokens"' docs/swagger.json` prints `1`
 
 ## 7. Docs and changelog
