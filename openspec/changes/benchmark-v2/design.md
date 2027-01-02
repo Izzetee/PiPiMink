@@ -863,6 +863,9 @@ Coordinator decisions, reversible. They fill gaps of this plan.
 - **C1 `fresh` and today's seeding.** Until M4 the seeding stays as it is for the operator: only an empty task table is
   filled, all tasks enabled. It clears `fresh` in the same transaction as the insert. Otherwise an instance first started
   between M1 and M4 would still count as new when M4 arrives and would get the new examples switched on.
+  A start that finds tasks already stored clears it too and changes no task. An instance that was only migrated and then
+  seeded by 0.8.2 keeps the mark until then, so when M4 first reads the mark it must also require an empty task table:
+  that covers a direct upgrade from this state.
 - **C2 One changed test (task 2.2).** `TestHandleUpsertBenchmarkTask` saves a fixed-answer task without an expected
   answer and expects 200; D3 makes that `400 no_yardstick`. D3 wins: that test gets an expected answer and the mock for
   reading the stored task. No other existing test of that file changes.
@@ -870,6 +873,8 @@ Coordinator decisions, reversible. They fill gaps of this plan.
   yardstick the operator did not write: it leaves out a judged task without criteria, a format task with checks or
   without a built-in rule, and a fixed-answer task with an empty expected answer, with one log line that names only the
   task id. Expectation, weights and checks have no effect there before M2.
+- **Upgrade wait (for the upgrade notes of task 5.5).** The `ALTER TABLE` of migration 2 waits behind a long reader of
+  `benchmark_task_configs` (for example a running dump), and the start waits with it.
 
 ## Risks / Trade-offs
 

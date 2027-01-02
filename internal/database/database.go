@@ -604,6 +604,9 @@ func initConfigSchema(q execQuerier) error {
 	return nil
 }
 
+// seedTimeout bounds the seeding, which waits for the row lock before the listener opens.
+var seedTimeout = 30 * time.Second
+
 // lockBenchmarkSettings begins a transaction holding the row lock of the benchmark settings, which
 // serialises seeding and the fresh mark. Read committed: each later statement sees what the
 // previous lock holder committed.
@@ -621,9 +624,11 @@ func (db *DB) lockBenchmarkSettings(ctx context.Context) (*sql.Tx, error) {
 }
 
 // SeedBenchmarkTasksIfEmpty inserts the default task configs only when the table is empty, and
-// clears the fresh mark with them. Safe to call on every startup — a no-op after the first run.
+// clears the fresh mark, also when the table already holds tasks, which it leaves untouched. Safe to
+// call on every startup.
 func (db *DB) SeedBenchmarkTasksIfEmpty(defaults []benchmark.BenchmarkTaskConfig) error {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), seedTimeout)
+	defer cancel()
 	tx, err := db.lockBenchmarkSettings(ctx)
 	if err != nil {
 		return err
@@ -635,7 +640,7 @@ func (db *DB) SeedBenchmarkTasksIfEmpty(defaults []benchmark.BenchmarkTaskConfig
 		return fmt.Errorf("failed to count benchmark task configs: %w", err)
 	}
 	if count > 0 {
-		return nil
+		defaults = nil
 	}
 	for _, cfg := range defaults {
 		criteriaJSON, err := json.Marshal(cfg.JudgeCriteria)
@@ -659,7 +664,9 @@ func (db *DB) SeedBenchmarkTasksIfEmpty(defaults []benchmark.BenchmarkTaskConfig
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("error committing benchmark task seed: %w", err)
 	}
-	log.Printf("db: seeded %d default benchmark task configs", len(defaults))
+	if len(defaults) > 0 {
+		log.Printf("db: seeded %d default benchmark task configs", len(defaults))
+	}
 	return nil
 }
 
