@@ -2,11 +2,13 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/Izzetee/pipimink/internal/config"
 )
@@ -53,8 +55,12 @@ type getSettingsResponse struct {
 // handleGetSettings returns all settings grouped by category plus provider options.
 // Auth: admin (enforced by middleware)
 func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
+	s.settingsMutex.RLock()
+	settings := s.buildSettingsMap()
+	s.settingsMutex.RUnlock()
+
 	resp := getSettingsResponse{
-		Settings:        s.buildSettingsMap(),
+		Settings:        settings,
 		ProviderOptions: s.buildProviderOptions(),
 	}
 
@@ -82,7 +88,7 @@ type settingChange struct {
 // @Param        X-API-Key  header  string  true  "Admin API key"
 // @Param        request  body  patchSettingsRequest  true  "Settings changes"
 // @Success      200  {object}  getSettingsResponse
-// @Failure      400  {string}  string  "Unknown key or invalid body"
+// @Failure      400  {string}  string  "Unknown key, invalid body or invalid token lifetime settings"
 // @Failure      401  {string}  string  "Unauthorized"
 // @Failure      409  {string}  string  "Configuration is read-only (CONFIG_READONLY=true)"
 // @Router       /admin/settings [patch]
@@ -114,6 +120,15 @@ func (s *Server) handlePatchSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Serialises patches, so that two of them cannot combine into a pair neither one validated.
+	s.settingsMutex.Lock()
+	defer s.settingsMutex.Unlock()
+
+	if err := validateUserTokenTTLChanges(s.config, req.Changes); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
 	// Build env updates map
 	envUpdates := make(map[string]string, len(req.Changes))
 	for _, ch := range req.Changes {
@@ -143,7 +158,44 @@ func (s *Server) handlePatchSettings(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
+// validateUserTokenTTLChanges checks the token lifetime settings of a patch before anything is
+// written: each value is a non-negative duration string, each key appears once, and the pair
+// the patch would produce passes config.ValidateUserTokenTTL.
+func validateUserTokenTTLChanges(cfg *config.Config, changes []settingChange) error {
+	def, max := cfg.UserTokenDefaultTTL, cfg.UserTokenMaxTTL
+	seen := map[string]bool{}
+	for _, ch := range changes {
+		var target *time.Duration
+		switch ch.Key {
+		case "USER_TOKEN_DEFAULT_TTL":
+			target = &def
+		case "USER_TOKEN_MAX_TTL":
+			target = &max
+		default:
+			continue
+		}
+		if seen[ch.Key] {
+			return fmt.Errorf("%s is set more than once", ch.Key)
+		}
+		seen[ch.Key] = true
+		str, ok := ch.Value.(string)
+		if !ok {
+			return fmt.Errorf("%s must be a duration string", ch.Key)
+		}
+		d, err := time.ParseDuration(str)
+		if err != nil || d < 0 {
+			return fmt.Errorf("%s must be a non-negative duration", ch.Key)
+		}
+		*target = d
+	}
+	if len(seen) == 0 {
+		return nil
+	}
+	return config.ValidateUserTokenTTL(def, max)
+}
+
 // buildSettingsMap constructs the settings response from the registry and current config.
+// The caller holds settingsMutex.
 func (s *Server) buildSettingsMap() settingsMapResponse {
 	byCategory := config.RegistryByCategory()
 	toResponses := func(cat config.SettingCategory) []settingResponse {

@@ -340,6 +340,20 @@ Scoring methods:
 | `SELECTION_CACHE_MAX_ENTRIES` | `1000` | Maximum entries before LRU eviction |
 | `SELECTION_CACHE_STATS_LOG_INTERVAL` | `1m` | How often to log hit/miss/eviction summary |
 
+### API token lifetime
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `USER_TOKEN_DEFAULT_TTL` | `2160h` | Lifetime of a personal API token created without `expires_in`. `0` (no expiry) is allowed only when the maximum is `0`; otherwise it must not exceed the maximum. |
+| `USER_TOKEN_MAX_TTL` | `8760h` | Longest lifetime `expires_in` may ask for. `0` means no cap. |
+
+Both take a Go duration. A value that is not a duration, negative or contradicting the other one stops the start; `PATCH /admin/settings` answers `400` and changes nothing. When lowering the maximum below the default, patch both in one request.
+
+Set both variables in the same place. The process environment wins over `.env`, and a PATCH writes only `.env` and the
+running process: if one of the two also comes from the environment, an accepted PATCH can leave a pair that makes the
+next start fail. With Docker Compose the environment is fixed when the container is created, so recreate the container
+after a PATCH (`up -d --force-recreate`) instead of only restarting it.
+
 ### Shutdown
 
 | Variable | Default | Description |
@@ -477,16 +491,28 @@ This setting has no effect on admin endpoints, which always require either an `X
 
 Bearer tokens let scripts and API clients authenticate without going through the OAuth browser flow. They carry the `ppm_` prefix so they are easy to identify in logs and secret scanners.
 
-**Create a token** (requires an active session or an existing Bearer token with admin rights):
+**Create a token.** This needs a signed-in session (OAuth login). A request authenticated by a Bearer token is
+answered with `403 Forbidden`, so a leaked token cannot create further tokens. Sign in at `/auth/login` in the browser
+and send the value of the `pipimink_session` cookie:
 
 ```bash
 curl -X POST http://localhost:8080/auth/tokens \
-  -H "Authorization: Bearer ppm_your-existing-token" \
+  -H "Cookie: pipimink_session=your-session-cookie" \
   -H "Content-Type: application/json" \
-  -d '{"name": "ci-pipeline", "expires_in": "8760h"}'
+  -d '{"name": "ci-pipeline", "expires_in": "720h"}'
 ```
 
-The plaintext token is returned **once** at creation and never stored — copy it immediately.
+The response holds `id`, `token`, `name` and `expiresAt`. The plaintext token is returned **once** at creation and never
+stored — copy it immediately.
+
+**Lifetime.** `expires_in` is optional and takes a Go duration (`720h` is 30 days; there is no `d` unit). It must be
+positive and at most `USER_TOKEN_MAX_TTL` (default `8760h`, one year; `0` means there is no upper limit), otherwise
+the request is answered with `400 Bad Request`. So is a body with unknown fields, `null` as the body or as `expires_in`. Without `expires_in` the token expires after `USER_TOKEN_DEFAULT_TTL` (default `2160h`, 90 days).
+`expiresAt` is `null` only when the default is disabled (both settings `0`). An expired token is answered with
+`401 Unauthorized` on every endpoint that requires a user.
+
+**Upgrading.** Tokens created before lifetimes were introduced have no expiry and keep working until they are revoked.
+To give them one, revoke them and create new ones.
 
 **Use the token in requests:**
 
@@ -504,7 +530,16 @@ curl -H "X-API-Key: your-admin-api-key" \
 
 ### Token management
 
-Navigate to `/console/users` → **API Keys** to view, rotate, and revoke tokens through the UI. Revoked tokens are rejected immediately.
+The console has no page for personal API tokens yet; manage them through the API. List your tokens (with their expiry)
+and revoke one by its `id`:
+
+```bash
+curl -H "Authorization: Bearer ppm_your-token" http://localhost:8080/auth/tokens
+
+curl -X DELETE -H "Authorization: Bearer ppm_your-token" http://localhost:8080/auth/tokens/tok_your-token-id
+```
+
+Revoked tokens are rejected immediately.
 
 ---
 

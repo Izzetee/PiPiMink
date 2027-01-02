@@ -132,6 +132,14 @@ var Registry = []SettingDef{
 		Key: "REQUIRE_AUTH_FOR_CHAT", Category: CategoryServer, Type: SettingTypeToggle,
 		Label: "Require Auth for Chat", Description: "When enabled, chat and API endpoints require authentication (Bearer token or X-API-Key). When disabled, unauthenticated requests are allowed.",
 	},
+	{
+		Key: "USER_TOKEN_DEFAULT_TTL", Category: CategoryServer, Type: SettingTypeDuration,
+		Label: "Default Token Lifetime", Description: "Lifetime of a personal API token created without expires_in. Go duration format (e.g., 2160h). 0 means no expiry and is allowed only with a maximum of 0.",
+	},
+	{
+		Key: "USER_TOKEN_MAX_TTL", Category: CategoryServer, Type: SettingTypeDuration,
+		Label: "Max Token Lifetime", Description: "Longest lifetime a personal API token can be requested with. Go duration format (e.g., 8760h). 0 means no cap.",
+	},
 
 	// ── Benchmarking ──
 	{
@@ -230,6 +238,10 @@ func GetSettingValue(cfg *Config, key string) interface{} {
 		return cfg.Port
 	case "REQUIRE_AUTH_FOR_CHAT":
 		return cfg.RequireAuthForChat
+	case "USER_TOKEN_DEFAULT_TTL":
+		return cfg.UserTokenDefaultTTL.String()
+	case "USER_TOKEN_MAX_TTL":
+		return cfg.UserTokenMaxTTL.String()
 	// Benchmarking
 	case "BENCHMARK_ENABLED":
 		return cfg.BenchmarkEnabled
@@ -328,6 +340,18 @@ func SetSettingValue(cfg *Config, key string, value interface{}) error {
 			return fmt.Errorf("invalid boolean for %s: %w", key, err)
 		}
 		cfg.RequireAuthForChat = b
+	case "USER_TOKEN_DEFAULT_TTL":
+		d, err := time.ParseDuration(strVal)
+		if err != nil {
+			return fmt.Errorf("invalid duration for %s: %w", key, err)
+		}
+		cfg.UserTokenDefaultTTL = d
+	case "USER_TOKEN_MAX_TTL":
+		d, err := time.ParseDuration(strVal)
+		if err != nil {
+			return fmt.Errorf("invalid duration for %s: %w", key, err)
+		}
+		cfg.UserTokenMaxTTL = d
 	// Benchmarking
 	case "BENCHMARK_ENABLED":
 		b, err := parseBoolValue(value)

@@ -31,6 +31,23 @@ definitions:
       step:
         type: number
     type: object
+  database.UserAPITokenRow:
+    properties:
+      createdAt:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: string
+      lastUsedAt:
+        type: string
+      name:
+        type: string
+      revoked:
+        type: boolean
+      userId:
+        type: string
+    type: object
   models.ChatRequest:
     properties:
       message:
@@ -63,6 +80,30 @@ definitions:
       providerName:
         type: string
     type: object
+  server.createTokenRequest:
+    properties:
+      expires_in:
+        description: Go duration string; absent or empty means the default lifetime.
+        type: string
+      name:
+        type: string
+    type: object
+  server.createTokenResponse:
+    properties:
+      expiresAt:
+        description: null for a token without expiry
+        format: date-time
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      name:
+        type: string
+      token:
+        type: string
+    required:
+    - expiresAt
+    type: object
   server.getSettingsResponse:
     properties:
       providerOptions:
@@ -71,6 +112,19 @@ definitions:
         type: array
       settings:
         $ref: '#/definitions/server.settingsMapResponse'
+    type: object
+  server.logEntry:
+    properties:
+      category:
+        type: string
+      model:
+        type: string
+      ok:
+        type: boolean
+      score:
+        type: number
+      task:
+        type: string
     type: object
   server.modelConfigResponse:
     properties:
@@ -93,6 +147,35 @@ definitions:
         type: string
       name:
         type: string
+    type: object
+  server.operationState:
+    properties:
+      completed:
+        type: integer
+      completedTasks:
+        type: integer
+      currentModel:
+        type: string
+      currentTask:
+        type: string
+      failedModels:
+        items:
+          type: string
+        type: array
+      logEntries:
+        items:
+          $ref: '#/definitions/server.logEntry'
+        type: array
+      startedAt:
+        type: string
+      status:
+        description: '"running", "completed", "failed"'
+        type: string
+      total:
+        type: integer
+      totalTasks:
+        description: Task-level progress (benchmark only)
+        type: integer
     type: object
   server.patchSettingsRequest:
     properties:
@@ -217,20 +300,6 @@ info:
   title: PiPiMink API
   version: "1.0"
 paths:
-  /admin:
-    get:
-      description: Serves the admin web interface for model discovery, tagging, and
-        benchmarking.
-      produces:
-      - text/html
-      responses:
-        "200":
-          description: HTML page
-          schema:
-            type: string
-      summary: Admin UI
-      tags:
-      - admin
   /admin/api-keys/{envVarName}:
     delete:
       consumes:
@@ -339,7 +408,7 @@ paths:
           schema:
             $ref: '#/definitions/server.getSettingsResponse'
         "400":
-          description: Unknown key or invalid body
+          description: Unknown key, invalid body or invalid token lifetime settings
           schema:
             type: string
         "401":
@@ -353,6 +422,101 @@ paths:
       summary: Update settings
       tags:
       - admin
+  /auth/tokens:
+    get:
+      parameters:
+      - description: Bearer token (alternative to a session)
+        in: header
+        name: Authorization
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/database.UserAPITokenRow'
+            type: array
+        "400":
+          description: No user account
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Error listing tokens
+          schema:
+            type: string
+      summary: List own API tokens
+      tags:
+      - auth
+    post:
+      consumes:
+      - application/json
+      description: Needs a signed-in session; a Bearer token cannot create tokens.
+        The body is optional. Without expires_in the token gets the default lifetime
+        (USER_TOKEN_DEFAULT_TTL). The token value is returned only once.
+      parameters:
+      - description: Token name and requested lifetime
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/server.createTokenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/server.createTokenResponse'
+        "400":
+          description: Invalid body or expires_in, or no user account
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "403":
+          description: Authenticated by a Bearer token
+          schema:
+            type: string
+        "500":
+          description: Error creating token
+          schema:
+            type: string
+      summary: Create an API token
+      tags:
+      - auth
+  /auth/tokens/{id}:
+    delete:
+      parameters:
+      - description: Token ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Bearer token (alternative to a session)
+        in: header
+        name: Authorization
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Token not found or not owned by user
+          schema:
+            type: string
+      summary: Revoke an API token
+      tags:
+      - auth
   /benchmarks/leaderboard:
     get:
       description: Returns all models with benchmark scores, sorted by average score
@@ -436,6 +600,82 @@ paths:
       summary: List available models
       tags:
       - models
+  /models/{name}:
+    delete:
+      consumes:
+      - application/json
+      description: Permanently deletes a model and all its benchmarks, tags, and analytics.
+      parameters:
+      - description: Model name (URL-encoded)
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Admin API Key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: source field required
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete a model
+      tags:
+      - models
+      - admin
+  /models/{name}/benchmark-results:
+    get:
+      description: Returns individual task-level benchmark results for the specified
+        model.
+      parameters:
+      - description: Model name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Provider source
+        in: query
+        name: source
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Model not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get model benchmark results
+      tags:
+      - models
   /models/{name}/benchmarks:
     get:
       description: Returns average benchmark scores per category for the specified
@@ -512,6 +752,54 @@ paths:
       tags:
       - models
       - admin
+  /models/{name}/reset:
+    post:
+      consumes:
+      - application/json
+      description: Clears tags, benchmarks, and analytics for a model but keeps the
+        model entry.
+      parameters:
+      - description: Model name (URL-encoded)
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Admin API Key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      - description: source field required
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Reset a model
+      tags:
+      - models
+      - admin
   /models/benchmark:
     post:
       description: 'Runs capability benchmarks against enabled models. Optional query
@@ -550,6 +838,32 @@ paths:
               type: string
             type: object
       summary: Run model benchmarks
+      tags:
+      - models
+      - admin
+  /models/benchmark/status:
+    get:
+      description: Returns the progress of the current or last benchmark operation.
+      parameters:
+      - description: Admin API Key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.operationState'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get benchmark operation status
       tags:
       - models
       - admin
@@ -619,6 +933,32 @@ paths:
               type: string
             type: object
       summary: Tag selected models
+      tags:
+      - models
+      - admin
+  /models/tag/status:
+    get:
+      description: Returns the progress of the current or last tagging operation.
+      parameters:
+      - description: Admin API Key
+        in: header
+        name: X-API-Key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.operationState'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get tagging operation status
       tags:
       - models
       - admin

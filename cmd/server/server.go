@@ -66,6 +66,7 @@ type Server struct {
 	modelCollection    *models.ModelCollection
 	modelMutex         sync.RWMutex
 	providerMutex      sync.RWMutex
+	settingsMutex      sync.RWMutex // serialises settings patches; read lock for values used together
 	providerTestInfo   map[string]*ProviderTestInfo
 	httpMetrics        *httpMetrics
 	tagOperation       *operationState

@@ -22,26 +22,6 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/admin": {
-            "get": {
-                "description": "Serves the admin web interface for model discovery, tagging, and benchmarking.",
-                "produces": [
-                    "text/html"
-                ],
-                "tags": [
-                    "admin"
-                ],
-                "summary": "Admin UI",
-                "responses": {
-                    "200": {
-                        "description": "HTML page",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
         "/admin/api-keys/{envVarName}": {
             "put": {
                 "description": "Creates or updates a vault entry in .env. The name must match ^[A-Z][A-Z0-9_]*$ and must not be a reserved PiPiMink name. Answers 409 when CONFIG_READONLY is set.",
@@ -199,7 +179,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Unknown key or invalid body",
+                        "description": "Unknown key, invalid body or invalid token lifetime settings",
                         "schema": {
                             "type": "string"
                         }
@@ -212,6 +192,149 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "Configuration is read-only (CONFIG_READONLY=true)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/tokens": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "List own API tokens",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer token (alternative to a session)",
+                        "name": "Authorization",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/database.UserAPITokenRow"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "No user account",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Error listing tokens",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Needs a signed-in session; a Bearer token cannot create tokens. The body is optional. Without expires_in the token gets the default lifetime (USER_TOKEN_DEFAULT_TTL). The token value is returned only once.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Create an API token",
+                "parameters": [
+                    {
+                        "description": "Token name and requested lifetime",
+                        "name": "request",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/server.createTokenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/server.createTokenResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid body or expires_in, or no user account",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "Authenticated by a Bearer token",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Error creating token",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/tokens/{id}": {
+            "delete": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Revoke an API token",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Token ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bearer token (alternative to a session)",
+                        "name": "Authorization",
+                        "in": "header"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Token not found or not owned by user",
                         "schema": {
                             "type": "string"
                         }
@@ -401,6 +524,45 @@ const docTemplate = `{
                 }
             }
         },
+        "/models/benchmark/status": {
+            "get": {
+                "description": "Returns the progress of the current or last benchmark operation.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "models",
+                    "admin"
+                ],
+                "summary": "Get benchmark operation status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API Key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.operationState"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/models/discover": {
             "post": {
                 "description": "Queries each configured provider for its model list and registers any new models (no tagging).",
@@ -501,6 +663,45 @@ const docTemplate = `{
                 }
             }
         },
+        "/models/tag/status": {
+            "get": {
+                "description": "Returns the progress of the current or last tagging operation.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "models",
+                    "admin"
+                ],
+                "summary": "Get tagging operation status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Admin API Key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.operationState"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/models/update": {
             "post": {
                 "description": "Triggers an update of model information from all configured sources",
@@ -536,6 +737,118 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/models/{name}": {
+            "delete": {
+                "description": "Permanently deletes a model and all its benchmarks, tags, and analytics.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "models",
+                    "admin"
+                ],
+                "summary": "Delete a model",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Model name (URL-encoded)",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Admin API Key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "source field required",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/models/{name}/benchmark-results": {
+            "get": {
+                "description": "Returns individual task-level benchmark results for the specified model.",
+                "tags": [
+                    "models"
+                ],
+                "summary": "Get model benchmark results",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Model name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Provider source",
+                        "name": "source",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Model not found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -633,6 +946,76 @@ const docTemplate = `{
                         "schema": {
                             "type": "object",
                             "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/models/{name}/reset": {
+            "post": {
+                "description": "Clears tags, benchmarks, and analytics for a model but keeps the model entry.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "models",
+                    "admin"
+                ],
+                "summary": "Reset a model",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Model name (URL-encoded)",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Admin API Key",
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "source field required",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     },
                     "400": {
@@ -1153,6 +1536,32 @@ const docTemplate = `{
                 }
             }
         },
+        "database.UserAPITokenRow": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lastUsedAt": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "revoked": {
+                    "type": "boolean"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
         "models.ChatRequest": {
             "type": "object",
             "properties": {
@@ -1202,6 +1611,41 @@ const docTemplate = `{
                 }
             }
         },
+        "server.createTokenRequest": {
+            "type": "object",
+            "properties": {
+                "expires_in": {
+                    "description": "Go duration string; absent or empty means the default lifetime.",
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.createTokenResponse": {
+            "type": "object",
+            "required": [
+                "expiresAt"
+            ],
+            "properties": {
+                "expiresAt": {
+                    "description": "null for a token without expiry",
+                    "type": "string",
+                    "format": "date-time",
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
         "server.getSettingsResponse": {
             "type": "object",
             "properties": {
@@ -1213,6 +1657,26 @@ const docTemplate = `{
                 },
                 "settings": {
                     "$ref": "#/definitions/server.settingsMapResponse"
+                }
+            }
+        },
+        "server.logEntry": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "ok": {
+                    "type": "boolean"
+                },
+                "score": {
+                    "type": "number"
+                },
+                "task": {
+                    "type": "string"
                 }
             }
         },
@@ -1247,6 +1711,49 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                }
+            }
+        },
+        "server.operationState": {
+            "type": "object",
+            "properties": {
+                "completed": {
+                    "type": "integer"
+                },
+                "completedTasks": {
+                    "type": "integer"
+                },
+                "currentModel": {
+                    "type": "string"
+                },
+                "currentTask": {
+                    "type": "string"
+                },
+                "failedModels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "logEntries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.logEntry"
+                    }
+                },
+                "startedAt": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "\"running\", \"completed\", \"failed\"",
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "totalTasks": {
+                    "description": "Task-level progress (benchmark only)",
+                    "type": "integer"
                 }
             }
         },
