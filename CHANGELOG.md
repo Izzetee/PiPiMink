@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `POST /auth/tokens` accepts `expires_in` and returns `expiresAt`.
+- Settings `USER_TOKEN_DEFAULT_TTL` (default `2160h`) and `USER_TOKEN_MAX_TTL` (default `8760h`).
+- Swagger documentation of the token endpoints.
+
+### Changed
+
+- **Upgrade note:** new personal API tokens expire after 90 days by default. Tokens created before keep no expiry;
+  revoke and recreate them to give them one.
+- `POST /auth/tokens` answers `400` to a body it cannot decode instead of creating a token with default values.
+
 ## [0.8.2] — Go Security Update
 
 ### Security

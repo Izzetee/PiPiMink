@@ -73,7 +73,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 7. Docs and changelog
 
-- [ ] 7.1 `SETUP.md` "Creating Bearer tokens" and the upgrade note (D4, D6), the configuration reference rows, the two
+- [x] 7.1 `SETUP.md` "Creating Bearer tokens" and the upgrade note (D4, D6), the configuration reference rows, the two
   names in `.env.example` with their defaults as comments, `CHANGELOG.md` entry under `[Unreleased]`; check:
   `npx markdownlint-cli2 "**/*.md" "#node_modules"` passes and `grep -c 'USER_TOKEN_DEFAULT_TTL' .env.example SETUP.md`
   prints at least `1` per file
