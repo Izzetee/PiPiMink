@@ -57,6 +57,10 @@ func (s *Scorer) Score(ctx context.Context, task Task, response string) float64 
 // scoreDeterministic returns 1.0 when the response contains the expected answer
 // (case-insensitive substring match), 0.0 otherwise.
 func (s *Scorer) scoreDeterministic(expected, response string) float64 {
+	return containsExpected(expected, response)
+}
+
+func containsExpected(expected, response string) float64 {
 	if strings.Contains(strings.ToLower(response), strings.ToLower(expected)) {
 		return 1.0
 	}
