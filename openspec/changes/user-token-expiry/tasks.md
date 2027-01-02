@@ -39,7 +39,7 @@ The build runs in the Dark Factory (DF) project `PPM` with the personas of `docs
 
 ## 3. Settings PATCH
 
-- [ ] 3.1 Test first: `cmd/server/settings_handlers_test.go` (spec "Lifetime settings are consistent" scenarios "PATCH
+- [x] 3.1 Test first: `cmd/server/settings_handlers_test.go` (spec "Lifetime settings are consistent" scenarios "PATCH
   that breaks the rule", "PATCH with a value that is not a duration" and "PATCH of both values": `400` with unchanged
   values and an unchanged file, `200` for the valid pair), then the validation in `handlePatchSettings` that parses
   every value, rejects a duplicate key and applies the pair rule before `.env` is written (D1); check: the named tests
