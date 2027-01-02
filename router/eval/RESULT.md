@@ -141,6 +141,8 @@ All four builds finished. Times vary on the shared hardware (an earlier `tract-o
 
 #### Crates that run or link at build time
 
+The lists below are of the `linux/amd64` trees.
+
 `links` in the four buildable trees: only `rayon-core` 1.13.0. `candle-onnx` adds `prettyplease` 0.3.2; `ort` has
 `openssl-sys` 0.9.119 and `ort-sys`.
 
@@ -186,12 +188,14 @@ Added after the owner named the SentencePiece file as the tokenizer. Same sandbo
 | `kitoken` 0.11.1 (`std`, `convert-sentencepiece`, `normalization`) with `rten` 0.28.0 | builds without a C compiler, reads a SentencePiece model file |
 
 - The tree of `kitoken` with `rten` (91 crates on `linux/amd64`, 104 on all platforms) passes the licence step and needs
-  no `protoc`. `links`: `prettyplease` 0.2.37 and `rayon-core` 1.13.0.
-- Build scripts: `anyhow`, `crossbeam-deque`, `crossbeam-epoch`, `crossbeam-utils`, `getrandom`, `libc`,
+  no `protoc`.
+- `links` (`linux/amd64`): `prettyplease` 0.2.37 and `rayon-core` 1.13.0; the tree for all platforms adds
+  `wasm-bindgen-shared` 0.2.132.
+- Build scripts (`linux/amd64`): `anyhow`, `crossbeam-deque`, `crossbeam-epoch`, `crossbeam-utils`, `getrandom`, `libc`,
   `prettyplease`, `proc-macro2`, `quote`, `rayon-core`, `rustix`, `sentencepiece-model` (compiles its own `.proto` files
   with `protox`), `serde_core`, `target-features`, `thiserror` 1.0.69 and 2.0.32, `typeid`. No network call was found in
   them.
-- Procedural macros: `derive_more-impl`, `logos-derive`, `miette-derive`, `multiversion-macros`, `prost-derive`,
+- Procedural macros (`linux/amd64`): `derive_more-impl`, `logos-derive`, `miette-derive`, `multiversion-macros`, `prost-derive`,
   `thiserror-impl`.
 - Clean release build: tree peak 1271 MiB, largest process 989 MiB, 175 s, `target/` 286 MiB.
 
@@ -210,9 +214,9 @@ reference library (owner: id = piece id + 1, 0 before and 2 after the text).
 
 #### Format
 
-*From arithmetic on an unconfirmed vocabulary:* 250000 entries of 384 numbers of 4 bytes are already
-384 MB, above the 160 MiB of D17. So the file that counts would be an **int8 ONNX** file (read by `rten` or
-`tract-onnx`), not a safetensors file.
+*From arithmetic on an unconfirmed vocabulary:* 250000 entries of 384 numbers of 4 bytes are already 384 MB, above the
+160 MiB of D17. This excludes an FP32 export, not safetensors as a format, which can hold int8 too; no other export was
+examined. The candidate the owner chose is the **int8 ONNX** file (read by `rten` or `tract-onnx`).
 
 ### Sheet
 
@@ -221,7 +225,7 @@ The first sheet named two candidates from memory; candidate 1 was `intfloat/mult
 ### Owner's answer
 
 The owner approved `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. The values are his, read on the model
-page; the sandbox cannot check them.
+page; the sandbox cannot check the page. Sizes and checksums of the delivered files are checked under "Delivery".
 
 | Fact | Value |
 | --- | --- |
@@ -232,30 +236,50 @@ page; the sandbox cannot check them.
 | Tokenizer file | `sentencepiece.bpe.model`, 5069051 bytes (`tokenizer.json` is not used) |
 | Its SHA-256 | `cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865` |
 | Size together | 123481449 bytes (117.8 MiB), within 160 MiB |
+| Page host | `huggingface.co` |
+| File host | `us.aws.cdn.hf.co`, for both files |
+| Place of delivery | the project's own container registry (see "Delivery") |
 
 Reported by the owner from outside the sandbox (Linux, Python), not checked here: the tokenizer adds 58 MiB and the
 model 134 MiB of memory; with the input cut to 128 tokens p50 is 18 ms on 2 CPUs (short prompts 3 ms), 512 tokens took
 94 ms. He asks to cut the input to 128 tokens.
 
-| Page host | `huggingface.co` |
-| File host | `us.aws.cdn.hf.co`, for both files |
-| Place of delivery | the project's own container registry, as proposed; its digest is not known yet |
+Also reported by him about the weights file, to be checked again in 2.9: standard ONNX only, opset 14, no custom
+operator; inputs `input_ids`, `attention_mask` and `token_type_ids`; output `last_hidden_state`, of which the mean is
+taken. Token ids are the piece id plus 1, with 0 before and 2 after the text.
 
 **Task 2.8 is met:** the facts of one candidate and the place are complete.
 
-### What the owner decided for the next tasks
+### Owner decision of 2027-01-02: delivery
 
-- **No download in the sandbox and no host request.** H5 is dropped; the two hosts above are recorded only.
-- The owner has fetched both files and reports that both checksums match. He will put them into the project's container
-  registry and into the sandbox image:
-  `/opt/models/paraphrase-multilingual-MiniLM-L12-v2/model.onnx` and `sentencepiece.bpe.model` in the same folder.
-- Tasks 2.9 and 2.9b read the files from that folder and check the SHA-256. CI fetches them from the registry later.
-- The other tasks go on; he will say when the image is there.
+The plan was changed accordingly (`design.md` D17, `tasks.md`).
 
-Reported by him about the weights file, to be checked again in 2.9: standard ONNX only, opset 14, no custom operator;
-inputs `input_ids`, `attention_mask` and `token_type_ids`; output `last_hidden_state`, of which the mean is taken. Token
-ids are the piece id plus 1, with 0 before and 2 after the text. The input is cut to 128 tokens.
+- No model host is opened and nothing is downloaded from one in the sandbox. H5 as first written is dropped; the two
+  model hosts above are a record only.
+- The files reach the sandbox in the pinned image and CI through the registry artifact below. The first CI run proves the
+  fetch, before M1 starts. b2 and c2 may therefore win in M0.
 
-**Differs from the approved change:** D17 and task 2.9b prove delivery in a sandbox run that has no copy of the file,
-through `scripts/router-check.sh --fetch-model`. An image that holds the files does not give that proof. D17 makes b2 and
-c2 not shippable without it, so this has to be settled before task 2.9b.
+### Delivery
+
+Reported by the owner, not checked here:
+
+| Fact | Value |
+| --- | --- |
+| Place | `ghcr.io/izzetee/pipimink-router-model`, readable without a login, tag `minilm-l12-v2-e8f8c21` |
+| Manifest digest | `sha256:001293aaf779683805d556eeeda986c8885116989258b12e911d738fa672e05d` (Docker manifest v2) |
+| Layer | one `tar.gz`, 78275803 bytes, `sha256:a926bef3fad9f991b278851c3f880b582b11ee05ebd557e681191ebdd79bec8d` |
+| Its content | `model.onnx`, `sentencepiece.bpe.model`, `LICENSE`, `NOTICE` |
+| Hosts | `ghcr.io` (anonymous token, manifest, layer); the layer redirects to `pkg-containers.githubusercontent.com`, which gets no token |
+| Sandbox | the pinned image holds the four files in `/opt/models/paraphrase-multilingual-MiniLM-L12-v2/` |
+
+Checked here on 2027-01-02: the folder is in the sandbox. Size and SHA-256 of the two model files equal the approved
+values (`model.onnx` is the weights file).
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `model.onnx` | 118412398 | `783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672` |
+| `sentencepiece.bpe.model` | 5069051 | `cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865` |
+| `LICENSE` | 11358 | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` |
+| `NOTICE` | 348 | `d8dd37497a7b63310734a5e789d5539c9e4f35295864f327fc53b576f735ebbf` |
+
+The registry was not contacted from here, so place, digests and layer are unchecked.
