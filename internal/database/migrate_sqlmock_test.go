@@ -132,7 +132,7 @@ func TestMigrate_RetryAfterFailureAppliesBaseline(t *testing.T) {
 	mock.ExpectCommit()
 	mock.ExpectQuery("").WillReturnRows(version(2)) // goose reads the new version
 	mock.ExpectQuery("").WillReturnRows(row(true))  // unlock
-	mock.ExpectQuery("").WillReturnRows(row(true)) // to_regclass
+	mock.ExpectQuery("").WillReturnRows(row(true))  // to_regclass
 	mock.ExpectQuery("").WillReturnRows(version(2))
 	// mark the new installation: lock the settings row, then update it
 	mock.ExpectBegin()
