@@ -146,6 +146,8 @@ One list; the `local-checks` spec, the project rules and this file say the same.
 | `proxy.golang.org` | Go modules (`GOPROXY`, no direct fallback) |
 | `sum.golang.org` | Go checksum database |
 | `registry.npmjs.org` | `npm ci`, lockfile updates; the lockfiles resolve only to this host |
+| `index.crates.io` | index of the Rust crates for `cargo build`, `cargo test` and `cargo clippy` with `--locked` |
+| `static.crates.io` | download of these crates |
 
 No other host. Not needed: GitHub (Git goes through the Git proxy; CI is read through DF tools), model provider hosts
 (the gateway's inference endpoint), container registries (DF pulls the image).
@@ -156,8 +158,8 @@ No other host. Not needed: GitHub (Git goes through the Git proxy; CI is read th
 - **Known candidate**: the Go module proxy can redirect a module download to a storage host of its operator;
   `go mod tidy -diff` needs the test dependencies of dependencies, which a cold cache has not downloaded yet. If the
   first cold-cache run shows `fail go-mod-tidy` because of a blocked storage host, that is the proof the rule asks for.
-- **Cargo hosts** (`index.crates.io`, `static.crates.io`) join the contract with the first change that adds Rust code,
-  not before.
+- **Cargo hosts**: exactly the two of the table, allowed since 2027-01 for `router-decision-api`; no `crates.io` web host
+  and no `github.com`, so a git dependency fails.
 - Harness telemetry hosts get instance deny rules (owner).
 
 ## Forge credential: open, owner decision
