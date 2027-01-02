@@ -122,3 +122,39 @@ has one. Static musl and arm64 builds then need a C cross compiler in CI; that w
 - `webpki-roots` 1.0.12 (built-in certificates) is licensed CDLA-Permissive-2.0, which is not on the list. The system
   certificates avoid it.
 - The probes made one request to a closed local port. No TLS handshake was run with any provider.
+
+## Task 2.4a: memory of the snapshot
+
+D8 gives the active and the next snapshot 96 MiB together. Measured in the sandbox (`linux/amd64`, glibc, release
+profile of `cargo build --release`), one fresh process per case. "Growth" is the peak resident memory (`VmHWM`) minus
+the resident memory before the first load (`VmRSS`); it includes the input that is being read. "Held" loads one document
+first, drops its bytes, keeps the snapshot and then loads the case. The program that generated and measured the documents
+was temporary and is not in the repository. arm64 and musl, whose allocator differs, were not measured.
+
+Largest valid documents, each padded to 16 MiB; "held" holds a snapshot of the same document:
+
+| Case | Models | Growth alone | Growth held |
+| --- | --- | --- | --- |
+| 2 × 64 tags of 2 characters | 20000 | 31 MiB | 45 MiB |
+| 2 × 64 empty tags | 20000 | 25 MiB | 32 MiB |
+| 2 × 64 tags of 64 characters | 1900 | 32 MiB | 47 MiB |
+| 1 result per model | 20000 | 36 MiB | 55 MiB |
+| 9 results per model | 16800 | 37 MiB | 57 MiB |
+| 57 results per model | 2900 | 38 MiB | 61 MiB |
+| 2 × 64 tags of 2 characters and 2 results | 18400 | 43 MiB | 69 MiB |
+| model names of 200 characters, 10000 client names of 128 | 20000 | 31 MiB | 45 MiB |
+
+Rejected documents and documents with a large unknown field; "held" holds the largest snapshot above (tags and results,
+27 MiB resident):
+
+| Case | Answer | Growth alone | Growth held |
+| --- | --- | --- | --- |
+| one tag list of 5.6 million entries | `too many entries` | 16 MiB | 43 MiB |
+| data after a large document (14 MiB) | `data after the document` | 14 MiB | 43 MiB |
+| unknown list of numbers | loads | 16 MiB | 43 MiB |
+| unknown string with an escape | loads | 32 MiB | 59 MiB |
+| unknown list of objects with 20000 keys each | loads | 17 MiB | 43 MiB |
+| 125 nested unknown objects with 14909 keys each | loads | 52 MiB | 78 MiB |
+
+No case misses the target. The nested case reached 115 MiB alone while the first pass kept every key of the enclosing
+objects; it keeps a hash of each key now.

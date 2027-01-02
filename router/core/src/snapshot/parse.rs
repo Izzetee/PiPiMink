@@ -4,12 +4,18 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::fmt;
+use std::hash::{BuildHasher, RandomState};
 use std::marker::PhantomData;
 
+use serde::Deserialize;
 use serde::de::value::MapAccessDeserializer;
-use serde::de::{Deserialize, Deserializer, Error, MapAccess, SeqAccess, Visitor};
+use serde::de::{Deserializer, Error, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
-use super::{Document, ErrorKind, Place, SCHEMA, SnapshotError};
+use super::{
+    BenchmarkResult, CategoryEntry, Document, ErrorKind, MAX_CATEGORIES, MAX_CLIENTS, MAX_MODELS,
+    MAX_PROFILE_MODELS, MAX_PROFILES, MAX_TAG_CHARS, MAX_TAGS, MAX_TERMS, Model, Place, Profile,
+    SCHEMA, SnapshotError, Timestamp,
+};
 
 /// The longest document in bytes.
 pub const MAX_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
@@ -17,8 +23,13 @@ pub const MAX_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
 /// How many objects and lists may be inside each other, the document included. It is the limit of `serde_json`.
 pub const MAX_DEPTH: usize = 127;
 
+/// The most keys of any object, also of one that is ignored: as many as there may be models.
+const MAX_KEYS: usize = MAX_MODELS;
+
 const REPEATED_KEY: &str = "repeated key";
-pub(super) const INVALID_TIME: &str = "invalid time";
+const INVALID_TIME: &str = "invalid time";
+const TOO_MANY: &str = "too many entries";
+const TOO_LONG: &str = "text too long";
 
 impl Document {
     /// Reads the types. `validate` checks the rules of D14 on them.
@@ -45,8 +56,15 @@ impl Document {
         if schema != SCHEMA {
             return Err(fail(ErrorKind::UnsupportedSchema));
         }
-        let Object(document) = read(text)?;
-        Ok(document)
+        let Object(wire) = read::<Object<DocumentWire>>(text)?;
+        Ok(Self {
+            schema: wire.schema,
+            default_profile: wire.default_profile,
+            profiles: wire.profiles,
+            clients: wire.clients,
+            models: wire.models,
+            categories: wire.categories,
+        })
     }
 }
 
@@ -67,6 +85,8 @@ fn convert(error: &serde_json::Error) -> SnapshotError {
         ("invalid type", ErrorKind::WrongType),
         ("invalid value", ErrorKind::OutOfRange),
         (INVALID_TIME, ErrorKind::InvalidTime),
+        (TOO_MANY, ErrorKind::TooMany),
+        (TOO_LONG, ErrorKind::TooLong),
         ("number out of range", ErrorKind::NumberOutOfRange),
         ("recursion limit exceeded", ErrorKind::TooDeep),
         ("trailing characters", ErrorKind::TrailingData),
@@ -81,7 +101,7 @@ fn convert(error: &serde_json::Error) -> SnapshotError {
     SnapshotError::new(kind, place)
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Deserialize)]
 struct Header {
     schema: u64,
 }
@@ -109,26 +129,188 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
     }
 }
 
-/// A map whose values are objects; none of them is read from a list.
-pub(super) fn object_map<'de, D: Deserializer<'de>, V: Deserialize<'de>>(
-    deserializer: D,
-) -> Result<BTreeMap<String, V>, D::Error> {
-    let map = BTreeMap::<String, Object<V>>::deserialize(deserializer)?;
-    Ok(map.into_iter().map(|(k, Object(v))| (k, v)).collect())
+// The private twins of the public types. A value of the document reaches a public type only through them.
+
+#[derive(Deserialize)]
+struct DocumentWire {
+    schema: u64,
+    default_profile: String,
+    #[serde(deserialize_with = "map::<_, Object<ProfileWire>, _, MAX_PROFILES>")]
+    profiles: BTreeMap<String, Profile>,
+    #[serde(deserialize_with = "map::<_, String, _, MAX_CLIENTS>")]
+    clients: BTreeMap<String, String>,
+    #[serde(deserialize_with = "map::<_, Object<ModelWire>, _, MAX_MODELS>")]
+    models: BTreeMap<String, Model>,
+    #[serde(deserialize_with = "map::<_, Object<CategoryWire>, _, MAX_CATEGORIES>")]
+    categories: BTreeMap<String, CategoryEntry>,
 }
 
-/// For a field that may be `null` but not missing.
-pub(super) fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
-    deserializer: D,
-) -> Result<Option<T>, D::Error> {
-    Option::deserialize(deserializer)
+#[derive(Deserialize)]
+struct ProfileWire {
+    #[serde(deserialize_with = "list::<_, MAX_PROFILE_MODELS>")]
+    models: Vec<String>,
+    default_model: String,
+    reasoning_effort: String,
 }
 
-/// For a field that may be missing but not `null`.
-pub(super) fn present_option<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+#[derive(Deserialize)]
+struct ModelWire {
+    #[serde(deserialize_with = "tags")]
+    strengths: Box<str>,
+    #[serde(deserialize_with = "tags")]
+    weaknesses: Box<str>,
+    #[serde(deserialize_with = "map::<_, Object<ResultWire>, _, MAX_CATEGORIES>")]
+    benchmarks: BTreeMap<String, BenchmarkResult>,
+}
+
+#[derive(Deserialize)]
+struct ResultWire {
+    score: f64,
+    margin: f64,
+    results: u64,
+    // `null`, but not missing.
+    #[serde(deserialize_with = "Option::deserialize")]
+    latency_ms: Option<u32>,
+    #[serde(deserialize_with = "time")]
+    last_run_at: Timestamp,
+}
+
+#[derive(Deserialize)]
+struct CategoryWire {
+    #[serde(default, deserialize_with = "terms")]
+    terms: Option<Vec<String>>,
+}
+
+impl From<Object<ProfileWire>> for Profile {
+    fn from(Object(wire): Object<ProfileWire>) -> Self {
+        Self {
+            models: wire.models,
+            default_model: wire.default_model,
+            reasoning_effort: wire.reasoning_effort,
+        }
+    }
+}
+
+impl From<Object<ModelWire>> for Model {
+    fn from(Object(wire): Object<ModelWire>) -> Self {
+        Self {
+            strengths: wire.strengths,
+            weaknesses: wire.weaknesses,
+            benchmarks: wire.benchmarks,
+        }
+    }
+}
+
+impl From<Object<ResultWire>> for BenchmarkResult {
+    fn from(Object(wire): Object<ResultWire>) -> Self {
+        Self {
+            score: wire.score,
+            margin: wire.margin,
+            results: wire.results,
+            latency_ms: wire.latency_ms,
+            last_run_at: wire.last_run_at,
+        }
+    }
+}
+
+impl From<Object<CategoryWire>> for CategoryEntry {
+    fn from(Object(wire): Object<CategoryWire>) -> Self {
+        Self { terms: wire.terms }
+    }
+}
+
+/// A map of at most `MAX` entries; the entry after them is not read.
+fn map<'de, D, V, T, const MAX: usize>(deserializer: D) -> Result<BTreeMap<String, T>, D::Error>
+where
+    D: Deserializer<'de>,
+    V: Deserialize<'de> + Into<T>,
+{
+    struct Entries<V, T, const MAX: usize>(PhantomData<(V, T)>);
+
+    impl<'de, V: Deserialize<'de> + Into<T>, T, const MAX: usize> Visitor<'de> for Entries<V, T, MAX> {
+        type Value = BTreeMap<String, T>;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("an object")
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut entries = BTreeMap::new();
+            while let Some(key) = map.next_key::<String>()? {
+                if entries.len() == MAX {
+                    return Err(A::Error::custom(TOO_MANY));
+                }
+                entries.insert(key, map.next_value::<V>()?.into());
+            }
+            Ok(entries)
+        }
+    }
+
+    deserializer.deserialize_map(Entries::<V, T, MAX>(PhantomData))
+}
+
+/// A list of at most `MAX` strings.
+fn list<'de, D: Deserializer<'de>, const MAX: usize>(
     deserializer: D,
-) -> Result<Option<T>, D::Error> {
-    T::deserialize(deserializer).map(Some)
+) -> Result<Vec<String>, D::Error> {
+    let mut list = Vec::new();
+    deserializer.deserialize_seq(Strings::<_, MAX>(|text: String| {
+        list.push(text);
+        Ok(())
+    }))?;
+    Ok(list)
+}
+
+fn terms<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<String>>, D::Error> {
+    list::<_, MAX_TERMS>(deserializer).map(Some)
+}
+
+fn tags<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Box<str>, D::Error> {
+    let mut joined = String::new();
+    let mut first = true;
+    deserializer.deserialize_seq(Strings::<_, MAX_TAGS>(|tag: String| {
+        if tag.chars().count() > MAX_TAG_CHARS {
+            return Err(TOO_LONG);
+        }
+        if !first {
+            joined.push('\n');
+        }
+        first = false;
+        joined.push_str(&tag.to_lowercase());
+        Ok(())
+    }))?;
+    Ok(joined.into_boxed_str())
+}
+
+/// Hands each string of a list of at most `MAX` to the function; the entry after them is not looked at.
+struct Strings<F, const MAX: usize>(F);
+
+impl<'de, F: FnMut(String) -> Result<(), &'static str>, const MAX: usize> Visitor<'de>
+    for Strings<F, MAX>
+{
+    type Value = ();
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a list")
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(mut self, mut seq: A) -> Result<(), A::Error> {
+        for _ in 0..MAX {
+            let Some(text) = seq.next_element()? else {
+                return Ok(());
+            };
+            (self.0)(text).map_err(A::Error::custom)?;
+        }
+        match seq.next_element::<IgnoredAny>()? {
+            Some(_) => Err(A::Error::custom(TOO_MANY)),
+            None => Ok(()),
+        }
+    }
+}
+
+fn time<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Timestamp, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    Timestamp::parse(&text).ok_or_else(|| D::Error::custom(INVALID_TIME))
 }
 
 /// Reads any value and keeps nothing: no object uses a key twice, no number overflows, the depth is limited.
@@ -177,9 +359,15 @@ impl<'de> Visitor<'de> for WellFormed {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self, A::Error> {
+        // A hash of each key, not the key: the sets of all enclosing objects are held at once. Equal keys always
+        // have equal hashes; two different ones collide about never, and the seed is random.
         let mut keys = HashSet::new();
+        let hasher = RandomState::new();
         while let Some(Key(key)) = map.next_key()? {
-            if !keys.insert(key) {
+            if keys.len() == MAX_KEYS {
+                return Err(A::Error::custom(TOO_MANY));
+            }
+            if !keys.insert(hasher.hash_one(&key)) {
                 return Err(A::Error::custom(REPEATED_KEY));
             }
             map.next_value::<WellFormed>()?;

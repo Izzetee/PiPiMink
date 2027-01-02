@@ -9,65 +9,83 @@ mod validate;
 use std::collections::BTreeMap;
 use std::fmt;
 
-use serde::Deserialize;
-
 pub use error::{ErrorKind, Place, SnapshotError};
 pub use parse::{MAX_DEPTH, MAX_DOCUMENT_BYTES};
 pub use time::Timestamp;
 
-use parse::{object_map, present, present_option};
-
 /// The schema this router reads. It is the first one, so there is no previous version yet.
 pub const SCHEMA: u64 = 1;
 
+// D14 "Validation" with the limits of D3. Reading stops at the limits of entries.
+const MAX_PROFILES: usize = 100;
+const MAX_PROFILE_MODELS: usize = 200;
+const MAX_CLIENTS: usize = 10_000;
+const MAX_MODELS: usize = 20_000;
+/// The seven built-in categories and `MAX_OWN_CATEGORIES`; also the results of one model.
+const MAX_CATEGORIES: usize = 57;
+const MAX_OWN_CATEGORIES: usize = 50;
+const MAX_TERMS: usize = 40;
+const MAX_TAGS: usize = 64;
+const MAX_TAG_CHARS: usize = 64;
+
+// None of these types implements `Deserialize`: `parse` reads them through private twins, so that no code outside
+// this module gets one from outside data without the limits.
+
 /// A parsed document that is not validated yet.
-#[derive(Deserialize)]
 pub struct Document {
     pub schema: u64,
     pub default_profile: String,
-    #[serde(deserialize_with = "object_map")]
     pub profiles: BTreeMap<String, Profile>,
     /// Client name to profile name.
     pub clients: BTreeMap<String, String>,
     /// The available models.
-    #[serde(deserialize_with = "object_map")]
     pub models: BTreeMap<String, Model>,
     /// The active categories.
-    #[serde(deserialize_with = "object_map")]
     pub categories: BTreeMap<String, CategoryEntry>,
 }
 
-#[derive(Deserialize)]
 pub struct Profile {
     pub models: Vec<String>,
     pub default_model: String,
     pub reasoning_effort: String,
 }
 
-#[derive(Deserialize)]
 pub struct Model {
-    pub strengths: Vec<String>,
-    pub weaknesses: Vec<String>,
+    /// The tags in lower case with a line feed between them: one text takes much less memory than many.
+    strengths: Box<str>,
+    weaknesses: Box<str>,
     /// Category name to the evidence for it.
-    #[serde(deserialize_with = "object_map")]
     pub benchmarks: BTreeMap<String, BenchmarkResult>,
 }
 
-#[derive(Deserialize)]
+impl Model {
+    /// Whether one of the strengths contains the term, which is given in lower case.
+    pub fn strength_contains(&self, term: &str) -> bool {
+        tag_contains(&self.strengths, term)
+    }
+
+    /// Whether one of the weaknesses contains the term, which is given in lower case.
+    pub fn weakness_contains(&self, term: &str) -> bool {
+        tag_contains(&self.weaknesses, term)
+    }
+}
+
+/// A term with a line feed would reach across two tags.
+fn tag_contains(tags: &str, term: &str) -> bool {
+    !term.is_empty() && !term.contains('\n') && tags.contains(term)
+}
+
 pub struct BenchmarkResult {
     pub score: f64,
     pub margin: f64,
     /// The number of distinct tasks.
     pub results: u64,
-    #[serde(deserialize_with = "present")]
     pub latency_ms: Option<u32>,
     pub last_run_at: Timestamp,
 }
 
-#[derive(Deserialize)]
 pub struct CategoryEntry {
     /// The words the operator confirmed for an own category.
-    #[serde(default, deserialize_with = "present_option")]
     pub terms: Option<Vec<String>>,
 }
 

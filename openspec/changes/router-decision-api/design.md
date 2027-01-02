@@ -614,7 +614,9 @@ with the cause.
 **Evidence** comes from `EvidenceForRouter()` of `benchmark-v2` D9: complete categories of one yardstick per category,
 never results of the old benchmark. There is no query of its own here.
 
-**Versions.** `schema` is an integer. Management emits exactly one; a router accepts its own and the previous one. A new
+**Versions.** `schema` is an integer from 0 to 2^64 − 1. Management emits exactly one; a router accepts its own and the
+previous one (schema 1 has none). Another value in that range is `unsupported_schema`; anything else (negative, larger,
+not an integer, missing) makes the document invalid. A new
 field that would change a decision when ignored needs a new number; other unknown fields are ignored. Upgrade the router
 first, then Management. An unsupported schema counts as `unsupported_schema` and the last good snapshot stays. This
 breaks the former dependency cycle: **schema 1 carries the profiles of the file** and needs nothing from
@@ -626,7 +628,25 @@ to 1000000, RFC 3339 times, at most 57 categories whose names are built-in or ma
 not `general`, at most 40 terms of 3 to 64 characters without control characters each and none for a built-in one,
 `benchmarks` only for listed categories, the tag limits above, `default_model` in `models` of its profile, at
 most 20000 models. An invalid snapshot is rejected as a whole; the last good one stays active. A body whose SHA-256 is
-not its `ETag` is invalid. The router sends `If-None-Match` only with the `ETag` of the active, validated snapshot; a
+not its `ETag` is invalid.
+
+The following rules also hold, and the builder follows them:
+
+- **Times** have one form, `YYYY-MM-DDTHH:MM:SSZ`: UTC, whole seconds, upper case, seconds 00 to 59. Offsets,
+  fractions, lower case and leap seconds are invalid. The builder converts to UTC and cuts to whole seconds; the 180 days
+  of D6 are compared in whole seconds.
+- **Numbers** that do not fit a 64-bit float make the document invalid anywhere, also in an unknown field.
+- **Reading** stops at the first entry beyond a limit: 64 tags per list, 40 terms, 200 models of a profile, 100 profiles,
+  10000 clients, 20000 models, 57 categories and 57 benchmarks of a model. No object, also below an unknown field, has
+  more than 20000 keys, and objects and lists are nested at most 127 levels deep, the document included. No object uses
+  a key twice.
+- **Terms** are judged after folding (D5): 3 to 64 characters, the first one a letter or digit, no white space at the
+  end, and no two terms of one category equal. The router takes every alphabetic or numeric character as letter or
+  digit; the builder keeps a term only when it starts with a Unicode letter or decimal digit, and drops one that breaks a
+  rule. Folding lower-cases character by character, so `İ` becomes two characters.
+- A score or margin of `-0.0` is read as `0.0`.
+
+The router sends `If-None-Match` only with the `ETag` of the active, validated snapshot; a
 `304` to a request without it counts as `invalid`.
 
 **File.** After each accepted change, and at most every 5 minutes to renew the confirmation time, the router writes

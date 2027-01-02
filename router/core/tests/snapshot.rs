@@ -6,11 +6,14 @@
     reason = "test helpers"
 )]
 
+use std::marker::PhantomData;
 use std::path::Path;
 
 use pipimink_router_core::snapshot::{
-    Document, ErrorKind, MAX_DEPTH, MAX_DOCUMENT_BYTES, Place, Snapshot, SnapshotError, Timestamp,
+    BenchmarkResult, CategoryEntry, Document, ErrorKind, MAX_DEPTH, MAX_DOCUMENT_BYTES, Model,
+    Place, Profile, Snapshot, SnapshotError, Timestamp,
 };
+use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
 use ErrorKind::{
@@ -114,8 +117,9 @@ fn the_contract_file_loads() {
     assert_eq!(document.profiles["standard"].reasoning_effort, "");
 
     let a = &document.models["backend/model-a"];
-    assert_eq!(a.strengths, ["code-generation", "step-by-step-reasoning"]);
-    assert!(a.weaknesses.is_empty());
+    for tag in ["code-generation", "step-by-step-reasoning"] {
+        assert!(a.strength_contains(tag) && !a.weakness_contains(tag));
+    }
     let coding = &a.benchmarks["coding"];
     assert_eq!(
         (coding.score, coding.margin, coding.results),
@@ -527,21 +531,22 @@ fn scores_margins_results_and_latency() {
     rejects(&field("latency_ms", json!(-1)), OutOfRange);
 }
 
+/// D14: one form only, UTC and whole seconds.
 #[test]
-fn rfc_3339_times() {
+fn times() {
+    let time = |text: &str| with("/models/m/benchmarks/coding/last_run_at", json!(text));
     for (text, seconds) in [
         ("1970-01-01T00:00:00Z", 0),
         ("1969-12-31T23:59:59Z", -1),
         ("2024-02-29T00:00:00Z", 1_709_164_800),
         ("2000-02-29T00:00:00Z", 951_782_400),
-        ("1970-01-01T01:30:00+01:30", 0),
-        ("1969-12-31T00:01:00-23:59", 0),
-        ("1970-01-01T00:00:00.999999999Z", 0),
+        ("2026-12-01T23:59:59Z", 1_796_169_599),
     ] {
+        let snapshot = load(&time(text)).expect(text);
+        let model = &snapshot.document().models["m"];
         assert_eq!(
-            Timestamp::parse(text).map(|t| t.unix_seconds()),
-            Some(seconds),
-            "{text}"
+            model.benchmarks["coding"].last_run_at.unix_seconds(),
+            seconds
         );
     }
     for bad in [
@@ -551,6 +556,12 @@ fn rfc_3339_times() {
         "2026-12-01 08:00:00Z",
         "2026-12-01t08:00:00Z",
         "2026-12-01T08:00:00z",
+        "2026-12-01T08:00:00+00:00",
+        "2026-12-01T08:00:00-00:00",
+        "1970-01-01T01:30:00+01:30",
+        "2026-12-01T08:00:00.0Z",
+        "2026-12-01T08:00:00.999999999Z",
+        "2016-12-31T23:59:60Z",
         "2026-00-01T08:00:00Z",
         "2026-13-01T08:00:00Z",
         "2026-12-00T08:00:00Z",
@@ -560,22 +571,202 @@ fn rfc_3339_times() {
         "1900-02-29T08:00:00Z",
         "2026-12-01T24:00:00Z",
         "2026-12-01T08:60:00Z",
-        "2026-12-01T08:00:60Z",
-        "2026-12-01T08:00:00.Z",
-        "2026-12-01T08:00:00.1234567890Z",
-        "2026-12-01T08:00:00+24:00",
-        "2026-12-01T08:00:00+01:60",
-        "2026-12-01T08:00:00+0100",
         "2026-12-01T08:00:00Zx",
         "+026-12-01T08:00:00Z",
         "2026-1é-01T08:00:00Z",
     ] {
         assert_eq!(Timestamp::parse(bad), None, "{bad}");
-        rejects(
-            &with("/models/m/benchmarks/coding/last_run_at", json!(bad)),
-            InvalidTime,
+        rejects(&time(bad), InvalidTime);
+    }
+}
+
+#[test]
+fn numbers_in_unknown_fields() {
+    let text = base().to_string();
+    let with_later = |number: &str| format!("{{\"later\":{number},{}", &text[1..]);
+    assert_eq!(
+        kind(Snapshot::from_bytes(with_later("1e300").as_bytes())),
+        None
+    );
+    rejects_text(&with_later("1e999"), NumberOutOfRange);
+}
+
+#[test]
+fn schema_numbers() {
+    let text = base().to_string();
+    let schema = |number: &str| text.replacen("\"schema\":1", &format!("\"schema\":{number}"), 1);
+    // In the range of the field but not supported.
+    rejects_text(&schema("18446744073709551615"), UnsupportedSchema);
+    // Anything else makes the document invalid.
+    rejects_text(&schema("-1"), OutOfRange);
+    rejects_text(&schema("18446744073709551616"), WrongType);
+    rejects_text(&schema("1.0"), WrongType);
+    let mut document = base();
+    document.as_object_mut().expect("object").remove("schema");
+    rejects(&document, MissingField);
+}
+
+/// Reading stops at the limit: the entry after it has the wrong type and is not looked at.
+#[track_caller]
+fn stops_in_list(pointer: &str, limit: usize, entry: impl Fn(usize) -> String) {
+    let mut list: Vec<Value> = (0..limit).map(|i| json!(entry(i))).collect();
+    list.push(json!(1));
+    rejects(&with(pointer, Value::Array(list)), TooMany);
+}
+
+#[track_caller]
+fn stops_in_map(pointer: &str, limit: usize, value: &Value) {
+    let mut map = keyed(limit, value, |i| format!("k{i}"));
+    map["zzz"] = json!(1);
+    rejects(&with(pointer, map), TooMany);
+}
+
+#[test]
+fn reading_stops_at_64_tags() {
+    for list in ["strengths", "weaknesses"] {
+        stops_in_list(&format!("/models/m/{list}"), 64, |_| "t".into());
+    }
+}
+
+#[test]
+fn reading_stops_at_40_terms() {
+    stops_in_list("/categories/own/terms", 40, |i| format!("term{i}"));
+}
+
+#[test]
+fn reading_stops_at_200_models_of_a_profile() {
+    stops_in_list("/profiles/p/models", 200, |i| format!("m{i}"));
+}
+
+#[test]
+fn reading_stops_at_100_profiles() {
+    stops_in_map("/profiles", 100, &base()["profiles"]["p"]);
+}
+
+#[test]
+fn reading_stops_at_10000_clients() {
+    stops_in_map("/clients", 10_000, &json!("p"));
+}
+
+#[test]
+fn reading_stops_at_20000_models() {
+    let empty = json!({"strengths": [], "weaknesses": [], "benchmarks": {}});
+    stops_in_map("/models", 20_000, &empty);
+}
+
+#[test]
+fn reading_stops_at_57_categories() {
+    stops_in_map("/categories", 57, &json!({}));
+}
+
+#[test]
+fn reading_stops_at_57_benchmarks_of_a_model() {
+    let result = base()["models"]["m"]["benchmarks"]["coding"].clone();
+    stops_in_map("/models/m/benchmarks", 57, &result);
+}
+
+#[test]
+fn keys_of_any_object() {
+    let later = |count| {
+        let mut document = base();
+        document["later"] = json!([{"deep": keyed(count, &json!(0), |i| format!("k{i}"))}]);
+        document
+    };
+    accepts(&later(20_000));
+    rejects(&later(20_001), TooMany);
+}
+
+#[test]
+fn terms_begin_with_a_letter_or_digit_and_end_without_space() {
+    let terms = |list: Value| with("/categories/own/terms", list);
+    for bad in [
+        "   ",
+        "\u{a0}\u{a0}\u{a0}",
+        "\u{200b}\u{200b}\u{200b}",
+        "...",
+        " abc",
+        "abc ",
+        "abc\u{a0}",
+        "-abc",
+    ] {
+        assert_eq!(
+            kind(load(&terms(json!([bad])))),
+            Some(InvalidValue),
+            "{bad:?}"
         );
     }
+    accepts(&terms(json!(["1st", "éte", "tax return", "abc..."])));
+}
+
+#[test]
+fn terms_that_are_equal_after_folding() {
+    let terms = |list: Value| with("/categories/own/terms", list);
+    rejects(&terms(json!(["abc", "abc"])), Duplicate);
+    rejects(&terms(json!(["ABC", "abc"])), Duplicate);
+    rejects(&terms(json!(["münchen", "Muenchen"])), Duplicate);
+    // Each category has its own list.
+    let mut document = terms(json!(["abc"]));
+    document["categories"]["other"] = json!({"terms": ["abc"]});
+    accepts(&document);
+}
+
+/// The terms of the table in benchmark-v2 D10.
+#[test]
+fn the_terms_of_the_design_table_load() {
+    let mut document = base();
+    document["categories"] = json!({
+        "coding": {},
+        "tax-letters": {"terms": ["steuer", "einspruch", "tax return"]},
+        "law": {"terms": ["einspruch", "steuer"]},
+        "homes": {"terms": ["muenchen", "wohnung"]}
+    });
+    accepts(&document);
+}
+
+#[test]
+fn negative_zero_becomes_zero() {
+    let text = base().to_string().replacen(
+        "\"margin\":0.5,\"results\":5,\"score\":0.5",
+        "\"margin\":-0.0,\"results\":5,\"score\":-0",
+        1,
+    );
+    let snapshot = Snapshot::from_bytes(text.as_bytes()).expect("zero");
+    let result = &snapshot.document().models["m"].benchmarks["coding"];
+    for value in [result.score, result.margin] {
+        assert!(value == 0.0 && value.is_sign_positive(), "{value}");
+    }
+}
+
+/// `Probe::<T>::IS` is the inherent constant when `T` can be deserialized, else the one of the trait.
+struct Probe<T>(PhantomData<T>);
+
+trait NotDeserialize {
+    const IS: bool = false;
+}
+
+impl<T> NotDeserialize for Probe<T> {}
+
+#[allow(dead_code, reason = "read through Probe::<T>::IS")]
+impl<T: DeserializeOwned> Probe<T> {
+    const IS: bool = true;
+}
+
+#[test]
+fn only_from_bytes_reads_outside_data() {
+    let readable = [
+        Probe::<String>::IS,
+        Probe::<Document>::IS,
+        Probe::<Profile>::IS,
+        Probe::<Model>::IS,
+        Probe::<BenchmarkResult>::IS,
+        Probe::<CategoryEntry>::IS,
+        Probe::<Timestamp>::IS,
+        Probe::<Snapshot>::IS,
+    ];
+    assert_eq!(
+        readable,
+        [true, false, false, false, false, false, false, false]
+    );
 }
 
 #[test]
@@ -670,6 +861,22 @@ fn tags() {
         rejects(&tags(json!(vec!["t"; 65])), TooMany);
         accepts(&tags(json!(["ü".repeat(64), ""])));
         rejects(&tags(json!(["ü".repeat(65)])), TooLong);
+    }
+}
+
+#[test]
+fn a_term_is_not_found_across_two_tags() {
+    let mut document = base();
+    document["models"]["m"]["strengths"] = json!(["Source CO", "de Review", "", "ÄRGER"]);
+    document["models"]["m"]["weaknesses"] = json!([]);
+    let snapshot = load(&document).expect("tags");
+    let model = &snapshot.document().models["m"];
+    for found in ["source co", "de review", "review", "ärger"] {
+        assert!(model.strength_contains(found), "{found}");
+        assert!(!model.weakness_contains(found), "{found}");
+    }
+    for across in ["code", "co\nde", "review\n", "reviewärger", ""] {
+        assert!(!model.strength_contains(across), "{across:?}");
     }
 }
 

@@ -3,23 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
-    CategoryEntry, Document, ErrorKind, Model, Place, Profile, SCHEMA, Snapshot, SnapshotError,
+    CategoryEntry, Document, ErrorKind, MAX_CATEGORIES, MAX_CLIENTS, MAX_MODELS,
+    MAX_OWN_CATEGORIES, MAX_PROFILE_MODELS, MAX_PROFILES, MAX_TERMS, Model, Place, Profile, SCHEMA,
+    Snapshot, SnapshotError,
 };
 use crate::classify::{Category, fold};
 
-const MAX_PROFILES: usize = 100;
-const MAX_PROFILE_MODELS: usize = 200;
-const MAX_CLIENTS: usize = 10_000;
 const MAX_CLIENT_CHARS: usize = 128;
-const MAX_MODELS: usize = 20_000;
-/// The seven built-in categories and `MAX_OWN_CATEGORIES`.
-const MAX_CATEGORIES: usize = 57;
-const MAX_OWN_CATEGORIES: usize = 50;
-const MAX_TERMS: usize = 40;
 const MIN_TERM_CHARS: usize = 3;
 const MAX_TERM_CHARS: usize = 64;
-const MAX_TAGS: usize = 64;
-const MAX_TAG_CHARS: usize = 64;
 const MAX_RESULTS: u64 = 1_000_000;
 const REASONING_EFFORTS: [&str; 5] = ["", "minimal", "low", "medium", "high"];
 const BUILT_IN: [Category; 7] = [
@@ -44,7 +36,7 @@ fn require(holds: bool, kind: ErrorKind, field: &'static str) -> Checked {
 
 impl Document {
     /// Checks every rule; a document that breaks one is rejected as a whole.
-    pub fn validate(self) -> Result<Snapshot, SnapshotError> {
+    pub fn validate(mut self) -> Result<Snapshot, SnapshotError> {
         require(
             self.schema == SCHEMA,
             ErrorKind::UnsupportedSchema,
@@ -102,6 +94,13 @@ impl Document {
             )?;
             evidence(model, &self.categories)?;
         }
+        // Adding zero turns `-0.0` into `0.0` and changes no other value.
+        for model in self.models.values_mut() {
+            for result in model.benchmarks.values_mut() {
+                result.score += 0.0;
+                result.margin += 0.0;
+            }
+        }
         Ok(Snapshot(self))
     }
 }
@@ -125,16 +124,24 @@ fn categories(categories: &BTreeMap<String, CategoryEntry>) -> Checked {
         let Some(terms) = &entry.terms else { continue };
         require(!built_in, ErrorKind::TermsOnBuiltIn, field)?;
         require(terms.len() <= MAX_TERMS, ErrorKind::TooMany, field)?;
+        let mut seen = BTreeSet::new();
         for term in terms {
             require(
                 !term.chars().any(char::is_control),
                 ErrorKind::InvalidValue,
                 field,
             )?;
-            // Counted as the matching sees it (benchmark-v2 D10).
-            let length = fold(term).chars().count();
+            // Judged as the matching sees it (benchmark-v2 D10).
+            let folded = fold(term);
+            let length = folded.chars().count();
             require(length >= MIN_TERM_CHARS, ErrorKind::TooShort, field)?;
             require(length <= MAX_TERM_CHARS, ErrorKind::TooLong, field)?;
+            require(
+                folded.starts_with(char::is_alphanumeric) && !folded.ends_with(char::is_whitespace),
+                ErrorKind::InvalidValue,
+                field,
+            )?;
+            require(seen.insert(folded), ErrorKind::Duplicate, field)?;
         }
     }
     require(own <= MAX_OWN_CATEGORIES, ErrorKind::TooMany, "categories")
@@ -181,17 +188,6 @@ fn profiles(profiles: &BTreeMap<String, Profile>) -> Result<BTreeSet<&str>, Snap
 }
 
 fn evidence(model: &Model, categories: &BTreeMap<String, CategoryEntry>) -> Checked {
-    for (tags, field) in [
-        (&model.strengths, "models[].strengths"),
-        (&model.weaknesses, "models[].weaknesses"),
-    ] {
-        require(tags.len() <= MAX_TAGS, ErrorKind::TooMany, field)?;
-        require(
-            tags.iter().all(|t| t.chars().count() <= MAX_TAG_CHARS),
-            ErrorKind::TooLong,
-            field,
-        )?;
-    }
     for (category, result) in &model.benchmarks {
         require(
             categories.contains_key(category),
