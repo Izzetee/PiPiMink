@@ -48,9 +48,11 @@ const (
 )
 
 // JudgeCriterion is a single evaluation dimension for the LLM judge.
+// Name and Description have no JSON tags: their stored spelling is capitalised.
 type JudgeCriterion struct {
-	Name        string // short label, e.g. "Correctness"
-	Description string // what the judge should look for
+	Name        string   // short label, e.g. "Correctness"
+	Description string   // what the judge should look for
+	Weight      *float64 `json:",omitempty"` // above 0 to 10; nil = 1
 }
 
 // DefaultJudgeStrictness is the neutral judge-strictness level applied when a task
@@ -117,6 +119,13 @@ type BenchmarkTaskConfig struct {
 	Enabled         bool             `json:"enabled"`
 	IsBuiltin       bool             `json:"is_builtin"`
 	UpdatedAt       string           `json:"updated_at,omitempty"`
+
+	// nil means not given: a save keeps the stored value. An explicit empty value clears it.
+	Expectation   *string `json:"expectation,omitempty"`
+	GoodExample   *string `json:"good_example,omitempty"`
+	BadExample    *string `json:"bad_example,omitempty"`
+	StripMarkdown *bool   `json:"strip_markdown,omitempty"`
+	Checks        []Check `json:"checks,omitzero"`
 }
 
 // builtinFormatValidators maps task IDs for ScoringFormat tasks to their Go validator functions.

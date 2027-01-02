@@ -872,7 +872,13 @@ Coordinator decisions, reversible. They fill gaps of this plan.
 - **C3 The present runner until M2 (task 2.2).** It keeps running and stores version 1 results, and never scores by a
   yardstick the operator did not write: it leaves out a judged task without criteria, a format task with checks or
   without a built-in rule, and a fixed-answer task with an empty expected answer, with one log line that names only the
-  task id. Expectation, weights and checks have no effect there before M2.
+  task id. Expectation, weights and checks have no effect there before M2. It also leaves out a format task whose prompt
+  differs from the built-in one, because D3 says the built-in rule no longer applies to it.
+- **C4 Check validation (task 2.2).** The validation of checks (kind, value, weight, count, the RE2 pattern compiles) is
+  built in 2.2, because a save needs it. 2.3 adds only their evaluation and reuses the same rules.
+- **C5 `null` in a save (task 2.2).** JSON `null` for a new field counts as missing and keeps the stored value; an
+  explicit empty string, empty list or `false` clears it.
+- **C6 Criterion weight outside its bounds (task 2.2).** D3 names no code for it; the save answers `400 invalid_weight`.
 - **Upgrade wait (for the upgrade notes of task 5.5).** The `ALTER TABLE` of migration 2 waits behind a long reader of
   `benchmark_task_configs` (for example a running dump), and the start waits with it.
 

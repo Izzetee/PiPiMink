@@ -1,0 +1,104 @@
+package benchmark
+
+import (
+	"errors"
+	"slices"
+	"unicode/utf8"
+)
+
+// Limits of a save, in characters (design D3 of benchmark-v2).
+const (
+	maxPrompt               = 32000
+	maxExpectation          = 8000
+	maxExample              = 16000
+	maxCriteria             = 20
+	maxCriterionName        = 100
+	maxCriterionDescription = 2000
+)
+
+// The error texts are the codes the API answers with.
+var (
+	ErrTaskTooLarge       = errors.New("task_too_large")
+	ErrDuplicateCriterion = errors.New("duplicate_criterion")
+	ErrInvalidWeight      = errors.New("invalid_weight")
+	ErrNoYardstick        = errors.New("no_yardstick")
+)
+
+// PrepareSave checks a save against the stored task of the same id (nil for a new one) and returns
+// what to store. A criterion without weight gets the stored one of that name. The other new fields
+// stay nil when not given, which the store keeps. The error never holds task text.
+func PrepareSave(in BenchmarkTaskConfig, stored *BenchmarkTaskConfig) (BenchmarkTaskConfig, error) {
+	var old BenchmarkTaskConfig
+	if stored != nil {
+		old = *stored
+	}
+	if tooLarge(in, old, stored != nil) {
+		return in, ErrTaskTooLarge
+	}
+
+	in.JudgeCriteria = slices.Clone(in.JudgeCriteria)
+	seen := make(map[string]bool, len(in.JudgeCriteria))
+	for i, c := range in.JudgeCriteria {
+		if seen[c.Name] {
+			return in, ErrDuplicateCriterion
+		}
+		seen[c.Name] = true
+		if c.Weight == nil {
+			if j := slices.IndexFunc(old.JudgeCriteria, func(o JudgeCriterion) bool { return o.Name == c.Name }); j >= 0 {
+				in.JudgeCriteria[i].Weight = old.JudgeCriteria[j].Weight
+			}
+		}
+		if !validWeight(in.JudgeCriteria[i].Weight) {
+			return in, ErrInvalidWeight
+		}
+	}
+	// Stored checks were valid when saved.
+	if err := ValidateChecks(in.Checks); err != nil {
+		return in, err
+	}
+
+	result := in
+	if result.Expectation == nil {
+		result.Expectation = old.Expectation
+	}
+	if result.Checks == nil {
+		result.Checks = old.Checks
+	}
+	if !hasYardstick(result) {
+		return in, ErrNoYardstick
+	}
+	return in, nil
+}
+
+// tooLarge lets a save repeat a stored value above its limit, but not write another one.
+func tooLarge(in, old BenchmarkTaskConfig, exists bool) bool {
+	over := func(value, stored string, limit int) bool {
+		return utf8.RuneCountInString(value) > limit && (!exists || value != stored)
+	}
+	overPtr := func(value, stored *string, limit int) bool {
+		return value != nil && utf8.RuneCountInString(*value) > limit && (stored == nil || *value != *stored)
+	}
+	if over(in.Prompt, old.Prompt, maxPrompt) ||
+		over(in.ExpectedAnswer, old.ExpectedAnswer, maxExpectation) ||
+		overPtr(in.Expectation, old.Expectation, maxExpectation) ||
+		overPtr(in.GoodExample, old.GoodExample, maxExample) ||
+		overPtr(in.BadExample, old.BadExample, maxExample) {
+		return true
+	}
+
+	sameText := func(a, b JudgeCriterion) bool { return a.Name == b.Name && a.Description == b.Description }
+	if len(in.JudgeCriteria) > maxCriteria && !slices.EqualFunc(in.JudgeCriteria, old.JudgeCriteria, sameText) {
+		return true
+	}
+	for _, c := range in.JudgeCriteria {
+		if utf8.RuneCountInString(c.Name) > maxCriterionName &&
+			!slices.ContainsFunc(old.JudgeCriteria, func(o JudgeCriterion) bool { return o.Name == c.Name }) {
+			return true
+		}
+		if utf8.RuneCountInString(c.Description) > maxCriterionDescription &&
+			!slices.ContainsFunc(old.JudgeCriteria, func(o JudgeCriterion) bool { return o.Description == c.Description }) {
+			return true
+		}
+	}
+	return false
+}

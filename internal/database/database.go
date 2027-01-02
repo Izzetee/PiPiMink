@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/Izzetee/pipimink/internal/benchmark"
@@ -676,7 +677,8 @@ func (db *DB) GetBenchmarkTaskConfigs() ([]benchmark.BenchmarkTaskConfig, error)
 		SELECT task_id, category, prompt, scoring_method,
 		       COALESCE(expected_answer,''), COALESCE(judge_criteria,'null'::jsonb),
 		       COALESCE(judge_strictness,3),
-		       enabled, is_builtin, updated_at
+		       enabled, is_builtin, updated_at,
+		       expectation, good_example, bad_example, strip_markdown, checks
 		FROM benchmark_task_configs
 		ORDER BY category, task_id
 	`)
@@ -688,13 +690,14 @@ func (db *DB) GetBenchmarkTaskConfigs() ([]benchmark.BenchmarkTaskConfig, error)
 	var cfgs []benchmark.BenchmarkTaskConfig
 	for rows.Next() {
 		var c benchmark.BenchmarkTaskConfig
-		var criteriaJSON []byte
+		var criteriaJSON, checksJSON []byte
 		var updatedAt time.Time
 		if err := rows.Scan(
 			&c.TaskID, &c.Category, &c.Prompt, &c.ScoringMethod,
 			&c.ExpectedAnswer, &criteriaJSON,
 			&c.JudgeStrictness,
 			&c.Enabled, &c.IsBuiltin, &updatedAt,
+			&c.Expectation, &c.GoodExample, &c.BadExample, &c.StripMarkdown, &checksJSON,
 		); err != nil {
 			log.Printf("db: error scanning benchmark task config row: %v", err)
 			continue
@@ -703,21 +706,60 @@ func (db *DB) GetBenchmarkTaskConfigs() ([]benchmark.BenchmarkTaskConfig, error)
 		if len(criteriaJSON) > 0 && string(criteriaJSON) != "null" {
 			_ = json.Unmarshal(criteriaJSON, &c.JudgeCriteria)
 		}
+		// A task whose checks cannot be read must not be scored without them.
+		if err := json.Unmarshal(checksJSON, &c.Checks); err != nil {
+			log.Printf("db: unreadable checks of benchmark task %s", c.TaskID)
+			continue
+		}
 		cfgs = append(cfgs, c)
+	}
+	// A partial list would let a save take a stored task for a new one.
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error reading benchmark task configs: %w", err)
 	}
 	return cfgs, nil
 }
 
-// UpsertBenchmarkTaskConfig inserts or replaces a benchmark task config row.
+// UpsertBenchmarkTaskConfig inserts or replaces a benchmark task config row. Of the fields of
+// migration 2 it writes only those that are not nil; the others keep their stored value.
 func (db *DB) UpsertBenchmarkTaskConfig(cfg benchmark.BenchmarkTaskConfig) error {
 	criteriaJSON, err := json.Marshal(cfg.JudgeCriteria)
 	if err != nil {
 		return fmt.Errorf("error marshalling judge criteria: %w", err)
 	}
+	args := []any{cfg.TaskID, cfg.Category, cfg.Prompt, cfg.ScoringMethod,
+		cfg.ExpectedAnswer, string(criteriaJSON), benchmark.NormalizeStrictness(cfg.JudgeStrictness), cfg.Enabled, cfg.IsBuiltin}
+	var columns, values, updates strings.Builder
+	add := func(column string, value any) {
+		args = append(args, value)
+		columns.WriteString(", " + column)
+		fmt.Fprintf(&values, ", $%d", len(args))
+		updates.WriteString(", " + column + " = EXCLUDED." + column)
+	}
+	if cfg.Expectation != nil {
+		add("expectation", *cfg.Expectation)
+	}
+	if cfg.GoodExample != nil {
+		add("good_example", *cfg.GoodExample)
+	}
+	if cfg.BadExample != nil {
+		add("bad_example", *cfg.BadExample)
+	}
+	if cfg.StripMarkdown != nil {
+		add("strip_markdown", *cfg.StripMarkdown)
+	}
+	if cfg.Checks != nil {
+		checksJSON, err := json.Marshal(cfg.Checks)
+		if err != nil {
+			return fmt.Errorf("error marshalling checks: %w", err)
+		}
+		add("checks", string(checksJSON))
+	}
+	// Only fixed column names and placeholders are put into the statement.
 	_, err = db.Exec(`
 		INSERT INTO benchmark_task_configs
-			(task_id, category, prompt, scoring_method, expected_answer, judge_criteria, judge_strictness, enabled, is_builtin, updated_at)
-		VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,NOW())
+			(task_id, category, prompt, scoring_method, expected_answer, judge_criteria, judge_strictness, enabled, is_builtin, updated_at`+columns.String()+`)
+		VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,NOW()`+values.String()+`)
 		ON CONFLICT (task_id) DO UPDATE SET
 			category       = EXCLUDED.category,
 			prompt         = EXCLUDED.prompt,
@@ -726,9 +768,7 @@ func (db *DB) UpsertBenchmarkTaskConfig(cfg benchmark.BenchmarkTaskConfig) error
 			judge_criteria = EXCLUDED.judge_criteria,
 			judge_strictness = EXCLUDED.judge_strictness,
 			enabled        = EXCLUDED.enabled,
-			updated_at     = NOW()
-	`, cfg.TaskID, cfg.Category, cfg.Prompt, cfg.ScoringMethod,
-		cfg.ExpectedAnswer, string(criteriaJSON), benchmark.NormalizeStrictness(cfg.JudgeStrictness), cfg.Enabled, cfg.IsBuiltin)
+			updated_at     = NOW()`+updates.String(), args...)
 	if err != nil {
 		return fmt.Errorf("error upserting benchmark task config: %w", err)
 	}
@@ -757,6 +797,11 @@ func (db *DB) DeleteBenchmarkTaskConfig(taskID string, defaultCfgs []benchmark.B
 	for _, d := range defaultCfgs {
 		if d.TaskID == taskID {
 			d.Enabled = true
+			// Empty, not nil: a reset clears the fields a save would keep.
+			var expectation, good, bad string
+			var strip bool
+			d.Expectation, d.GoodExample, d.BadExample, d.StripMarkdown = &expectation, &good, &bad, &strip
+			d.Checks = []benchmark.Check{}
 			return db.UpsertBenchmarkTaskConfig(d)
 		}
 	}
