@@ -22,7 +22,7 @@ use pipimink_router_eval::evaluate::{
 };
 use pipimink_router_eval::prompts::parse_prompts;
 use pipimink_router_eval::report::{
-    BEGIN, END, Part, render, replace_file, replace_section, write_error,
+    BEGIN, END, Part, decision, render, replace_file, replace_section, write_error,
 };
 use pipimink_router_eval::rule::{Condition, Latency, Measured, Runtime, Variant, Verdict, apply};
 use pipimink_router_eval::stats::{Interval, Paired, interval};
@@ -339,9 +339,10 @@ fn quality(lost: f64) -> Quality {
 
 fn fast() -> Runtime {
     let latency = Latency {
-        p50_us: 1_000,
-        p95_us: 2_000,
-        max_us: 3_000,
+        p50_ns: 1_000_000,
+        p95_ns: 2_000_000,
+        max_ns: 3_000_000,
+        runs: 2000,
     };
     Runtime {
         latency: Some([latency; 2]),
@@ -727,17 +728,17 @@ fn the_latency_and_memory_gates() {
     let latency = |p95: u64| {
         let mut runtime = fast();
         runtime.latency = runtime.latency.map(|mut l| {
-            l[1].p95_us = p95;
+            l[1].p95_ns = p95;
             l
         });
         runtime
     };
     assert!(ships(Measured {
-        runtime: latency(29_999),
+        runtime: latency(29_999_999),
         ..local(736)
     }));
     assert!(!ships(Measured {
-        runtime: latency(30_000),
+        runtime: latency(30_000_000),
         ..local(736)
     }));
     assert!(!ships(Measured {
@@ -758,7 +759,7 @@ fn the_latency_and_memory_gates() {
     }));
 
     // Keywords: a missed or unmeasured gate does not block the floor rule, but is shown.
-    for (p95, shown) in [(4_999, false), (5_000, true)] {
+    for (p95, shown) in [(4_999_999, false), (5_000_000, true)] {
         let v = verdict(&[(
             Keywords,
             Measured {
@@ -1029,9 +1030,10 @@ fn other_runtime(_: &Path, _: Variant) -> Result<Runtime, String> {
     static CALLS: AtomicU64 = AtomicU64::new(1);
     let call = CALLS.fetch_add(1, Ordering::Relaxed);
     let latency = Latency {
-        p50_us: call,
-        p95_us: 2 * call,
-        max_us: 3 * call,
+        p50_ns: 1_000 * call,
+        p95_ns: 2_000 * call,
+        max_ns: 3_000 * call,
+        runs: 2000,
     };
     Ok(Runtime {
         latency: Some([latency; 2]),
@@ -1310,5 +1312,100 @@ fn quality_without_any_evidence_is_not_measured() {
     assert!(
         output.contains("mean not measured\np95 not measured\n"),
         "{output}"
+    );
+}
+
+// --- a missed gate of keywords goes to the owner -------------------------------------------------------------------
+
+/// Every category in both languages, each with a keyword of its own, so keywords meet the floor.
+fn floor_prompts() -> String {
+    [
+        ("coding-security", "xss"),
+        ("coding", "debug"),
+        ("reasoning", "puzzle"),
+        ("summarization", "recap"),
+        ("instruction-following", "bullet points"),
+        ("creative-writing", "haiku"),
+        ("factual-qa", "capital of"),
+        ("general", "hello"),
+    ]
+    .iter()
+    .flat_map(|(category, text)| {
+        ["en", "de"].map(|lang| format!("{}\n", line(lang, category, 1, text)))
+    })
+    .collect()
+}
+
+fn slow_and_unreadable(_: &Path, _: Variant) -> Result<Runtime, String> {
+    let mut runtime = fast();
+    if let Some(sizes) = runtime.latency.as_mut() {
+        sizes[1].p95_ns = 5_000_001;
+    }
+    runtime.peak_memory_bytes = None;
+    Ok(runtime)
+}
+
+fn nothing_measured(_: &Path, _: Variant) -> Result<Runtime, String> {
+    Ok(Runtime::default())
+}
+
+/// The decision line of the program and of the report, and the report.
+fn final_with(
+    name: &str,
+    runtime: fn(&Path, Variant) -> Result<Runtime, String>,
+) -> (String, String) {
+    let repo = Repo::new(name);
+    repo.write(PROMPTS, &floor_prompts());
+    repo.commit();
+    let output = repo.run_as(true, runtime, &["report", "--final"]).unwrap();
+    let decision = output.lines().last().unwrap().to_owned();
+    let report = repo.read(RESULT);
+    assert!(report.contains(&format!("**{decision}**")), "{report}");
+    (decision, report)
+}
+
+#[test]
+fn keywords_with_both_gates_met_are_the_decision_as_before() {
+    let (decision, report) = final_with("gates-met", fixed_runtime);
+    assert_eq!(decision, "Decision: (a) keywords");
+    assert!(report.contains("Latency and memory were measured in this run"));
+}
+
+#[test]
+fn a_missed_or_missing_gate_of_keywords_goes_to_the_owner() {
+    let (decision, report) = final_with("gates-missed", slow_and_unreadable);
+    assert_eq!(
+        decision,
+        "Decision: (a) keywords; the owner must decide (D8): latency not met (16 KiB p95 5.000001 ms, \
+         limit p95 < 5.000 ms), memory not measured"
+    );
+    assert!(
+        report.contains("Latency was measured in this run"),
+        "{report}"
+    );
+    assert!(report.contains("Peak memory is not measured"), "{report}");
+    assert!(!report.contains("memory were measured"));
+
+    let (decision, report) = final_with("gates-missing", nothing_measured);
+    assert_eq!(
+        decision,
+        "Decision: (a) keywords; the owner must decide (D8): latency not measured, memory not measured"
+    );
+    assert!(
+        report.contains("Latency and memory are not measured"),
+        "{report}"
+    );
+    assert!(!report.contains("measured in this run"));
+}
+
+#[test]
+fn a_peak_over_the_limit_is_named_with_all_its_bytes() {
+    let mut k = keywords(672);
+    k.runtime.peak_memory_bytes = Some((224 << 20) + 1);
+    let measured = BTreeMap::from([(Keywords, k)]);
+    assert_eq!(
+        decision(&apply(&measured), &measured),
+        "Decision: (a) keywords; the owner must decide (D8): memory not met (peak 224.0 MiB, 234881025 bytes, \
+         limit at most 224.0 MiB)"
     );
 }

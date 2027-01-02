@@ -266,20 +266,16 @@ fn write_report(root: &Path, last: bool, build: &Build) -> Result<String, String
         (Part::Tuning, read(root, TUNING)?, TUNING)
     };
     let mut measured = BTreeMap::new();
-    let mut repeated = Vec::new();
     for (variant, load) in VARIANTS {
         let evaluation = evaluation(root, source, prompts.clone(), load()?.as_ref())?;
         let mut values = Measured::new(evaluation.shares());
         values.quality = Some(evaluation.quality());
         if build.release {
             values.runtime = (build.runtime)(&build.program, variant)?;
-            if values.runtime.latency_repeated {
-                repeated.push(variant.name());
-            }
         }
         measured.insert(variant, values);
     }
-    let note = runtime_note(build.release, &repeated);
+    let note = runtime_note(build.release, &measured);
 
     let new = replace_section(&file, &render(&part, &commit, Some(&note), &measured))?;
     replace_file(&root.join(RESULT), &new).map_err(|error| write_error(&error))?;
@@ -287,24 +283,64 @@ fn write_report(root: &Path, last: bool, build: &Build) -> Result<String, String
         Part::Tuning => format!("{RESULT}: report on the tuning part written; no decision\n"),
         Part::Final { sha256 } => format!(
             "{RESULT}: final report written\n{SHA_LINE}{sha256}`\n{}\n",
-            decision(&apply(&measured))
+            decision(&apply(&measured), &measured)
         ),
     })
 }
 
-fn runtime_note(release: bool, repeated: &[&str]) -> String {
+/// Says how latency and memory were measured, and claims nothing that was not.
+fn runtime_note(release: bool, measured: &BTreeMap<Variant, Measured>) -> String {
     if !release {
         return "Latency and memory are not measured: this is a debug build, and D8 measures the release build."
             .to_owned();
     }
-    let mut note = format!(
-        "Latency and memory were measured in this run ({}). Latency: classify and rank with 20 candidates, inputs of \
-         {} and {} bytes, {RUNS} sequential runs each after {WARMUP_RUNS} warm-up runs that are not counted. Peak \
-         memory: a fresh child process, {RUNS} runs of the larger input.",
-        this_cpu(),
-        SIZES[0],
-        SIZES[1]
-    );
+    let without = |has: fn(&Runtime) -> bool| -> Vec<&str> {
+        measured
+            .iter()
+            .filter(|(_, m)| !has(&m.runtime))
+            .map(|(v, _)| v.name())
+            .collect()
+    };
+    let runs = measured
+        .values()
+        .find_map(|m| m.runtime.latency.map(|[small, _]| small.runs));
+    let no_latency = without(|r| r.latency.is_some());
+    let no_memory = without(|r| r.peak_memory_bytes.is_some());
+    let has_memory = no_memory.len() < measured.len();
+    let mut note = match (runs, has_memory) {
+        (Some(_), true) => format!(
+            "Latency and memory were measured in this run ({}).",
+            this_cpu()
+        ),
+        (Some(_), false) => format!("Latency was measured in this run ({}).", this_cpu()),
+        (None, true) => format!("Peak memory was measured in this run ({}).", this_cpu()),
+        (None, false) => return "Latency and memory are not measured.".to_owned(),
+    };
+    if let Some(runs) = runs {
+        note.push_str(&format!(
+            " Latency: classify and rank with 20 candidates, inputs of {} and {} bytes, {runs} sequential runs each \
+             after {WARMUP_RUNS} warm-up runs that are not counted.",
+            SIZES[0], SIZES[1]
+        ));
+    }
+    if has_memory {
+        note.push_str(&format!(
+            " Peak memory: a fresh child process, {RUNS} runs of the larger input."
+        ));
+    }
+    for (what, names) in [("Latency", no_latency), ("Peak memory", no_memory)] {
+        if !names.is_empty() {
+            note.push_str(&format!(
+                " {what} is not measured for {}.",
+                names.join(", ")
+            ));
+        }
+    }
+    let repeated: Vec<&str> = measured
+        .iter()
+        .filter(|(_, m)| m.runtime.latency_repeated)
+        .map(|(v, _)| v.name())
+        .collect();
     if !repeated.is_empty() {
         note.push_str(&format!(
             " The latency run of {} was repeated once after a missed limit (D8).",

@@ -62,15 +62,17 @@ pub const MEMORY_LIMIT_BYTES: u64 = 224 << 20;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Latency {
-    pub p50_us: u64,
-    pub p95_us: u64,
-    pub max_us: u64,
+    pub p50_ns: u64,
+    pub p95_ns: u64,
+    pub max_ns: u64,
+    /// The number of samples behind the three values.
+    pub runs: usize,
 }
 
 impl Latency {
     /// D8: the p95 must be below the limit of the variant.
     pub fn within(self, variant: Variant) -> bool {
-        self.p95_us < variant.p95_limit_us()
+        self.p95_ns < variant.p95_limit_us() * 1000
     }
 }
 

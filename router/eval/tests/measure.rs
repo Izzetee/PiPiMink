@@ -8,14 +8,17 @@
     reason = "test helpers"
 )]
 
+use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 
 use pipimink_router_core::classify::{Category, Classifier, KeywordClassifier};
 use pipimink_router_core::score::Decision;
 use pipimink_router_eval::measure::{
-    RUNS, SIZES, VARIANTS, WARMUP_RUNS, Workload, cpu_name, input, latency_lines, memory_line,
-    parse_child, parse_vm_hwm, peak_memory, repeated_once, summary,
+    CHILD_LIMIT, RUNS, SIZES, VARIANTS, WARMUP_RUNS, Workload, bounded_output, cpu_name, input,
+    latency_lines, memory_line, parse_child, parse_vm_hwm, peak_memory, repeated_once, samples,
+    summary,
 };
 use pipimink_router_eval::rule::{Latency, MEMORY_LIMIT_BYTES, Runtime, Variant};
 
@@ -54,53 +57,81 @@ fn a_run_classifies_and_ranks_20_candidates() {
 }
 
 #[test]
-fn percentiles_by_nearest_rank_rounded_up_to_microseconds() {
+fn percentiles_by_nearest_rank_in_nanoseconds() {
     // 1000, 2000, ... 20000 ns, in any order.
     let mut nanos: Vec<u128> = (1..=20).rev().map(|n| n * 1000).collect();
     let value = summary(&mut nanos).unwrap();
     assert_eq!(
-        (value.p50_us, value.p95_us, value.max_us),
-        (10, 19, 20),
+        (value.p50_ns, value.p95_ns, value.max_ns, value.runs),
+        (10_000, 19_000, 20_000, 20),
         "{value:?}"
     );
-    // A part of a microsecond counts as a whole one: never better than measured.
-    let value = summary(&mut [4_999_001]).unwrap();
-    assert_eq!(value.p95_us, 5_000);
+    assert_eq!(summary(&mut [4_999_001]).unwrap().p95_ns, 4_999_001);
     assert!(summary(&mut []).is_none());
 }
 
-fn latency(p95_us: u64) -> Latency {
+fn latency(p95_ns: u64) -> Latency {
     Latency {
-        p50_us: 1,
-        p95_us,
-        max_us: 90_000,
+        p50_ns: 1_000,
+        p95_ns,
+        max_ns: 90_000_000,
+        runs: 2000,
     }
 }
 
 #[test]
-fn every_latency_limit_exactly_met_and_just_missed() {
-    for (variant, limit) in [
-        (Variant::Keywords, 5_000),
-        (Variant::B1, 30_000),
-        (Variant::B2, 30_000),
-        (Variant::C1, 30_000),
-        (Variant::C2, 30_000),
+fn every_latency_limit_one_nanosecond_below_equal_and_above() {
+    for (variant, limit, shown) in [
+        (
+            Variant::Keywords,
+            5_000_000,
+            ["4.999999", "5.000000", "5.000001"],
+        ),
+        (
+            Variant::B1,
+            30_000_000,
+            ["29.999999", "30.000000", "30.000001"],
+        ),
+        (
+            Variant::B2,
+            30_000_000,
+            ["29.999999", "30.000000", "30.000001"],
+        ),
+        (
+            Variant::C1,
+            30_000_000,
+            ["29.999999", "30.000000", "30.000001"],
+        ),
+        (
+            Variant::C2,
+            30_000_000,
+            ["29.999999", "30.000000", "30.000001"],
+        ),
     ] {
-        assert_eq!(variant.p95_limit_us(), limit);
-        assert!(latency(limit - 1).within(variant));
-        assert!(!latency(limit).within(variant));
-        let (text, passed) = latency_lines(variant, &[latency(limit - 1); 2], false);
-        assert!(passed && text.matches(": ok\n").count() == 2, "{text}");
-        for missed in 0..2 {
-            let mut sizes = [latency(limit - 1); 2];
-            sizes[missed] = latency(limit);
-            let (text, passed) = latency_lines(variant, &sizes, false);
-            assert!(!passed, "{text}");
-            assert_eq!(text.lines().count(), 2);
-            assert!(text.lines().nth(missed).unwrap().ends_with(": FAIL"));
+        assert_eq!(variant.p95_limit_us() * 1000, limit);
+        for (p95, shown, met) in [
+            (limit - 1, shown[0], true),
+            (limit, shown[1], false),
+            (limit + 1, shown[2], false),
+        ] {
+            assert_eq!(latency(p95).within(variant), met);
+            for other in 0..2 {
+                let mut sizes = [latency(limit - 1_000_000); 2];
+                sizes[other] = latency(p95);
+                let (text, passed) = latency_lines(variant, &sizes, false);
+                assert_eq!(passed, met, "{text}");
+                assert_eq!(text.lines().count(), 2);
+                let line = text.lines().nth(other).unwrap();
+                assert!(line.contains(&format!(", p95 {shown} ms, ")), "{line}");
+                assert!(
+                    line.ends_with(if met { ": ok" } else { ": FAIL" }),
+                    "{line}"
+                );
+            }
         }
     }
-    let (text, _) = latency_lines(Variant::Keywords, &[latency(1_234); 2], false);
+    // Further from the limit: whole microseconds, rounded up.
+    let (text, _) = latency_lines(Variant::Keywords, &[latency(1_233_001); 2], false);
     assert!(
         text.starts_with(
             "keywords: 2 KiB p50 0.001 ms, p95 1.234 ms, maximum 90.000 ms, 2000 sequential runs \
@@ -109,8 +140,13 @@ fn every_latency_limit_exactly_met_and_just_missed() {
         "{text}"
     );
     assert!(!text.contains("repeated"));
-    let (text, _) = latency_lines(Variant::Keywords, &[latency(1); 2], true);
-    assert!(text.contains("repeated once"), "{text}");
+    let mut few = latency(1);
+    few.runs = 7;
+    let (text, _) = latency_lines(Variant::Keywords, &[few; 2], true);
+    assert!(
+        text.contains("repeated once") && text.contains(", 7 sequential runs "),
+        "{text}"
+    );
 }
 
 #[test]
@@ -119,11 +155,46 @@ fn a_missed_latency_is_measured_once_more_and_no_more() {
         let mut left = values.iter().copied();
         let (sizes, repeated) =
             repeated_once(Variant::Keywords, || [latency(left.next().unwrap()); 2]);
-        (sizes[0].p95_us, repeated, left.count())
+        (sizes[0].p95_ns, repeated, left.count())
     };
-    assert_eq!(run(&[4_999, 1]), (4_999, false, 1));
-    assert_eq!(run(&[5_000, 4_999, 1]), (4_999, true, 1));
-    assert_eq!(run(&[5_000, 6_000, 1]), (6_000, true, 1));
+    assert_eq!(run(&[4_999_999, 1]), (4_999_999, false, 1));
+    assert_eq!(run(&[5_000_000, 4_999_999, 1]), (4_999_999, true, 1));
+    assert_eq!(run(&[5_000_000, 6_000_000, 1]), (6_000_000, true, 1));
+}
+
+#[derive(Debug, PartialEq)]
+enum Event {
+    Clock,
+    Work(usize),
+}
+
+#[test]
+fn only_the_work_is_timed_2000_times_with_the_whole_input_after_the_warm_up() {
+    for size in SIZES {
+        let events = RefCell::new(Vec::new());
+        let time = Cell::new(0);
+        let nanos = samples(
+            size,
+            || {
+                events.borrow_mut().push(Event::Clock);
+                time.set(time.get() + 1);
+                Duration::from_nanos(time.get())
+            },
+            |text| {
+                events.borrow_mut().push(Event::Work(text.len()));
+                time.set(time.get() + 500);
+            },
+        );
+        // One step of the clock itself and the work between the two readings.
+        assert_eq!(nanos, vec![501; 2000]);
+        let events = events.into_inner();
+        assert_eq!(events.len(), 200 + 3 * 2000);
+        let (warmup, timed) = events.split_at(200);
+        assert!(warmup.iter().all(|e| *e == Event::Work(size)));
+        for sample in timed.chunks(3) {
+            assert_eq!(sample, [Event::Clock, Event::Work(size), Event::Clock]);
+        }
+    }
 }
 
 #[test]
@@ -258,4 +329,49 @@ fn a_debug_build_passes_no_gate() {
             "{text}"
         );
     }
+}
+
+fn shell(script: &str) -> Command {
+    let mut command = Command::new("/bin/sh");
+    command.args(["-c", script]);
+    command
+}
+
+#[test]
+fn a_child_that_hangs_is_ended() {
+    assert_eq!(CHILD_LIMIT, Duration::from_secs(120));
+    for script in [
+        "exec /bin/sleep 600",
+        // Closed streams and no exit.
+        "exec >&- 2>&-; exec /bin/sleep 600",
+    ] {
+        let error = bounded_output(shell(script), Duration::from_millis(200)).unwrap_err();
+        assert!(error.contains("did not end in time"), "{error}");
+    }
+}
+
+#[test]
+fn a_child_that_prints_too_much_is_an_error() {
+    let long = "x".repeat(65);
+    for script in [
+        format!("echo {long}"),
+        format!("echo {long} >&2"),
+        "exec /usr/bin/yes".to_owned(),
+        "exec /usr/bin/yes >&2".to_owned(),
+    ] {
+        let error = bounded_output(shell(&script), CHILD_LIMIT).unwrap_err();
+        assert!(error.contains("printed too much"), "{script}: {error}");
+    }
+    let output = bounded_output(shell(&format!("printf {}", "x".repeat(64))), CHILD_LIMIT);
+    assert_eq!(output.unwrap().len(), 64);
+    let error = bounded_output(shell("echo a >&2"), CHILD_LIMIT).unwrap_err();
+    assert!(error.contains("something unexpected"), "{error}");
+}
+
+#[test]
+fn no_variable_of_the_parent_reaches_the_child() {
+    assert!(std::env::var_os("CARGO_MANIFEST_DIR").is_some());
+    let mut command = shell("echo \"[${CARGO_MANIFEST_DIR-}${HOME-}${LEAK-}]\"");
+    command.env("LEAK", "x");
+    assert_eq!(bounded_output(command, CHILD_LIMIT).unwrap(), b"[]\n");
 }

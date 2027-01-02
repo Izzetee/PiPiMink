@@ -892,8 +892,8 @@ The test of the rule (task 2.5a) has at least these rows; "floor" means overall 
 | 84 %, floor met | b2 93 %, all of step 2 met: valid pin, local files match it, no CI fetch yet | b2 |
 | 84 %, floor met | b2 and c2 not measured; b1 and c1 miss the gain | keywords |
 
-Choices of task 2.5a for cases the text above leaves open, each the stricter reading, in `router/eval/src/rule.rs` and
-its test:
+Choices of tasks 2.5a and 2.5b for cases the text above leaves open, in `router/eval/src/rule.rs`,
+`router/eval/src/measure.rs` and their tests:
 
 - Counts are compared, never rounded shares; every threshold counts as met when reached exactly. The interval lies above
   0 only when its lower end does. The latency gate is strict (`p95 <` limit) and holds for both input sizes.
@@ -903,6 +903,9 @@ its test:
   their difference are those of the two shares; otherwise gain and interval are not met and neither is shown.
 - "The one with the highest share" is the best of the local variants that may ship.
 - A request without a safe default has no answer: its value is 0, so the whole reference is lost.
+- "Classify and rank" in D8 means category detection and `decide` over all 20 candidates, which the router runs for each
+  request; the full `rank` serves only a preview.
+- A build counts as release when it has no debug assertions.
 
 Keywords and their tables always stay in the router, also when b1 or b2 wins alone: D5 needs them when the model cannot
 start and for `ROUTER_CLASSIFIER=keywords`.

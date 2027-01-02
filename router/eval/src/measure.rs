@@ -2,9 +2,11 @@
 //! that does it. Every input and snapshot here is synthetic.
 
 use std::hint::black_box;
+use std::io::Read;
 use std::path::Path;
-use std::process::Command;
-use std::time::Instant;
+use std::process::{Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
+use std::time::{Duration, Instant};
 
 use pipimink_router_core::classify::{Classifier, KeywordClassifier, detect_category};
 use pipimink_router_core::request::{DecisionInput, InputBuilder, Role};
@@ -12,6 +14,7 @@ use pipimink_router_core::score::{Decision, decide};
 use pipimink_router_core::snapshot::{Snapshot, Timestamp};
 
 use crate::evaluate::{LABELS, fixed_test_time};
+use crate::report::{mebibytes, milliseconds, p95_text};
 use crate::rule::{Latency, MEMORY_LIMIT_BYTES, Runtime, Variant};
 
 /// The input sizes of D8 in bytes.
@@ -24,6 +27,10 @@ pub const CHILD: &str = "memory-child";
 const CANDIDATES: usize = 20;
 const CHILD_LINE: &str = "peak_bytes=";
 const NOT_MEASURED: &str = "not-measured";
+/// The memory child is ended after this time.
+pub const CHILD_LIMIT: Duration = Duration::from_secs(120);
+/// No more is read from either stream of the child; its one line is shorter.
+const MAX_OUTPUT_BYTES: usize = 64;
 
 pub type Load = fn() -> Result<Box<dyn Classifier>, String>;
 
@@ -113,36 +120,50 @@ pub fn input(size: usize) -> DecisionInput {
     input.finish()
 }
 
-/// p50, p95 by nearest rank and the maximum, each rounded up to whole microseconds.
+/// p50, p95 by nearest rank and the maximum, in nanoseconds.
 pub fn summary(nanos: &mut [u128]) -> Option<Latency> {
     nanos.sort_unstable();
     let at = |percent: usize| {
         let rank = (percent * nanos.len()).div_ceil(100);
-        let value = nanos.get(rank.checked_sub(1)?)?;
-        u64::try_from(value.div_ceil(1000)).ok()
+        u64::try_from(*nanos.get(rank.checked_sub(1)?)?).ok()
     };
     Some(Latency {
-        p50_us: at(50)?,
-        p95_us: at(95)?,
-        max_us: at(100)?,
+        p50_ns: at(50)?,
+        p95_ns: at(95)?,
+        max_ns: at(100)?,
+        runs: nanos.len(),
     })
 }
 
-fn latency_of(workload: &Workload, size: usize) -> Result<Latency, String> {
+/// The time of each run of `work` on the input of `size` bytes, after the warm-up runs, which are not timed. `now`
+/// is the clock.
+pub fn samples(
+    size: usize,
+    mut now: impl FnMut() -> Duration,
+    mut work: impl FnMut(&str),
+) -> Vec<u128> {
     let input = input(size);
-    let decide = || {
-        black_box(workload.decide(black_box(input.as_str())));
-    };
     for _ in 0..WARMUP_RUNS {
-        decide();
+        work(black_box(input.as_str()));
     }
-    let mut nanos: Vec<u128> = (0..RUNS)
+    (0..RUNS)
         .map(|_| {
-            let start = Instant::now();
-            decide();
-            start.elapsed().as_nanos()
+            let start = now();
+            work(black_box(input.as_str()));
+            now().saturating_sub(start).as_nanos()
         })
-        .collect();
+        .collect()
+}
+
+fn latency_of(workload: &Workload, size: usize) -> Result<Latency, String> {
+    let origin = Instant::now();
+    let mut nanos = samples(
+        size,
+        || origin.elapsed(),
+        |input| {
+            black_box(workload.decide(input));
+        },
+    );
     summary(&mut nanos).ok_or_else(|| "no time was measured".to_owned())
 }
 
@@ -174,22 +195,15 @@ pub fn latency(variant: Variant, load: Load) -> Result<([Latency; 2], bool), Str
             Err(message) => {
                 error = Some(message);
                 [Latency {
-                    p50_us: u64::MAX,
-                    p95_us: u64::MAX,
-                    max_us: u64::MAX,
+                    p50_ns: u64::MAX,
+                    p95_ns: u64::MAX,
+                    max_ns: u64::MAX,
+                    runs: 0,
                 }; 2]
             }
         }
     });
     error.map_or(Ok((sizes, repeated)), Err)
-}
-
-fn milliseconds(us: u64) -> String {
-    format!("{}.{:03} ms", us / 1000, us % 1000)
-}
-
-fn mebibytes(bytes: u64) -> String {
-    format!("{:.1} MiB", bytes as f64 / f64::from(1 << 20))
 }
 
 fn verdict(met: bool) -> &'static str {
@@ -208,14 +222,15 @@ pub fn latency_lines(variant: Variant, sizes: &[Latency; 2], repeated: bool) -> 
         .zip(sizes)
         .map(|(size, l)| {
             format!(
-                "{}: {} KiB p50 {}, p95 {}, maximum {}, {RUNS} sequential runs after {WARMUP_RUNS} warm-up runs \
+                "{}: {} KiB p50 {}, p95 {}, maximum {}, {} sequential runs after {WARMUP_RUNS} warm-up runs \
                  that are not counted, limit p95 < {}{note}: {}\n",
                 variant.name(),
                 size / 1024,
-                milliseconds(l.p50_us),
-                milliseconds(l.p95_us),
-                milliseconds(l.max_us),
-                milliseconds(variant.p95_limit_us()),
+                milliseconds(l.p50_ns),
+                p95_text(variant, l.p95_ns),
+                milliseconds(l.max_ns),
+                l.runs,
+                milliseconds(variant.p95_limit_us() * 1000),
                 verdict(l.within(variant)),
             )
         })
@@ -291,17 +306,74 @@ pub fn parse_child(output: &[u8]) -> Result<Option<u64>, String> {
 
 /// The peak of a fresh process of `program`, which is this tool.
 pub fn peak_memory(program: &Path, variant: Variant) -> Result<Option<u64>, String> {
-    let output = Command::new(program)
-        .args([CHILD, variant.name()])
-        .output()
+    let mut command = Command::new(program);
+    command.args([CHILD, variant.name()]);
+    parse_child(&bounded_output(command, CHILD_LIMIT)?)
+}
+
+/// What the command prints, run with an empty environment, for at most `limit` and with a bounded output.
+pub fn bounded_output(mut command: Command, limit: Duration) -> Result<Vec<u8>, String> {
+    let deadline = Instant::now() + limit;
+    let mut child = command
+        .env_clear()
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|_| "the memory child cannot be started".to_owned())?;
-    if !output.status.success() {
+    let stdout = child.stdout.take().map(read_bounded);
+    let stderr = child.stderr.take().map(read_bounded);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Ok(None) => break Err("the memory child did not end in time".to_owned()),
+            Err(_) => break Err("the memory child cannot be waited for".to_owned()),
+        }
+    };
+    if status.is_err() {
+        // It may have ended just now; the first error is the one to report.
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    let status = status?;
+    // A process that the child left behind may hold a stream open, so the wait for its end has the same limit.
+    let receive = |stream: Option<Receiver<std::io::Result<Vec<u8>>>>| {
+        stream
+            .and_then(|s| {
+                s.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                    .ok()
+            })
+            .and_then(Result::ok)
+            .ok_or_else(|| "the output of the memory child cannot be read".to_owned())
+    };
+    let (stdout, stderr) = (receive(stdout)?, receive(stderr)?);
+    if stdout.len() > MAX_OUTPUT_BYTES || stderr.len() > MAX_OUTPUT_BYTES {
+        return Err("the memory child printed too much".to_owned());
+    }
+    if !status.success() {
         return Err("the memory child failed".to_owned());
     }
-    if !output.stderr.is_empty() {
+    if !stderr.is_empty() {
         return Err("the memory child printed something unexpected".to_owned());
     }
-    parse_child(&output.stdout)
+    Ok(stdout)
+}
+
+/// Reads one byte more than allowed at most, then closes the stream, so a child that goes on writing gets an error.
+fn read_bounded(stream: impl Read + Send + 'static) -> Receiver<std::io::Result<Vec<u8>>> {
+    let (sender, receiver) = channel();
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let read = stream
+            .take(MAX_OUTPUT_BYTES as u64 + 1)
+            .read_to_end(&mut bytes);
+        // Nobody listens any more after the time limit.
+        let _ = sender.send(read.map(|_| bytes));
+    });
+    receiver
 }
 
 /// Latency and memory of a built variant.
