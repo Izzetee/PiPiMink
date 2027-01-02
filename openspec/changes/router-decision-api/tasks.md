@@ -71,7 +71,7 @@ the `AGENTS.md` section "Dark Factory runs".
 - [x] 2.4b Test first: `router/core/tests/score.rs` (D6 table, all chains, properties), then candidates, evidence, rank
   and reason, and own categories before the classifier in `detect_category`
   (D5), the production scorer; check: the named tests pass
-- [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
+- [x] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
   bootstrap interval of a fixed case, a negative quality difference counted as 0, both cases of D18, every row of the
   decision table of D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, and keywords
   84 % with the floor met and b2 93 % with all of step 2 met, a valid pin, matching local files and no CI fetch yet →

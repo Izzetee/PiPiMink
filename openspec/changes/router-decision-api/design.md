@@ -892,6 +892,18 @@ The test of the rule (task 2.5a) has at least these rows; "floor" means overall 
 | 84 %, floor met | b2 93 %, all of step 2 met: valid pin, local files match it, no CI fetch yet | b2 |
 | 84 %, floor met | b2 and c2 not measured; b1 and c1 miss the gain | keywords |
 
+Choices of task 2.5a for cases the text above leaves open, each the stricter reading, in `router/eval/src/rule.rs` and
+its test:
+
+- Counts are compared, never rounded shares; every threshold counts as met when reached exactly. The interval lies above
+  0 only when its lower end does. The latency gate is strict (`p95 <` limit) and holds for both input sizes.
+- A gate without a value is not met; so is a floor slice without a prompt.
+- A local variant is compared with keywords only over the same number of prompts per language and overall.
+- The difference and its interval come from the paired outcomes only. They count when their number of prompts and
+  their difference are those of the two shares; otherwise gain and interval are not met and neither is shown.
+- "The one with the highest share" is the best of the local variants that may ship.
+- A request without a safe default has no answer: its value is 0, so the whole reference is lost.
+
 Keywords and their tables always stay in the router, also when b1 or b2 wins alone: D5 needs them when the model cannot
 start and for `ROUTER_CLASSIFIER=keywords`.
 
@@ -935,6 +947,16 @@ Three parts, each `{"id":"de-coding-01","lang":"de","category":"coding","text":"
   model has level 1 or 2, the prompt is left out and counted in its own column. Two cases for `coding`, seven active
   categories: `m-a` has only four others at 0.90, so 3.6 / 7 = 0.514286, `m-b` has `coding` 0.80. Choosing `m-a` loses
   0.285714, choosing `m-b` loses 0.
+
+Quality lost is summed from the unrounded values of `core`; only a display rounds. The mean of a variant is "not
+higher" when the mean of the variant minus the mean of keywords is at most 1e-12: without this allowance two variants
+with equal losses on different prompts could differ by the error of floating-point addition alone. When every prompt is left out, mean and
+p95 are *not measured*.
+
+The ends of the interval are taken by nearest rank, without interpolation: the 250th and the 9750th of the 10000 sorted
+sample differences. The generator is SplitMix64 with seed `0x0D18`, written in `router/eval`. The fixed test time is
+`2026-12-15T00:00:00Z`; p95 of the quality lost is taken by nearest rank too. A report on the tuning part does not
+replace a final report, and a later `--final` fails when `prompts.jsonl` no longer has the recorded SHA-256.
 
 ### D19 Build, checks, image, release (decided; the separate image is owner decision O5)
 

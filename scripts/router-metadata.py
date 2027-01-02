@@ -14,7 +14,7 @@ import sys
 ACCEPTED = {"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"}
 CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index"
 # The only packages that may come without a source. A task that adds a workspace package adds its name here.
-OWN_PACKAGES = {"pipimink-router", "pipimink-router-core"}
+OWN_PACKAGES = {"pipimink-router", "pipimink-router-core", "pipimink-router-eval"}
 # An SPDX identifier, with "+" only directly attached to it.
 IDENTIFIER = r"[A-Za-z0-9][A-Za-z0-9.-]*\+?"
 # A licence that the crate defines itself, optionally in another SPDX document. It takes no "+".

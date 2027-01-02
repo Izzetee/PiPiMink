@@ -1,0 +1,20 @@
+[package]
+name = "pipimink-router-eval"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "router-eval"
+path = "src/main.rs"
+
+[dependencies]
+pipimink-router-core = { path = "../core" }
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { workspace = true, features = ["std"] }
+sha2.workspace = true
+
+[lints]
+workspace = true
