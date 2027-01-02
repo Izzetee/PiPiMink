@@ -238,7 +238,7 @@ jobs:
         run: mkdir -p web/console/dist && touch web/console/dist/index.html
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: go
 
@@ -246,7 +246,7 @@ jobs:
         run: go build ./...
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
 
   workflow-lint:
     name: Workflow Lint
@@ -270,7 +270,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086 # the token flag is empty on pull requests (zizmor rejects an empty token)
           docker run --rm -e ZIZMOR_OFFLINE ${GH_TOKEN:+-e GH_TOKEN} -v "$PWD":/w:ro -w /w \
-            ghcr.io/zizmorcore/zizmor@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 \
+            ghcr.io/zizmorcore/zizmor@sha256:7f345fd799c6c70a228d2e32e36cd5cf679fd622bc4431bc9cd8a8c02cda27c3 \
             --min-severity medium .github/workflows
 
   image:
