@@ -7,7 +7,7 @@ two build jobs. Nothing here was run on arm64 or for a musl target.
 
 ### Dependencies
 
-Source of every crate: crates.io. Direct dependencies, all with default features off, all used by the service:
+Source of every crate: crates.io. Direct dependencies, all with default features off. The service uses:
 
 | Crate | Features named | Used for |
 | --- | --- | --- |
@@ -16,8 +16,15 @@ Source of every crate: crates.io. Direct dependencies, all with default features
 | `hyper-util` | `tokio` | connects `hyper` to `tokio` streams |
 | `http-body-util` | none | response body |
 
-`pipimink-router-core` has no dependency. The licences below are the `license` field of each crate, as
-`cargo metadata --locked` reports it.
+`pipimink-router-core` uses, since task 2.4a (the snapshot of D14, planned in D13):
+
+| Crate | Features named | Used for |
+| --- | --- | --- |
+| `serde` | `derive`, `std` | the snapshot types |
+| `serde_json` | `std` | parsing the snapshot |
+
+The build measurements below are from task 2.1, before these two crates; they were not repeated. The licences below
+are the `license` field of each crate, as `cargo metadata --locked` reports it.
 
 | Crate | Version | Licence | In the `linux/amd64` build |
 | --- | --- | --- | --- |
@@ -33,25 +40,42 @@ Source of every crate: crates.io. Direct dependencies, all with default features
 | `hyper-util` | 0.1.23 | MIT | yes |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 | yes |
 | `libc` | 0.2.192 | MIT OR Apache-2.0 | yes |
+| `memchr` | 2.8.4 | Unlicense OR MIT | yes |
 | `mio` | 1.2.6 | MIT | yes |
 | `pin-project-lite` | 0.2.19 | Apache-2.0 OR MIT | yes |
+| `proc-macro2` | 1.0.113 | MIT OR Apache-2.0 | yes |
+| `quote` | 1.0.47 | MIT OR Apache-2.0 | yes |
+| `serde` | 1.0.230 | MIT OR Apache-2.0 | yes |
+| `serde_core` | 1.0.230 | MIT OR Apache-2.0 | yes |
+| `serde_derive` | 1.0.230 | MIT OR Apache-2.0 | yes |
+| `serde_json` | 1.0.158 | MIT OR Apache-2.0 | yes |
 | `smallvec` | 1.16.8 | MIT OR Apache-2.0 | yes |
 | `socket2` | 0.6.7 | MIT OR Apache-2.0 | yes |
+| `syn` | 3.0.15 | MIT OR Apache-2.0 | yes |
 | `tokio` | 1.55.1 | MIT | yes |
+| `unicode-ident` | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | yes |
 | `wasi` | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | no, other platform |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 | no, other platform |
 | `windows-link` | 0.101.0 | MIT OR Apache-2.0 | no, other platform |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 | no, other platform |
+| `zmij` | 1.0.23 | MIT | yes |
 
 ### Crates with a build script, a procedural macro or `links`
 
-These run or link at build time (D13). There is no procedural macro and no crate with `links` in `Cargo.lock`. Two
-crates have a build script:
+These run or link at build time (D13). There is no crate with `links` in `Cargo.lock`. One crate is a procedural
+macro: `serde_derive`. Seven crates have a build script:
 
 | Crate | Why it is there | What the build script does |
 | --- | --- | --- |
 | `httparse` 1.10.1 | HTTP/1 parser of `hyper` | runs `rustc --version` and reads the target features to switch on SIMD code |
 | `libc` 0.2.192 | system calls of `tokio`, `mio` and `socket2` | runs `rustc --version`, through `RUSTC_WRAPPER` when that is set, and sets `cfg` flags from the target and environment variables; calls `freebsd-version` only for a FreeBSD target with `LIBC_CI` set, and `emcc` for an Emscripten target |
+| `proc-macro2` 1.0.113 | token streams for `serde_derive` | runs `rustc --version` and compiles small probe files of the crate with `rustc` (through `RUSTC_WRAPPER` when set) to set `cfg` flags |
+| `quote` 1.0.47 | writes the code of `serde_derive` | runs `rustc --version` and sets a `cfg` flag for old compilers |
+| `serde` 1.0.230 | snapshot types | runs `rustc --version`, sets `cfg` flags and writes a small module into `OUT_DIR` |
+| `serde_core` 1.0.230 | the traits of `serde` and `serde_json` | runs `rustc --version`, sets `cfg` flags and writes a small module into `OUT_DIR` |
+| `serde_json` 1.0.158 | JSON parser | writes two small modules into `OUT_DIR` and sets a `cfg` flag from the target architecture |
+| `zmij` 1.0.23 | number output of `serde_json` | runs `rustc --version` and sets `cfg` flags from it and `OPT_LEVEL` |
+| `serde_derive` 1.0.230 | `derive(Deserialize)` | no build script; the procedural macro runs inside the compiler |
 
 ### Build memory and target size
 

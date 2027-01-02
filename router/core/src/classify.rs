@@ -209,7 +209,7 @@ const KEYWORDS: [(Category, &[&str]); 7] = [
 ];
 
 /// Lower-cases the text and writes `ä`, `ö`, `ü` and `ß` as `ae`, `oe`, `ue` and `ss`.
-fn fold(text: &str) -> String {
+pub(crate) fn fold(text: &str) -> String {
     let mut folded = String::with_capacity(text.len());
     for c in text.chars().flat_map(char::to_lowercase) {
         match c {
