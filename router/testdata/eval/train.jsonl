@@ -412,11 +412,12 @@
 {"id":"de-factual-qa-52","lang":"de","category":"factual-qa","text":"Was ist ein Oxymoron? Bitte mit einem Beispiel."}
 {"id":"de-factual-qa-53","lang":"de","category":"factual-qa","text":"In den alten Kirchenbüchern finde ich Hinweise auf Volkszählungen. Was ist ein Zensus im heutigen Sinn?"}
 {"id":"de-factual-qa-54","lang":"de","category":"factual-qa","text":"Was versteht die Ökologie unter einer Schlüsselart?"}
-{"id":"de-factual-qa-55","lang":"de","category":"factual-qa","text":"Welche Funktion hat die Schnecke im Innenohr?"}
-{"id":"de-factual-qa-56","lang":"de","category":"factual-qa","text":"Wie heißt der typische Geruch nach Regen auf trockener Erde, und wodurch entsteht er?"}
-{"id":"de-factual-qa-57","lang":"de","category":"factual-qa","text":"Was misst die Einheit Lumen?"}
-{"id":"de-factual-qa-58","lang":"de","category":"factual-qa","text":"Welches Organ bildet die Galle?"}
-{"id":"de-factual-qa-59","lang":"de","category":"factual-qa","text":"Im Deutschunterricht meiner Tochter geht es gerade um Versmaße. Was ist ein Jambus?"}
+{"id":"de-factual-qa-55","lang":"de","category":"factual-qa","text":"Beim Pralinenmachen soll ich die Kuvertüre temperieren. Was passiert dabei mit der Schokolade und warum glänzt sie danach?"}
+{"id":"de-factual-qa-56","lang":"de","category":"factual-qa","text":"Welche Funktion hat die Schnecke im Innenohr?"}
+{"id":"de-factual-qa-57","lang":"de","category":"factual-qa","text":"Wie heißt der typische Geruch nach Regen auf trockener Erde, und wodurch entsteht er?"}
+{"id":"de-factual-qa-58","lang":"de","category":"factual-qa","text":"Was misst die Einheit Lumen?"}
+{"id":"de-factual-qa-59","lang":"de","category":"factual-qa","text":"Welches Organ bildet die Galle?"}
+{"id":"de-factual-qa-60","lang":"de","category":"factual-qa","text":"Im Deutschunterricht meiner Tochter geht es gerade um Versmaße. Was ist ein Jambus?"}
 {"id":"en-coding-01","lang":"en","category":"coding","text":"Our hive scale writes a weight reading every ten minutes. I want a query giving the 24 hour rolling average per hive so the noise from foraging bees evens out."}
 {"id":"en-coding-02","lang":"en","category":"coding","text":"can you turn this nest of callbacks into async/await? load user, then load their orders, then for each order load the items, and errors should end up in one place"}
 {"id":"en-coding-03","lang":"en","category":"coding","text":"I built my own dropdown out of divs and now keyboard users can't get into it. What keys and ARIA attributes does it need, and how do I move focus?"}
