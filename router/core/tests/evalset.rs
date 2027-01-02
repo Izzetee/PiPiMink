@@ -26,6 +26,10 @@ struct Set {
 
 const SETS: &[Set] = &[
     Set {
+        file: "train.jsonl",
+        counts: &[("de", 60), ("en", 60)],
+    },
+    Set {
         file: "prompts.jsonl",
         counts: &[("de", 20), ("en", 20)],
     },

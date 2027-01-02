@@ -79,7 +79,7 @@ the `AGENTS.md` section "Dark Factory runs".
   (D17, D18); check: the named tests pass and the report on the tuning part has the keyword row
 - [x] 2.5b `router-eval latency` and `memory`, in process (M0 rows of D8), called by `scripts/router-check.sh --eval`;
   check: it prints p50, p95, maximum and peak memory and no `FAIL` for keywords
-- [ ] 2.6 `train.jsonl`, written by another task than 2.2a to 2.2c and without reading their files; check: `evalset.rs`
+- [x] 2.6 `train.jsonl`, written by another task than 2.2a to 2.2c and without reading their files; check: `evalset.rs`
   passes
 - [ ] 2.7 `router-eval train` and model b1 behind the `Classifier` trait; settings chosen on the tuning part only;
   check: training twice gives byte-equal weights and the tuning report has the rows (a), (b1) and (c1)
