@@ -942,7 +942,7 @@ the planning pull request. The German text is in the artifact `decisions.md` of 
 | O4 | ready-made model | It is measured in M0 with keywords, the self-trained model and the combinations. The plan had recommended to measure it only after a miss. | D17, tasks 2.8 to 2.11, H5 |
 | O5 | delivery | An own image `pipimink-router`. | D19 |
 | O6 | bar for a local model | At least 5 percentage points more correct categories than keywords only. The floor (80 % overall, 65 % per category and language) applies on its own; if no variant reaches it, the spike stops and asks him. | D17 |
-| O7 | weights of a profile | One quality weight per profile; benchmarks to tags stay 2:1. | D6; `routing-profiles` D3 |
+| O7 | weights of a profile | One quality weight per profile; benchmarks to tags stay 2:1 (this ratio is replaced by B2 of `benchmark-v2`). | D6; `routing-profiles` D3 |
 | O8 | unlisted client | Without a default profile it is always refused, whatever it requests. This applies to gateway clients only: in mode `proxy` the profile named by the request applies, also without a default profile (confirmed by the owner on 2027-01-01). | D4; `routing-profiles` D6, D7a |
 
 **Changed later by `benchmark-v2`** (its table "Owner decisions" holds the owner's answers B1 to B6): O7's ratio of
