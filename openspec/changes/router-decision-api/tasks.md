@@ -59,7 +59,7 @@ the `AGENTS.md` section "Dark Factory runs".
   `GPL-3.0-only` crate fails as expected
 - [x] 2.2a German half of the final test part, 160 prompts (D18), and `router/core/tests/evalset.rs`; check: the test
   passes for the German counts
-- [ ] 2.2b English half, 160 prompts, and the synthetic `models.json`; check: `evalset.rs` passes with 320 prompts
+- [x] 2.2b English half, 160 prompts, and the synthetic `models.json`; check: `evalset.rs` passes with 320 prompts
 - [ ] 2.2c `tune.jsonl`, 160 prompts, written without reading `prompts.jsonl`; check: `evalset.rs` passes with its
   counts and the overlap test
 - [ ] 2.3 Test first: `router/core/tests/classify.rs` and the request-to-input part of `request.rs`, then the keyword

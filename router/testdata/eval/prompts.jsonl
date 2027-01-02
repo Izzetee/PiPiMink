@@ -49,7 +49,7 @@
 {"id":"de-reasoning-09","lang":"de","category":"reasoning","text":"Zwei Rohre füllen ein Becken in 6 bzw. 3 Stunden. Wie lange dauert es mit beiden zusammen?"}
 {"id":"de-reasoning-10","lang":"de","category":"reasoning","text":"Löse bitte: 3x + 7 = 2(x - 4) + 20"}
 {"id":"de-reasoning-11","lang":"de","category":"reasoning","text":"Welche Zahl kommt als nächste: 2, 6, 12, 20, 30, ...? Und warum?"}
-{"id":"de-reasoning-12","lang":"de","category":"reasoning","text":"Vier Wanderer müssen nachts über eine schmale Brücke. Sie haben nur eine Lampe, ohne die niemand gehen kann, und die Brücke trägt höchstens zwei gleichzeitig. Allein brauchen sie 1, 2, 5 und 10 Minuten, zu zweit geht es im Tempo des Langsameren, und die Lampe muss jedes Mal von jemandem zurückgetragen werden. Wie kommen alle in 17 Minuten hinüber?"}
+{"id":"de-reasoning-12","lang":"de","category":"reasoning","text":"Vier Wanderer müssen nachts über eine schmale Brücke. Sie haben nur eine Lampe, ohne die niemand gehen kann, und die Brücke trägt höchstens zwei gleichzeitig. Allein brauchen sie 1, 2, 5 und 10 Minuten, zu zweit geht es im Tempo des Langsameren, und solange noch jemand hinüber muss, bringt einer von drüben die Lampe zurück. Wie kommen alle in 17 Minuten hinüber?"}
 {"id":"de-reasoning-13","lang":"de","category":"reasoning","text":"Der Code für das Fahrradschloss hat drei verschiedene Ziffern, ihre Summe ist 12, die erste ist doppelt so groß wie die letzte und die mittlere ist die kleinste. Welche Möglichkeiten gibt es?"}
 {"id":"de-reasoning-14","lang":"de","category":"reasoning","text":"Lohnt sich für mich die Monatskarte für 58 Euro? Ich fahre zweimal pro Woche hin und zurück, eine einzelne Fahrt kostet 3,20 Euro. Rechne mit einem durchschnittlichen Monat von 52/12 Wochen, Urlaub und Feiertage lassen wir weg. Und ab wie vielen Fahrten im Monat wäre die Karte günstiger?"}
 {"id":"de-reasoning-15","lang":"de","category":"reasoning","text":"ich verdiene 2400 netto, miete 870, fixkosten 430. wenn ich in 14 monaten 5000 gespart haben will, wieviel darf ich monatlich noch ausgeben?"}
@@ -91,7 +91,7 @@
 {"id":"de-instruction-following-11","lang":"de","category":"instruction-following","text":"Bitte wiederholen Sie den folgenden Satz, wobei Sie sämtliche Vokale weglassen, auch die Umlaute ä, ö und ü. Alles andere bleibt unverändert, also Leerzeichen, Groß- und Kleinschreibung und der Punkt: Der Garten blüht im Mai."}
 {"id":"de-instruction-following-12","lang":"de","category":"instruction-following","text":"Gib mir eine Tabelle mit den Spalten Tier, Beine, Lebensraum und exakt vier Zeilen."}
 {"id":"de-instruction-following-13","lang":"de","category":"instruction-following","text":"Gegenteil von \"laut\": ein einziges Wort, rückwärts geschrieben, in Großbuchstaben, ohne Punkt."}
-{"id":"de-instruction-following-14","lang":"de","category":"instruction-following","text":"Formatiere diese Schritte als nummerierte Liste ohne Einleitung und ohne Schlusssatz, jede Zeile höchstens drei Wörter. Die Pfanne muss heiß sein, bevor das Ei hineinkommt, und den Teller hole ich erst ganz zum Schluss: Ei aufschlagen, Teller holen, Pfanne erhitzen."}
+{"id":"de-instruction-following-14","lang":"de","category":"instruction-following","text":"Formatiere diese Schritte als nummerierte Liste ohne Einleitung und ohne Schlusssatz, jede Zeile höchstens drei Wörter. Zuerst wird die Pfanne erhitzt, danach das Ei aufgeschlagen, und den Teller hole ich erst ganz zum Schluss: Ei aufschlagen, Teller holen, Pfanne erhitzen."}
 {"id":"de-instruction-following-15","lang":"de","category":"instruction-following","text":"Schreibe genau zwei Fragen über den Mond und keine einzige Antwort."}
 {"id":"de-instruction-following-16","lang":"de","category":"instruction-following","text":"Sag Hallo in drei Sprachen. Ausgabe nur im Format sprache=gruss, eine pro Zeile."}
 {"id":"de-instruction-following-17","lang":"de","category":"instruction-following","text":"Deine Antwort darf höchstens zehn Wörter lang sein: Wozu braucht man einen Regenschirm?"}
@@ -119,11 +119,11 @@
 {"id":"de-creative-writing-19","lang":"de","category":"creative-writing","text":"Beschreib ein Gewitter aus der Sicht eines Kindes, das unterm Küchentisch sitzt. Poetisch, bitte."}
 {"id":"de-creative-writing-20","lang":"de","category":"creative-writing","text":"Mir fehlt ein Trinkspruch in Versform für die Hochzeit meiner besten Freundin, Thema: gemeinsam Segel setzen."}
 {"id":"de-factual-qa-01","lang":"de","category":"factual-qa","text":"Wie hoch ist der höchste Berg der Alpen?"}
-{"id":"de-factual-qa-02","lang":"de","category":"factual-qa","text":"Was ist die Hauptstadt von Kanada?"}
+{"id":"de-factual-qa-02","lang":"de","category":"factual-qa","text":"Wir sitzen gerade über einem Kreuzworträtsel und streiten uns: Was ist eigentlich die Hauptstadt von Kanada?"}
 {"id":"de-factual-qa-03","lang":"de","category":"factual-qa","text":"In welchem Jahr fiel die Berliner Mauer?"}
 {"id":"de-factual-qa-04","lang":"de","category":"factual-qa","text":"welches element hat das zeichen Fe"}
 {"id":"de-factual-qa-05","lang":"de","category":"factual-qa","text":"Aus wie vielen Knochen besteht das Skelett eines erwachsenen Menschen?"}
-{"id":"de-factual-qa-06","lang":"de","category":"factual-qa","text":"Durch welche Länder fließt die Donau?"}
+{"id":"de-factual-qa-06","lang":"de","category":"factual-qa","text":"Für unsere Radtour im Sommer schauen wir gerade auf die Karte: Durch welche Länder fließt eigentlich die Donau?"}
 {"id":"de-factual-qa-07","lang":"de","category":"factual-qa","text":"Definiere den Begriff Photosynthese."}
 {"id":"de-factual-qa-08","lang":"de","category":"factual-qa","text":"Wofür steht eigentlich die Abkürzung DNA?"}
 {"id":"de-factual-qa-09","lang":"de","category":"factual-qa","text":"Seit wann gibt es den Euro als Bargeld?"}
@@ -131,13 +131,13 @@
 {"id":"de-factual-qa-11","lang":"de","category":"factual-qa","text":"Bei wie viel Grad Celsius liegt der absolute Nullpunkt?"}
 {"id":"de-factual-qa-12","lang":"de","category":"factual-qa","text":"Sag mal, ist ein Wal ein Fisch oder ein Säugetier?"}
 {"id":"de-factual-qa-13","lang":"de","category":"factual-qa","text":"Entschuldigen Sie die vielleicht einfache Frage, ich habe das in der Schule gelernt und leider wieder vergessen. Meine Enkelin wollte es gestern beim Abendessen von mir wissen, und ich möchte ihr nichts Falsches erzählen: Welches Organ im menschlichen Körper bildet eigentlich das Insulin?"}
-{"id":"de-factual-qa-14","lang":"de","category":"factual-qa","text":"Wie entstehen eigentlich Ebbe und Flut?"}
+{"id":"de-factual-qa-14","lang":"de","category":"factual-qa","text":"Wir waren am Wochenende am Meer und mein Sohn fragt seitdem ständig: Wie entstehen eigentlich Ebbe und Flut?"}
 {"id":"de-factual-qa-15","lang":"de","category":"factual-qa","text":"Wie lange braucht das Licht ungefähr von der Sonne bis zur Erde?"}
 {"id":"de-factual-qa-16","lang":"de","category":"factual-qa","text":"Amtssprachen der Schweiz?"}
 {"id":"de-factual-qa-17","lang":"de","category":"factual-qa","text":"Was war die Seidenstraße?"}
 {"id":"de-factual-qa-18","lang":"de","category":"factual-qa","text":"Welches Gas macht den größten Anteil der Erdatmosphäre aus?"}
 {"id":"de-factual-qa-19","lang":"de","category":"factual-qa","text":"Was versteht man in der Mathematik eigentlich unter einer Gleichung?"}
-{"id":"de-factual-qa-20","lang":"de","category":"factual-qa","text":"Wann war die Französische Revolution?"}
+{"id":"de-factual-qa-20","lang":"de","category":"factual-qa","text":"Beim Aufräumen habe ich mein altes Geschichtsheft gefunden und frage mich jetzt: Wann war die Französische Revolution?"}
 {"id":"de-general-01","lang":"de","category":"general","text":"Guten Morgen! Na, alles klar bei dir?"}
 {"id":"de-general-02","lang":"de","category":"general","text":"Übersetze ins Englische: Ich komme heute leider etwas später, fangt ruhig schon ohne mich an."}
 {"id":"de-general-03","lang":"de","category":"general","text":"Ich komme gerade erst heim, die Läden haben schon zu und im Kühlschrank herrscht ziemliche Leere: ein paar Eier, Kartoffeln von letzter Woche, ein halber Becher Sahne und eine müde Zwiebel. Viel Lust auf langes Stehen in der Küche habe ich auch nicht. Was koche ich heute Abend?"}
@@ -158,3 +158,163 @@
 {"id":"de-general-18","lang":"de","category":"general","text":"Packliste für drei Tage Wandern mit Hüttenübernachtung?"}
 {"id":"de-general-19","lang":"de","category":"general","text":"Übersetz mir bitte ins Deutsche: \"Please keep this door closed at all times.\""}
 {"id":"de-general-20","lang":"de","category":"general","text":"Welche Laufschuhgröße nehme ich, wenn meine Füße abends immer etwas dicker sind, lieber eine halbe Nummer größer?"}
+{"id":"en-coding-01","lang":"en","category":"coding","text":"I need a function that takes a list of timestamps and groups them by calendar week. Weeks start on Monday."}
+{"id":"en-coding-02","lang":"en","category":"coding","text":"why does this print 3 three times??\n\nfor (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 10);\n}"}
+{"id":"en-coding-03","lang":"en","category":"coding","text":"In our ticket database I need every ticket whose latest comment came from the customer, not from staff. Tables: tickets(id, title), comments(ticket_id, author_role, created_at). The second table gets a new row for every reply, and the role is either customer or staff. Timestamps are unique within a ticket."}
+{"id":"en-coding-04","lang":"en","category":"coding","text":"my cron job runs fine when I start it by hand but does nothing at night"}
+{"id":"en-coding-05","lang":"en","category":"coding","text":"modal editor: delete every blank line"}
+{"id":"en-coding-06","lang":"en","category":"coding","text":"my container image is almost 2 gigabytes for a tiny web server, how do i make it smaller"}
+{"id":"en-coding-07","lang":"en","category":"coding","text":"Our command line tool should show a progress bar while it uploads files, but the output turns into a mess when the terminal is narrow. How do I redraw a single line properly? It redraws with a carriage return, and on a narrow window every update ends up on a new line instead."}
+{"id":"en-coding-08","lang":"en","category":"coding","text":"we are have a problem that the list in the app is jumping to top everytime when new message arrive. how to keep the scroll position?"}
+{"id":"en-coding-09","lang":"en","category":"coding","text":"Explain what a race condition is and show a small Go example that has one, then the fixed version."}
+{"id":"en-coding-10","lang":"en","category":"coding","text":"keep a table header visible while scrolling?"}
+{"id":"en-coding-11","lang":"en","category":"coding","text":"The dark mode switch in our web app works, but on every reload the page flashes bright white for a moment before the dark colours kick in. The choice is stored in the browser and applied by a script at the bottom of the page. What do I have to move or change so that the first paint is already dark?"}
+{"id":"en-coding-12","lang":"en","category":"coding","text":"Centering a div. Again. Horizontally and vertically, inside a parent that fills the screen. What's the shortest CSS these days?"}
+{"id":"en-coding-13","lang":"en","category":"coding","text":"The test passes on my laptop and fails on the build server, about one run in five. It compares two lists that come out of a map. Any idea?"}
+{"id":"en-coding-14","lang":"en","category":"coding","text":"Write a tiny state machine for a turnstile in any language you like: a coin unlocks it, a push locks it again."}
+{"id":"en-coding-15","lang":"en","category":"coding","text":"My recursive folder walk never finishes. I suspect a symbolic link that points back up the tree. How do I guard against that?"}
+{"id":"en-coding-16","lang":"en","category":"coding","text":"I'm building the booking page for our rehearsal rooms. Two people can currently book the same slot if they click at nearly the same moment, because the server first reads whether the slot is free and then writes the booking. It is a relational database. What is the clean way to make a double booking impossible?"}
+{"id":"en-coding-17","lang":"en","category":"coding","text":"add pagination to my REST endpoint, right now it returns all 40k rows at once and the frontend dies"}
+{"id":"en-coding-18","lang":"en","category":"coding","text":"What does `git rebase --onto` actually do? I keep copying it from colleagues without understanding it."}
+{"id":"en-coding-19","lang":"en","category":"coding","text":"merge two sorted arrays in place, the first one has enough empty room at the end"}
+{"id":"en-coding-20","lang":"en","category":"coding","text":"Hi all, I have a spreadsheet macro that copies rows marked \"late\" to a second sheet. Since someone inserted a column it copies the wrong cells. How can I make it find the column by its header instead of by position?"}
+{"id":"en-coding-security-01","lang":"en","category":"coding-security","text":"Is it safe to echo any Origin header back in our CORS setup, with credentials allowed?"}
+{"id":"en-coding-security-02","lang":"en","category":"coding-security","text":"We email new members their first password and never make them change it. What should replace this?"}
+{"id":"en-coding-security-03","lang":"en","category":"coding-security","text":"We unpack archive files that members upload. What can a malicious archive do to the server, and what should the code check before writing anything? We currently just extract everything into one shared folder."}
+{"id":"en-coding-security-04","lang":"en","category":"coding-security","text":"Our mail tool takes text the customer typed and renders it with the server-side template engine, so they can use placeholders. Please assess that decision. Nobody outside the company has an account today, but self-service sign-up is planned for spring."}
+{"id":"en-coding-security-05","lang":"en","category":"coding-security","text":"whats the difference between encrypting and hashing and which one do i want for api tokens in the db"}
+{"id":"en-coding-security-06","lang":"en","category":"coding-security","text":"Our webhook receiver accepts any POST that arrives at its URL and books the payment as received. The URL is long and random, so the team thinks that is enough. What could go wrong, and how do we check that a call really comes from the payment provider?"}
+{"id":"en-coding-security-07","lang":"en","category":"coding-security","text":"The login page says \"unknown user\" or \"wrong password\" depending on the case. My colleague wants one single message. Is he right?"}
+{"id":"en-coding-security-08","lang":"en","category":"coding-security","text":"A customer can type any discount code into the checkout, and the browser sends the resulting total price to the server, which charges exactly that amount. Nobody has abused it yet as far as we know. Explain what is wrong with this design and what the server has to do instead."}
+{"id":"en-coding-security-09","lang":"en","category":"coding-security","text":"How should a device verify a firmware update before installing it?"}
+{"id":"en-coding-security-10","lang":"en","category":"coding-security","text":"Can a buffer overflow still happen if I use a language with a garbage collector? Explain when."}
+{"id":"en-coding-security-11","lang":"en","category":"coding-security","text":"A laptop holding a developer's SSH key was stolen on a train. What do we do within the next hour?"}
+{"id":"en-coding-security-12","lang":"en","category":"coding-security","text":"Is it ok to keep the session token in localStorage? I read different opinions and dont know which to follow for a small shop frontend."}
+{"id":"en-coding-security-13","lang":"en","category":"coding-security","text":"Which settings should a cookie have so that other websites and page scripts can't misuse it?"}
+{"id":"en-coding-security-14","lang":"en","category":"coding-security","text":"my app fetches any url the user pastes to make a link preview. a friend says they could reach our internal stuff that way. how do i prevent it"}
+{"id":"en-coding-security-15","lang":"en","category":"coding-security","text":"In our club's member area all board members share one admin password, and accounts of people who left are never removed. What are the risks and what should we change first?"}
+{"id":"en-coding-security-16","lang":"en","category":"coding-security","text":"why is comparing a secret signature with == a problem"}
+{"id":"en-coding-security-17","lang":"en","category":"coding-security","text":"dependency scanner reports a critical CVE in a library we only use in tests. do we still have to patch it now"}
+{"id":"en-coding-security-18","lang":"en","category":"coding-security","text":"Our build pipeline runs pull requests from strangers with access to the publishing secrets. Why is that dangerous and how should we restructure it?"}
+{"id":"en-coding-security-19","lang":"en","category":"coding-security","text":"our partner import reads XML files they send us. what is XXE and are we exposed?"}
+{"id":"en-coding-security-20","lang":"en","category":"coding-security","text":"Someone on the team turned off certificate checking in the HTTP client \"just for testing\" and it is still off in production. How bad is that?"}
+{"id":"en-reasoning-01","lang":"en","category":"reasoning","text":"A recipe for 6 people needs 450 g of flour and 4 eggs. I'm cooking for 15. How much of each?"}
+{"id":"en-reasoning-02","lang":"en","category":"reasoning","text":"A clock gains 4 minutes every hour. It was set correctly at 09:00. What is the real time when it shows 17:00?"}
+{"id":"en-reasoning-03","lang":"en","category":"reasoning","text":"how many squares of all sizes are on a chessboard"}
+{"id":"en-reasoning-04","lang":"en","category":"reasoning","text":"The average of five numbers is 12. Take one away and the average of the other four is 10. Which number was removed?"}
+{"id":"en-reasoning-05","lang":"en","category":"reasoning","text":"I have a 5 litre jug and a 3 litre jug and a tap. Get me exactly 4 litres."}
+{"id":"en-reasoning-06","lang":"en","category":"reasoning","text":"We want to tile a bathroom floor of 2.4 by 3.1 metres with square tiles of 30 cm. Tiles come in boxes of eleven and we want 10 percent spare for cuts. How many boxes?"}
+{"id":"en-reasoning-07","lang":"en","category":"reasoning","text":"A tank holds 900 litres, is two thirds full and leaks a steady 5 litres an hour. A hose adds 45 litres an hour. After how long is it full?"}
+{"id":"en-reasoning-08","lang":"en","category":"reasoning","text":"Upstairs are three old filament bulbs, all off and cold. Downstairs are three switches, each working exactly one of them. You may flip switches as you like but go up only once. How do you match them? The stairs are steep and my knees are bad, so a second trip is not an option."}
+{"id":"en-reasoning-09","lang":"en","category":"reasoning","text":"Every glorp is a fizz. Some fizzes are red. Does it follow that some glorps are red? Why or why not?"}
+{"id":"en-reasoning-10","lang":"en","category":"reasoning","text":"Four teams each played the others once, 3 points for a win and 1 for a draw. The final totals are 9, 4, 4 and 0. Work out the result of every match."}
+{"id":"en-reasoning-11","lang":"en","category":"reasoning","text":"a rectangle is 3 cm longer than twice its width and the perimeter is 48 cm. what are the sides"}
+{"id":"en-reasoning-12","lang":"en","category":"reasoning","text":"In a code that shifts every letter by a fixed step, CAT is written DBU. How would you write MOON, and what does TVO stand for?"}
+{"id":"en-reasoning-13","lang":"en","category":"reasoning","text":"I am three times as old as my daughter. In 12 years I will be twice as old as her. How old are we now?"}
+{"id":"en-reasoning-14","lang":"en","category":"reasoning","text":"8 balls look identical, one is heavier. with a balance scale, whats the minimum number of weighings that always finds it"}
+{"id":"en-reasoning-15","lang":"en","category":"reasoning","text":"When can the meeting start?\n\n- it lasts 50 minutes\n- not before 10:15\n- it must be over by 12:00\n- the room is taken 10:30 to 11:00\n\nGive me every possible start time."}
+{"id":"en-reasoning-16","lang":"en","category":"reasoning","text":"We are six at dinner and split a bill of 162. Two didn't drink, and the drinks were 42 of the total. What does everyone pay?"}
+{"id":"en-reasoning-17","lang":"en","category":"reasoning","text":"On an island, knights always tell the truth and knaves always lie. A says: \"B is a knave.\" B says: \"We are both the same kind.\" What are A and B?"}
+{"id":"en-reasoning-18","lang":"en","category":"reasoning","text":"A drawer holds 10 black, 8 grey and 6 white socks. In the dark, how many must I take to be sure of two pairs in two different colours?"}
+{"id":"en-reasoning-19","lang":"en","category":"reasoning","text":"Got a puzzle from my kid's homework and I'm stuck: a snail climbs 3 m up a 10 m well each day and slides back 2 m each night. On which day does it get out?"}
+{"id":"en-reasoning-20","lang":"en","category":"reasoning","text":"I need to water 14 raised beds. The can holds 9 litres and each bed wants 6 litres. Count one trip to the tap per filling. How many trips if a bed must be watered from a single filling, and how many if I may split?"}
+{"id":"en-summarization-01","lang":"en","category":"summarization","text":"tl;dr? \"I tried the new route twice. It is shorter on paper, but the level crossing was closed both times, so I am back on the old one.\""}
+{"id":"en-summarization-02","lang":"en","category":"summarization","text":"Boil this down to one sentence: the new timetable adds two evening buses but drops the early one that most shift workers used."}
+{"id":"en-summarization-03","lang":"en","category":"summarization","text":"Which two points from this belong on a small poster for parents? The library stays open until nine on Wednesdays from March. The staff room has a new kettle. Late fees are dropped for children. The roof survey is filed."}
+{"id":"en-summarization-04","lang":"en","category":"summarization","text":"What is the single change members need to know about?\n\n\"The annual fee stays as it is. The newsletter gets a new look. Payment by cheque ends in June, so please set up a bank transfer before then.\""}
+{"id":"en-summarization-05","lang":"en","category":"summarization","text":"Reduce this to what someone visiting this afternoon needs to know:\n\n\"The east wing is closed for floor work until Friday. The old printing desk usually shown there is now in the entrance hall. The café stops serving at 4 pm. Entries for next month's photo competition are open.\""}
+{"id":"en-summarization-06","lang":"en","category":"summarization","text":"Where did this end up?\n\n- is the tent dry?\n- still damp\n- forecast says rain all weekend\n- the cabin then?\n- booked it just now\n- so no tent\n- no tent"}
+{"id":"en-summarization-07","lang":"en","category":"summarization","text":"I get one minute at the allotment committee. Pick what matters from my notes: water butts arrive in May, two plots are still unclaimed, the fence by the road is leaning and a child nearly got through, someone would like a logo, last month's minutes were fine."}
+{"id":"en-summarization-08","lang":"en","category":"summarization","text":"one line please: ordered blue, got green, wrote twice, no reply, return window closed"}
+{"id":"en-summarization-09","lang":"en","category":"summarization","text":"On what do these three accounts agree? \"The van was blue.\" \"Something dark and blue, going fast.\" \"Grey, I think, but it certainly sped off.\""}
+{"id":"en-summarization-10","lang":"en","category":"summarization","text":"What should the choir members worry about here?\n\n\"Ticket sales rose slightly and donations held steady. The new costumes came in under budget. From next year the rent for our hall doubles, and the reserves would cover the difference for only four months.\""}
+{"id":"en-summarization-11","lang":"en","category":"summarization","text":"recap for my dad: car's ready, new pads, discs can wait till autumn, collect by six"}
+{"id":"en-summarization-12","lang":"en","category":"summarization","text":"I was away all week. What did I miss? Mon: new coffee machine. Tue: server move postponed. Wed: invoices now go to the new colleague. Thu: fire drill. Fri: office closes early."}
+{"id":"en-summarization-13","lang":"en","category":"summarization","text":"Turn the following into a two sentence abstract: We asked 60 volunteers to sort letters with and without background music. With music they reported enjoying the task more, but they made slightly more mistakes, and the difference in speed was too small to mean anything."}
+{"id":"en-summarization-14","lang":"en","category":"summarization","text":"What matters for deciding whether to go? The walk is 14 km with one steep climb, the hut at the top is shut this season, the last bus back leaves at 17:10, and the meadow is known for orchids that finished flowering weeks ago."}
+{"id":"en-summarization-15","lang":"en","category":"summarization","text":"What's the author's actual point here? \"I'm not against meetings. I'm against meetings where one person reads slides that everyone could have read alone, and then we book a second meeting to discuss them.\""}
+{"id":"en-summarization-16","lang":"en","category":"summarization","text":"Condense these instructions into the three things I must not forget: before leaving the cabin, close all windows, turn the water off under the sink, empty the fridge and leave it open, take the rubbish down to the village and put the key back in the box."}
+{"id":"en-summarization-17","lang":"en","category":"summarization","text":"What happens here, in two sentences? A retired postman finds a sack of letters he never delivered and takes each one round in person, decades late. Some people have died, one slams the door, and one turns out to have been waiting for exactly that letter."}
+{"id":"en-summarization-18","lang":"en","category":"summarization","text":"sum up what each side wants:\nNeighbour A: the hedge is too high, my vegetables get no sun.\nNeighbour B: the hedge keeps the street noise out and birds nest in it, I won't cut it before August."}
+{"id":"en-summarization-19","lang":"en","category":"summarization","text":"Anything in here I need to act on? \"Great quarter, all. Photos are on the shared drive. Travel receipts by the 15th. New soup in the canteen.\""}
+{"id":"en-summarization-20","lang":"en","category":"summarization","text":"make this fit a text message: road closed, I'm taking the long way round, start eating without me and keep a plate warm"}
+{"id":"en-instruction-following-01","lang":"en","category":"instruction-following","text":"How many sides has a hexagon? Answer with the digit three times, no spaces."}
+{"id":"en-instruction-following-02","lang":"en","category":"instruction-following","text":"Rate each of these from 1 to 5 and reply with the three digits only, no spaces: rain, sunshine, fog."}
+{"id":"en-instruction-following-03","lang":"en","category":"instruction-following","text":"name any river, then spell it backwards, nothing more"}
+{"id":"en-instruction-following-04","lang":"en","category":"instruction-following","text":"Say something nice about Tuesdays using only words of four letters or fewer."}
+{"id":"en-instruction-following-05","lang":"en","category":"instruction-following","text":"Reply with a palindrome and, on the next line, its number of letters as a digit. Nothing else."}
+{"id":"en-instruction-following-06","lang":"en","category":"instruction-following","text":"Which instruments might play in a small jazz band? Any three that fit. Reply as CSV with a header row and three data rows, no spaces after the commas, nothing else."}
+{"id":"en-instruction-following-07","lang":"en","category":"instruction-following","text":"Give the first six square numbers as roman numerals, joined by plus signs."}
+{"id":"en-instruction-following-08","lang":"en","category":"instruction-following","text":"I'm going to send you words one at a time. For each, reply only with its number of vowels, written as a word, until I write stop. First word: umbrella"}
+{"id":"en-instruction-following-09","lang":"en","category":"instruction-following","text":"Put these on a single line, shortest word first, joined by ampersands, and add nothing: flour, tea, cinnamon, eggs, butter"}
+{"id":"en-instruction-following-10","lang":"en","category":"instruction-following","text":"Make me a two by two grid of fruit emoji. No text before or after it."}
+{"id":"en-instruction-following-11","lang":"en","category":"instruction-following","text":"Answer in one line of the form city > country, for three cities of your choice."}
+{"id":"en-instruction-following-12","lang":"en","category":"instruction-following","text":"How do I make toast? Exactly three numbered steps, two words each."}
+{"id":"en-instruction-following-13","lang":"en","category":"instruction-following","text":"Spell the word \"rhythm\" with the radio spelling alphabet, the code words joined by full stops."}
+{"id":"en-instruction-following-14","lang":"en","category":"instruction-following","text":"Please rewrite the packing note below so that every item is on its own line, quantities come after the item in round brackets, and there is no punctuation apart from those brackets. Don't add or drop any item.\n\n2 tents, 4 mats, 1 stove, 6 spoons, 1 rope"}
+{"id":"en-instruction-following-15","lang":"en","category":"instruction-following","text":"your answer must be a single emoji. how does a rainy monday feel"}
+{"id":"en-instruction-following-16","lang":"en","category":"instruction-following","text":"Write the alphabet backwards with a space between each letter, then on a new line how many letters that was, as a number only."}
+{"id":"en-instruction-following-17","lang":"en","category":"instruction-following","text":"Draw a triangle of asterisks five rows high with the widest row on top, and write nothing before or after it."}
+{"id":"en-instruction-following-18","lang":"en","category":"instruction-following","text":"Three synonyms for quick, each spelled out letter by letter with dots between the letters."}
+{"id":"en-instruction-following-19","lang":"en","category":"instruction-following","text":"I'm labelling boxes for our archive and the label printer is very fussy. Take the words finance, minutes, spring and four and print them on one line in that order, each in capitals, joined by double underscores, with the four written as a digit padded to three places. Don't explain or greet, and no quotation marks, because I paste your whole reply into the printer."}
+{"id":"en-instruction-following-20","lang":"en","category":"instruction-following","text":"Reply in all lowercase, without any commas, in two lines of four words each: what do you think of mornings?"}
+{"id":"en-creative-writing-01","lang":"en","category":"creative-writing","text":"Give a vending machine a short, rhyming pep talk for its customers."}
+{"id":"en-creative-writing-02","lang":"en","category":"creative-writing","text":"A rhyme that turns brushing teeth into an expedition, for a reluctant three year old."}
+{"id":"en-creative-writing-03","lang":"en","category":"creative-writing","text":"names for a rowing boat that has sunk twice and been rescued both times"}
+{"id":"en-creative-writing-04","lang":"en","category":"creative-writing","text":"Begin a mystery for me: the town wakes up and every signpost points to the same house. Just the first paragraph."}
+{"id":"en-creative-writing-05","lang":"en","category":"creative-writing","text":"a weather forecast, but for somebody's mood. be theatrical"}
+{"id":"en-creative-writing-06","lang":"en","category":"creative-writing","text":"Write an acrostic on the word HARBOUR that reads like a sea shanty."}
+{"id":"en-creative-writing-07","lang":"en","category":"creative-writing","text":"Could you draft a monologue for a stage play: an old ferryman on his last night of work, talking to the river."}
+{"id":"en-creative-writing-08","lang":"en","category":"creative-writing","text":"words for a marching song sung by snails"}
+{"id":"en-creative-writing-09","lang":"en","category":"creative-writing","text":"Invent three constellations that can only be seen from a very small planet, each with a name and the story its people tell about it."}
+{"id":"en-creative-writing-10","lang":"en","category":"creative-writing","text":"Write the small print for a flask of moonlight, dry and a little ominous."}
+{"id":"en-creative-writing-11","lang":"en","category":"creative-writing","text":"Compose the announcements a tired train conductor would love to make but never does."}
+{"id":"en-creative-writing-12","lang":"en","category":"creative-writing","text":"poem: a lost glove"}
+{"id":"en-creative-writing-13","lang":"en","category":"creative-writing","text":"I am writing a tabletop adventure. Describe the tavern where the players wake up, in which every clock runs backwards and the innkeeper pretends not to notice. It should be something I can read aloud to the group in about a minute."}
+{"id":"en-creative-writing-14","lang":"en","category":"creative-writing","text":"a limerick about a dentist who is afraid of honey"}
+{"id":"en-creative-writing-15","lang":"en","category":"creative-writing","text":"one sentence ghost story, go"}
+{"id":"en-creative-writing-16","lang":"en","category":"creative-writing","text":"The sock that always goes missing finally sends a postcard home. Write the postcard."}
+{"id":"en-creative-writing-17","lang":"en","category":"creative-writing","text":"Dream up the speech a mayor of ants gives when a picnic blanket lands on the town square."}
+{"id":"en-creative-writing-18","lang":"en","category":"creative-writing","text":"a wordless mountain, a talkative cloud. make me a little dialogue, bittersweet"}
+{"id":"en-creative-writing-19","lang":"en","category":"creative-writing","text":"Write the audio guide for a museum of things nobody has invented yet, starting with the very first room."}
+{"id":"en-creative-writing-20","lang":"en","category":"creative-writing","text":"Make up a legend that explains why our village clock is always seven minutes slow. It is for a board for visitors, so it should sound old, mention a baker, a foggy winter and a promise, and be short enough to fit under a picture of the tower."}
+{"id":"en-factual-qa-01","lang":"en","category":"factual-qa","text":"What currency do they use in Hungary?"}
+{"id":"en-factual-qa-02","lang":"en","category":"factual-qa","text":"Our quiz team is arguing and I want to settle it before next week: in which year were the first modern Olympic Games held, and in which city?"}
+{"id":"en-factual-qa-03","lang":"en","category":"factual-qa","text":"how many moons does mars have"}
+{"id":"en-factual-qa-04","lang":"en","category":"factual-qa","text":"I went to a concert last night and could not take my eyes off the harpist. How many strings does a standard concert harp have?"}
+{"id":"en-factual-qa-05","lang":"en","category":"factual-qa","text":"Boiling point of water at sea level in Fahrenheit?"}
+{"id":"en-factual-qa-06","lang":"en","category":"factual-qa","text":"For a wall map my class is colouring in: which two countries share the longest land border in the world, all stretches added together?"}
+{"id":"en-factual-qa-07","lang":"en","category":"factual-qa","text":"There is a brass instrument in our hallway that everyone calls the barometer. What does a barometer actually measure?"}
+{"id":"en-factual-qa-08","lang":"en","category":"factual-qa","text":"My father insists he watched it live as a boy. Who was the first person to walk on the moon?"}
+{"id":"en-factual-qa-09","lang":"en","category":"factual-qa","text":"whats the tallest animal"}
+{"id":"en-factual-qa-10","lang":"en","category":"factual-qa","text":"We were looking at my grandmother's ring and started wondering what the hardest naturally occurring mineral is."}
+{"id":"en-factual-qa-11","lang":"en","category":"factual-qa","text":"meaning of the word \"nocturnal\"?"}
+{"id":"en-factual-qa-12","lang":"en","category":"factual-qa","text":"We are painting a big world map on the nursery wall and have reached the large island off the south east coast of Africa. Which ocean surrounds Madagascar?"}
+{"id":"en-factual-qa-13","lang":"en","category":"factual-qa","text":"Why is the sky blue? Just the established explanation, my son is asking."}
+{"id":"en-factual-qa-14","lang":"en","category":"factual-qa","text":"Settle something for us at the dinner table, please: which is the largest desert on earth?"}
+{"id":"en-factual-qa-15","lang":"en","category":"factual-qa","text":"What is the smallest bone in the human body?"}
+{"id":"en-factual-qa-16","lang":"en","category":"factual-qa","text":"does sound travel faster in water or in air"}
+{"id":"en-factual-qa-17","lang":"en","category":"factual-qa","text":"who were the vikings"}
+{"id":"en-factual-qa-18","lang":"en","category":"factual-qa","text":"I am putting dates on a timeline for a school project and got muddled. Which came first, the printing press with movable type in Europe or the first telescope?"}
+{"id":"en-factual-qa-19","lang":"en","category":"factual-qa","text":"I keep seeing this sentence in my geography notes:\n\n\"The prime meridian passes through Greenwich.\"\n\nWhat is the prime meridian, exactly, and since when has that one been the agreed reference?"}
+{"id":"en-factual-qa-20","lang":"en","category":"factual-qa","text":"In which century was the Great Fire of London?"}
+{"id":"en-general-01","lang":"en","category":"general","text":"hey, you around?"}
+{"id":"en-general-02","lang":"en","category":"general","text":"ok that's all for today, have a good evening"}
+{"id":"en-general-03","lang":"en","category":"general","text":"How would I politely ask someone in Spanish to repeat that more slowly?"}
+{"id":"en-general-04","lang":"en","category":"general","text":"I keep putting off calling the dentist and I don't even know why. Any way to just get it over with?"}
+{"id":"en-general-05","lang":"en","category":"general","text":"Is it worth learning to touch type at fifty, or am I too set in my ways?"}
+{"id":"en-general-06","lang":"en","category":"general","text":"Help me word a birthday card for a colleague I hardly know."}
+{"id":"en-general-07","lang":"en","category":"general","text":"What is a nice way to say no to a second helping at my in-laws without them thinking I didn't like it?"}
+{"id":"en-general-08","lang":"en","category":"general","text":"how do i stop my glasses fogging up when i cycle"}
+{"id":"en-general-09","lang":"en","category":"general","text":"I was given a very large jar of sauerkraut and I live alone. What can I do with it over the next couple of weeks without getting sick of it?"}
+{"id":"en-general-10","lang":"en","category":"general","text":"Train or car for a four hour trip with a cat? I have exactly one carrier and she hates it."}
+{"id":"en-general-11","lang":"en","category":"general","text":"recommend me a hobby that gets me out of the house"}
+{"id":"en-general-12","lang":"en","category":"general","text":"My phone is full again. Where do I start clearing it out?"}
+{"id":"en-general-13","lang":"en","category":"general","text":"board games that still work with only two players?"}
+{"id":"en-general-14","lang":"en","category":"general","text":"I said yes to two things on the same Saturday and both people are counting on me. How do I decide which one to drop?"}
+{"id":"en-general-15","lang":"en","category":"general","text":"A friend borrowed money from me in the summer and hasn't mentioned it since. It isn't a fortune, but I need it back before spring, and we see each other every week at choir, which I don't want to spoil. How do I bring it up without making it weird for both of us?"}
+{"id":"en-general-16","lang":"en","category":"general","text":"Need a short message to the people in my evening class: I can't bring the snacks this time, can somebody swap with me?"}
+{"id":"en-general-17","lang":"en","category":"general","text":"that's hilarious, tell me you weren't serious"}
+{"id":"en-general-18","lang":"en","category":"general","text":"I have a free afternoon in a town I don't know and it is too cold to sit outside. How would you spend it? I like walking, but not for hours, and I have already seen enough shops for one week."}
+{"id":"en-general-19","lang":"en","category":"general","text":"This arrived in our building chat:\n\n\"whoever keeps leaving the back door open, PLEASE\"\n\nIt was probably me. What do I write back?"}
+{"id":"en-general-20","lang":"en","category":"general","text":"What is a friendly way to label the shelves in a shared fridge so that people actually respect it?"}
