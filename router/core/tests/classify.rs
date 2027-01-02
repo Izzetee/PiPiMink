@@ -405,27 +405,29 @@ fn assert_detected(snapshot: &Snapshot, cases: &[(&str, &str)]) {
 
 const TAX: &str = r#""tax-letters":{"terms":["steuer","einspruch","tax return"]}"#;
 
+/// The six rows of the table of benchmark-v2 D10: the categories, the input and the result.
+fn d10_rows() -> [(String, &'static str, &'static str); 6] {
+    let law = format!(r#"{TAX},"law":{{"terms":["einspruch","steuer"]}}"#);
+    let rent = r#""rent":{"terms":["muenchen","wohnung"]}"#;
+    [
+        (
+            TAX.into(),
+            "Einspruch gegen die Steuererklärung",
+            "tax-letters",
+        ),
+        (TAX.into(), "Help with my tax return", "tax-letters"),
+        (TAX.into(), "Was ist eine Steuer?", "factual-qa"),
+        (TAX.into(), "Ansteuerung, Einspruch", "factual-qa"),
+        (law, "Einspruch zur Steuer", "law"),
+        (rent.into(), "Wohnung in München", "rent"),
+    ]
+}
+
 #[test]
 fn table_of_benchmark_v2_d10() {
-    assert_detected(
-        &snapshot(TAX),
-        &[
-            ("Einspruch gegen die Steuererklärung", "tax-letters"),
-            ("Help with my tax return", "tax-letters"),
-            ("Was ist eine Steuer?", "factual-qa"),
-            ("Ansteuerung, Einspruch", "factual-qa"),
-        ],
-    );
-    assert_detected(
-        &snapshot(&format!(
-            r#"{TAX},"law":{{"terms":["einspruch","steuer"]}}"#
-        )),
-        &[("Einspruch zur Steuer", "law")],
-    );
-    assert_detected(
-        &snapshot(r#""rent":{"terms":["muenchen","wohnung"]}"#),
-        &[("Wohnung in München", "rent")],
-    );
+    for (categories, input, category) in d10_rows() {
+        assert_detected(&snapshot(&categories), &[(input, category)]);
+    }
 }
 
 #[test]
@@ -487,6 +489,27 @@ fn a_term_matches_at_the_beginning_of_a_word_only() {
 }
 
 #[test]
+fn a_mark_of_the_named_ranges_belongs_to_its_word() {
+    let snapshot = snapshot(TAX);
+    for mark in [
+        '\u{300}', '\u{36f}', '\u{483}', '\u{489}', '\u{1ab0}', '\u{1aff}', '\u{1dc0}', '\u{1dff}',
+        '\u{20d0}', '\u{20ff}', '\u{fe20}', '\u{fe2f}',
+    ] {
+        let input = format!("u{mark}steuer, Einspruch");
+        assert_detected(&snapshot, &[(&input, "factual-qa")]);
+    }
+}
+
+/// The known limit of D5: a mark of another script outside the ranges separates words.
+#[test]
+fn a_mark_outside_the_named_ranges_separates_words() {
+    assert_detected(
+        &snapshot(TAX),
+        &[("\u{915}\u{94d}steuer, Einspruch", "tax-letters")],
+    );
+}
+
+#[test]
 fn equal_points_go_by_name_in_byte_order() {
     let categories = r#""b":{"terms":["one","two"]},"a_b":{"terms":["one","two"]},"a-b":{"terms":["one","two"]},"a1":{"terms":["one","two","three"]}"#;
     assert_detected(
@@ -523,14 +546,15 @@ fn own_category_without_terms_never_matches() {
 
 #[test]
 fn an_unknown_field_beside_the_terms_changes_nothing() {
-    let later = r#""tax-letters":{"terms":["steuer","einspruch","tax return"],"examples":["tax return"]},"empty":{}"#;
-    assert_detected(
-        &snapshot(later),
-        &[
-            ("Einspruch gegen die Steuererklärung", "tax-letters"),
-            ("Was ist eine Steuer?", "factual-qa"),
-        ],
-    );
+    for (categories, input, category) in d10_rows() {
+        let later = categories.replace(
+            r#"{"terms""#,
+            r#"{"examples":["Was ist eine Steuer?"],"description":"tax return","terms""#,
+        );
+        assert_ne!(later, categories);
+        let later = format!(r#"{later},"empty":{{}}"#);
+        assert_detected(&snapshot(&later), &[(input, category)]);
+    }
 }
 
 #[test]

@@ -121,9 +121,18 @@ fn starts_a_word(words: &[&[u8]], term: &[u8]) -> bool {
     words.get(first).is_some_and(|word| word.starts_with(term))
 }
 
-/// The blocks of combining diacritical marks. Such a mark belongs to the letter before it.
+/// The marks of D5 that belong to the letter before them: the blocks of combining diacritical marks and the Cyrillic
+/// ones.
 fn is_combining_mark(c: char) -> bool {
-    matches!(c, '\u{300}'..='\u{36f}' | '\u{1ab0}'..='\u{1aff}' | '\u{1dc0}'..='\u{1dff}' | '\u{20d0}'..='\u{20ff}' | '\u{fe20}'..='\u{fe2f}')
+    matches!(
+        c,
+        '\u{300}'..='\u{36f}'
+            | '\u{483}'..='\u{489}'
+            | '\u{1ab0}'..='\u{1aff}'
+            | '\u{1dc0}'..='\u{1dff}'
+            | '\u{20d0}'..='\u{20ff}'
+            | '\u{fe20}'..='\u{fe2f}'
+    )
 }
 
 /// Three backticks: counted once like a keyword of `coding`, but with this weight.

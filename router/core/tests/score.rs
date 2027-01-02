@@ -478,7 +478,20 @@ fn overall_latency_is_the_mean_over_all_active_categories() {
     assert_eq!((winner, field(&reason, "decided")), ("m-b", "latency"));
     let s = snapshot(&[("m-a", all([1200; 7])), ("m-b", all([1000; 7]))]);
     assert_eq!(scored(&s, GENERAL).0, "m-a");
-    // The mean is rounded to whole milliseconds.
+    // The mean is rounded to whole milliseconds, half up.
+    let two = build(
+        &["coding", "reasoning"],
+        &["m"],
+        &[(
+            "m",
+            model(&[
+                ("coding", with(result(0.8), "latency_ms", json!(10))),
+                ("reasoning", with(result(0.8), "latency_ms", json!(11))),
+            ]),
+        )],
+    );
+    assert_eq!(field(&scored(&two, GENERAL).1, "ms"), "11");
+    assert_eq!(ranked(&two, GENERAL)[0].latency_ms, Some(11));
     let s = snapshot(&[("m", all([10, 10, 10, 11, 11, 11, 11]))]);
     assert_eq!(field(&scored(&s, GENERAL).1, "ms"), "11");
     // Not every category measured: unknown.
@@ -724,8 +737,27 @@ fn threshold(x: &Candidate<'_>, y: &Candidate<'_>) -> f64 {
     (x.margin * x.margin + y.margin * y.margin).sqrt().min(0.10) + 1e-9
 }
 
+/// The latency of D6 from the snapshot, as the sum of its parts. Within a level every candidate has the same number of
+/// parts, so the sums compare like the exact means.
+fn latency_sum(snapshot: &Snapshot, category: Detected<'_>, c: &Candidate<'_>) -> Option<u64> {
+    let document = snapshot.document();
+    let model = &document.models[c.model];
+    let ms = |name: &str| model.benchmark(name)?.latency_ms.map(u64::from);
+    if c.level == Level::Category {
+        return ms(category.as_str());
+    }
+    document
+        .categories
+        .keys()
+        .map(|name| {
+            model.benchmark(name).filter(|r| r.results >= 2)?;
+            ms(name)
+        })
+        .sum()
+}
+
 /// What D6 promises of a rank, computed here from the evidence of the candidates.
-fn assert_rank_holds(rank: &[Candidate<'_>]) {
+fn assert_rank_holds(snapshot: &Snapshot, category: Detected<'_>, rank: &[Candidate<'_>]) {
     for (i, winner) in rank.iter().enumerate() {
         let rest = &rank[i..];
         assert!(rest.iter().all(|c| c.level <= winner.level));
@@ -747,12 +779,10 @@ fn assert_rank_holds(rank: &[Candidate<'_>]) {
             .iter()
             .filter(|c| best.score - c.score <= threshold(best, c))
             .collect();
-        let fastest = equal.iter().filter_map(|c| c.latency_ms).min();
+        let ms = |c: &Candidate<'_>| latency_sum(snapshot, category, c);
+        let fastest = equal.iter().filter_map(|c| ms(c)).min();
         let left = equal.iter().filter(|c| match fastest {
-            // A mean is rounded for the caller, so the band is checked with that rounding.
-            Some(f) => c
-                .latency_ms
-                .is_some_and(|l| f64::from(l) <= 1.2 * (f64::from(f) + 1.0)),
+            Some(f) => ms(c).is_some_and(|l| 5 * l <= 6 * f),
             None => true,
         });
         for other in left {
@@ -789,7 +819,7 @@ fn properties_of_generated_cases() {
             let mut all: Vec<_> = order.iter().map(|c| c.model).collect();
             all.sort_unstable();
             assert_eq!(all, names, "every candidate once, case {case}");
-            assert_rank_holds(&order);
+            assert_rank_holds(s, category, &order);
             match decided_in(s, category) {
                 Decision::Scored { model, reason } => {
                     assert_eq!(model, order[0].model);

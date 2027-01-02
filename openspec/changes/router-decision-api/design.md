@@ -232,6 +232,11 @@ order). Without such a winner the classifier decides. So the result type is a bu
 name; the classifier, its training and the M0 measurement know only the first two. Table test: the one of
 `benchmark-v2` D10, in `classify.rs`.
 
+A word begins at a character when it is the first of the folded input, or the character before it is neither alphabetic
+nor numeric in Unicode's sense nor in one of these mark ranges: U+0300 to U+036F, U+0483 to U+0489, U+1AB0 to U+1AFF,
+U+1DC0 to U+1DFF, U+20D0 to U+20FF, U+FE20 to U+FE2F. Known limit: a mark of another script outside these ranges
+separates words. The ranges are chosen for English and German and for marks on Latin, Greek and Cyrillic letters.
+
 One function, `detect_category(input, snapshot, classifier)`, holds this order, and decision, preview and evaluation call
 only it. So the planned change `category-similarity` adds one step between terms and classifier and touches neither the
 trait nor the callers. If b2 or c2 ships, its code keeps "text to vector" as a function separate from the classification
@@ -271,7 +276,8 @@ self-assessed tags say. When every candidate has level 0 the answer is the profi
 `no_evidence`: the operator's own choice, not chance. A future `last_run_at` counts as `now`.
 
 **Latency**: level 2 `latency_ms` of `c`, level 1 the mean over all active categories when every one is
-measured with a known latency, else unknown.
+measured with a known latency, else unknown. Latencies are compared exactly; the reason and the candidate list show
+whole milliseconds, half rounded up.
 
 **T** (tags): lower-case each string of `strengths` and `weaknesses`. `1.0` if a strength contains a term of `c`; else
 `0.0` if a weakness contains one; else `0.5`. `general` and own categories → `0.5`.
@@ -302,7 +308,8 @@ measured with a known latency, else unknown.
 Every comparison is against the best, the fastest or the fixed set of the round, never between neighbours, so the result
 is a total order that does not depend on the input order. "Equal" for pairs is not transitive and must not be used in a
 sort. The cap 0.10 (one point of the judge's scale) keeps a badly measured model from being equal to everything. No cost
-term here; `routing-profiles` adds it right after speed.
+term here; `routing-profiles` adds it right after speed. Candidates of level 0 come behind all others, ordered by tags
+and then name; this order never decides an answer.
 
 **Reason** (at most 200 ASCII characters): `category=<c> evidence=<level> candidates=<n> score=<B> margin=<h> ms=<latency
 or none> decided=<d>`, two decimals for `score` and `margin`. `<d>` says what decided against the runner-up (rank 2):
