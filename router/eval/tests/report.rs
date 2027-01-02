@@ -12,6 +12,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use pipimink_router_core::classify::{Category, Detected, KeywordClassifier};
 use pipimink_router_core::score::{Decision, decide};
@@ -20,10 +21,12 @@ use pipimink_router_eval::evaluate::{
     Evaluation, LABELS, LANGS, Outcome, Quality, Shares, Tally, evaluate, fixed_test_time,
 };
 use pipimink_router_eval::prompts::parse_prompts;
-use pipimink_router_eval::report::{BEGIN, END, Part, render, replace_file, replace_section};
+use pipimink_router_eval::report::{
+    BEGIN, END, Part, render, replace_file, replace_section, write_error,
+};
 use pipimink_router_eval::rule::{Condition, Latency, Measured, Runtime, Variant, Verdict, apply};
-use pipimink_router_eval::run;
 use pipimink_router_eval::stats::{Interval, Paired, interval};
+use pipimink_router_eval::{Build, run};
 use serde_json::{Value, json};
 
 const FOUR: [&str; 4] = ["coding", "factual-qa", "instruction-following", "reasoning"];
@@ -571,7 +574,7 @@ fn a_paired_value_counts_only_for_its_own_shares() {
                 },
             ),
         ]);
-        let text = render(&Part::Tuning, "abc", &measured);
+        let text = render(&Part::Tuning, "abc", None, &measured);
         let table = text.split("### Quality and difference").nth(1).unwrap();
         table
             .lines()
@@ -812,7 +815,7 @@ fn within_one_point_of_the_best_the_order_decides() {
 #[test]
 fn the_report_has_a_row_for_every_variant() {
     let measured = BTreeMap::from([(Keywords, keywords(672))]);
-    let text = render(&Part::Tuning, "abc", &measured);
+    let text = render(&Part::Tuning, "abc", None, &measured);
     assert!(text.contains("no decision"));
     assert!(!text.contains("Decision:"));
     assert!(!text.contains("SHA-256"));
@@ -835,13 +838,14 @@ fn the_report_has_a_row_for_every_variant() {
     ] {
         assert!(text.contains(column), "{column}");
     }
-    assert_eq!(text, render(&Part::Tuning, "abc", &measured));
+    assert_eq!(text, render(&Part::Tuning, "abc", None, &measured));
 
     let stop = render(
         &Part::Final {
             sha256: "f00".to_owned(),
         },
         "abc",
+        None,
         &BTreeMap::new(),
     );
     assert!(stop.contains("Decision: stop and ask the owner"));
@@ -851,6 +855,7 @@ fn the_report_has_a_row_for_every_variant() {
             sha256: "f00".to_owned(),
         },
         "abc",
+        None,
         &measured,
     );
     assert!(keywords.contains("Decision: (a) keywords"));
@@ -993,10 +998,142 @@ impl Repo {
         self.git(&["commit", "--quiet", "--message", "test"]);
     }
 
+    /// A debug build, except for `--final`, which needs a release build and gets fixed measured values.
     fn run(&self, arguments: &[&str]) -> Result<String, String> {
-        let arguments: Vec<String> = arguments.iter().map(|a| (*a).to_owned()).collect();
-        run(&arguments, &self.0)
+        let release = arguments.contains(&"--final");
+        self.run_as(release, fixed_runtime, arguments)
     }
+
+    fn run_as(
+        &self,
+        release: bool,
+        runtime: fn(&Path, Variant) -> Result<Runtime, String>,
+        arguments: &[&str],
+    ) -> Result<String, String> {
+        let arguments: Vec<String> = arguments.iter().map(|a| (*a).to_owned()).collect();
+        let build = Build {
+            release,
+            program: PathBuf::from(env!("CARGO_BIN_EXE_router-eval")),
+            runtime,
+        };
+        run(&arguments, &self.0, &build).map(|output| output.text)
+    }
+}
+
+fn fixed_runtime(_: &Path, _: Variant) -> Result<Runtime, String> {
+    Ok(fast())
+}
+
+/// Other times and another peak at every call, all within the gates.
+fn other_runtime(_: &Path, _: Variant) -> Result<Runtime, String> {
+    static CALLS: AtomicU64 = AtomicU64::new(1);
+    let call = CALLS.fetch_add(1, Ordering::Relaxed);
+    let latency = Latency {
+        p50_us: call,
+        p95_us: 2 * call,
+        max_us: 3 * call,
+    };
+    Ok(Runtime {
+        latency: Some([latency; 2]),
+        peak_memory_bytes: Some(call << 20),
+        ..Runtime::default()
+    })
+}
+
+fn failing_runtime(_: &Path, _: Variant) -> Result<Runtime, String> {
+    Err("the memory child failed".to_owned())
+}
+
+fn no_runtime(_: &Path, _: Variant) -> Result<Runtime, String> {
+    panic!("a debug build measures nothing")
+}
+
+/// The report without the table of times and memory, and that table's keyword row.
+fn split_times(report: &str) -> (String, String) {
+    let row = report
+        .split("### Latency and memory")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .find(|l| l.starts_with("| (a) keywords |"))
+        .unwrap();
+    (report.replace(row, ""), row.to_owned())
+}
+
+#[test]
+fn a_release_report_measures_in_the_same_run_and_only_those_values_differ() {
+    let repo = Repo::new("runtime");
+    repo.run_as(true, other_runtime, &["report"]).unwrap();
+    let (first, first_row) = split_times(&repo.read(RESULT));
+    repo.run_as(true, other_runtime, &["report"]).unwrap();
+    let (second, second_row) = split_times(&repo.read(RESULT));
+    assert_ne!(first_row, second_row);
+    assert_eq!(first, second);
+    assert!(!first_row.contains("not measured"), "{first_row}");
+    assert!(first.contains("| (a) keywords | met | met |"), "{first}");
+    assert!(first.contains("Latency and memory were measured in this run"));
+    assert!(first.contains("2000 sequential runs") && first.contains(" CPUs, "));
+    assert!(!first.contains("repeated once"));
+}
+
+#[test]
+fn a_debug_report_fills_no_time_and_passes_no_gate() {
+    let repo = Repo::new("debug");
+    repo.run_as(false, no_runtime, &["report"]).unwrap();
+    let report = repo.read(RESULT);
+    let (_, row) = split_times(&report);
+    assert_eq!(row.matches("*not measured*").count(), 7);
+    assert!(report.contains("debug build"));
+    assert!(report.contains("| (a) keywords | *not measured* | *not measured* |"));
+    // The one measurement of the final part needs the release build.
+    repo.write(PROMPTS, &final_prompts());
+    repo.commit();
+    let error = repo
+        .run_as(false, no_runtime, &["report", "--final"])
+        .unwrap_err();
+    assert!(error.contains("release build"), "{error}");
+    assert_eq!(repo.read(RESULT), report);
+}
+
+#[test]
+fn a_failed_measurement_writes_no_report() {
+    let repo = Repo::new("crash");
+    let before = repo.read(RESULT);
+    let error = repo.run_as(true, failing_runtime, &["report"]).unwrap_err();
+    assert!(error.contains("memory child"), "{error}");
+    assert_eq!(repo.read(RESULT), before);
+}
+
+#[test]
+fn a_directory_on_the_way_to_the_result_that_is_a_link_is_refused() {
+    for (name, directory) in [("link-router", "router"), ("link-eval", "router/eval")] {
+        let repo = Repo::new(name);
+        let before = repo.read(RESULT);
+        let moved = repo.0.join("moved");
+        std::fs::rename(repo.0.join(directory), &moved).unwrap();
+        std::os::unix::fs::symlink(&moved, repo.0.join(directory)).unwrap();
+        let error = repo.run(&["report"]).unwrap_err();
+        assert!(
+            error.contains(&format!("{directory} is a symbolic link")),
+            "{error}"
+        );
+        assert_eq!(repo.read(RESULT), before);
+        assert!(!repo.exists("router/eval/RESULT.md.new"));
+    }
+}
+
+#[test]
+fn a_left_over_file_and_another_write_error_are_told_apart() {
+    let left = write_error(&std::io::Error::from(std::io::ErrorKind::AlreadyExists));
+    let other = write_error(&std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+    assert!(left.contains("RESULT.md.new is left over"), "{left}");
+    assert!(
+        other.contains("cannot be written") && !other.contains("left over"),
+        "{other}"
+    );
+    let repo = Repo::new("left-over");
+    repo.write("router/eval/RESULT.md.new", "kept");
+    assert_eq!(repo.run(&["report"]).unwrap_err(), left);
 }
 
 #[test]

@@ -37,6 +37,17 @@ impl Variant {
         matches!(self, Self::B2 | Self::C2)
     }
 
+    /// The short name in the output of `latency` and `memory`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Keywords => "keywords",
+            Self::B1 => "b1",
+            Self::B2 => "b2",
+            Self::C1 => "c1",
+            Self::C2 => "c2",
+        }
+    }
+
     /// The p95 of classify and rank must stay below this (D8).
     pub fn p95_limit_us(self) -> u64 {
         match self {
@@ -56,15 +67,31 @@ pub struct Latency {
     pub max_us: u64,
 }
 
-/// What is measured about a running variant. Tasks 2.5b, 2.7 and 2.9 fill it in.
+impl Latency {
+    /// D8: the p95 must be below the limit of the variant.
+    pub fn within(self, variant: Variant) -> bool {
+        self.p95_us < variant.p95_limit_us()
+    }
+}
+
+/// What is measured about a running variant. The last three belong to tasks 2.7 and 2.9.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Runtime {
     /// Inputs of 2 KiB and of 16 KiB.
     pub latency: Option<[Latency; 2]>,
+    /// The first latency run missed the limit and the values are those of the second (D8).
+    pub latency_repeated: bool,
     pub peak_memory_bytes: Option<u64>,
     pub file_bytes: Option<u64>,
     pub build_seconds: Option<u64>,
     pub build_peak_bytes: Option<u64>,
+}
+
+impl Runtime {
+    pub fn memory_met(&self) -> Option<bool> {
+        self.peak_memory_bytes
+            .map(|bytes| bytes <= MEMORY_LIMIT_BYTES)
+    }
 }
 
 /// One variant as measured. A variant that was not measured has no value at all.
@@ -107,16 +134,13 @@ impl Measured {
     }
 
     pub fn latency_met(&self, variant: Variant) -> Option<bool> {
-        let limit = variant.p95_limit_us();
         self.runtime
             .latency
-            .map(|sizes| sizes.iter().all(|l| l.p95_us < limit))
+            .map(|sizes| sizes.iter().all(|l| l.within(variant)))
     }
 
     pub fn memory_met(&self) -> Option<bool> {
-        self.runtime
-            .peak_memory_bytes
-            .map(|bytes| bytes <= MEMORY_LIMIT_BYTES)
+        self.runtime.memory_met()
     }
 }
 

@@ -72,6 +72,18 @@ pub fn replace_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     written
 }
 
+/// Why a report could not be written over RESULT.md.
+pub fn write_error(error: &std::io::Error) -> String {
+    let file = "router/eval/RESULT.md";
+    if error.kind() == std::io::ErrorKind::AlreadyExists {
+        format!(
+            "{file} cannot be written: RESULT.md.new is left over from an earlier run; remove it"
+        )
+    } else {
+        format!("{file} cannot be written ({})", error.kind())
+    }
+}
+
 fn share(tally: Tally) -> String {
     let (correct, total) = (u64::from(tally.correct), u64::from(tally.total));
     match (1000 * correct + total / 2).checked_div(total) {
@@ -144,8 +156,13 @@ pub fn decision(verdict: &Verdict) -> String {
     }
 }
 
-/// The text between the markers.
-pub fn render(part: &Part, commit: &str, measured: &BTreeMap<Variant, Measured>) -> String {
+/// The text between the markers. `runtime_note` says how latency and memory were measured, or why not.
+pub fn render(
+    part: &Part,
+    commit: &str,
+    runtime_note: Option<&str>,
+    measured: &BTreeMap<Variant, Measured>,
+) -> String {
     let mut text = String::from("\n## Evaluation report\n\n");
     text.push_str("Written by `router-eval report`; do not edit between the markers.\n\n");
     let prompts = measured
@@ -172,6 +189,9 @@ pub fn render(part: &Part, commit: &str, measured: &BTreeMap<Variant, Measured>)
         }
     }
     text.push_str(&format!("\nMeasured at commit: `{commit}`\n"));
+    if let Some(note) = runtime_note {
+        text.push_str(&format!("\n{note}\n"));
+    }
 
     let mut columns = names(&["Overall"]);
     columns.extend(LANGS.map(str::to_owned));

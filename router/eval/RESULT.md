@@ -383,15 +383,17 @@ Run from the worktree, no network needed:
 ```sh
 cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- accuracy
 cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- quality
-cargo run --locked --manifest-path router/Cargo.toml -p pipimink-router-eval -- report
+cargo run --locked --release --manifest-path router/Cargo.toml -p pipimink-router-eval -- report
 ```
 
 `report` rewrites only the part of this file between its two markers. `report --final` is the one measurement of task
 2.10 on `prompts.jsonl`: it needs a worktree without changes, applies the decision rule of D17 and records the SHA-256 of
 that file.
 
-Latency and memory are not measured yet. Task 2.5b measures them inside `report` and fills `Measured::runtime` (peak
-memory from a fresh child process of the same program); no number is typed in by hand or read from a file.
+`report` measures latency and memory itself, in the same run, and only in a release build (`cargo run --release`; any
+other build leaves those columns *not measured*, and `--final` refuses it). No number is typed in by hand or read from a
+file. Two runs give the same bytes apart from the measured times and memory. The gates of D8 alone:
+`scripts/router-check.sh --eval`.
 
 <!-- router-eval report: begin -->
 
