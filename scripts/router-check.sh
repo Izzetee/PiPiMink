@@ -36,13 +36,13 @@ FAILED=0
 
 fail() { echo "FAIL $1"; FAILED=1; }
 # <name> <function>: the output is shown only when the step fails. It can quote crates, so control characters are
-# dropped and every line gets a prefix: none can be read as a workflow command of CI.
+# dropped, every line gets a prefix and "##[" is broken up: none can be read as a workflow command of CI.
 step() {
   if "$2" >"$OUT" 2>&1; then
     echo "ok $1"
   else
     fail "$1"
-    tail -n 200 "$OUT" | LC_ALL=C tr -d '\000-\010\013-\037\177' | sed 's/^/| /'
+    tail -n 200 "$OUT" | python3 "$SCRIPT_DIR/router-metadata.py" quote
   fi
 }
 lock_sum() { [ -f Cargo.lock ] && cksum <Cargo.lock; }

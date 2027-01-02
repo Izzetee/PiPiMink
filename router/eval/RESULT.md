@@ -93,8 +93,8 @@ has one. Static musl and arm64 builds then need a C cross compiler in CI; that w
 
 - The `rustls-graviola` probe built natively without a call to the intercepted compiler commands, and it still used
   GCC as the linker driver. Whether it builds or runs on another target is not verified.
-- `rustls-graviola` is the way without compiling C code. By its README it supports only `x86_64` and `aarch64` with certain
-  CPU features (for example AVX2 and ADX on `x86_64`; it names Raspberry Pi 4 as not covered) and calls itself very new.
+- By its README, `rustls-graviola` supports only `x86_64` and `aarch64` with certain CPU features (for example AVX2 and
+  ADX on `x86_64`; it names Raspberry Pi 4 as not covered) and calls itself very new.
 - `webpki-roots` 1.0.12 (built-in certificates) is licensed CDLA-Permissive-2.0, which is not on the list. The system
   certificates avoid it.
 - The probes made one request to a closed local port. No TLS handshake was run with any provider.

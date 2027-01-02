@@ -29,6 +29,10 @@ ALLOWED = [
     "(MIT OR Apache-2.0) AND Unicode-3.0",
     "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
     "MIT OR GPL-3.0-only AND GPL-2.0-only",
+    "MIT OR DocumentRef-External:LicenseRef-Custom",
+    "MIT OR LicenseRef-Custom",
+    # The documented limit: no SPDX identifier list, so an unknown name is only never accepted by itself.
+    "MIT OR Not-A-License",
 ]
 REFUSED = [
     None,
@@ -49,6 +53,18 @@ REFUSED = [
     "MIT OR -",
     "MIT OR OR+",
     "MIT OR Apache-2.0 WITH LLVM-exception+",
+    "LicenseRef-Custom",
+    "DocumentRef-External:LicenseRef-Custom",
+    "MIT AND LicenseRef-Custom",
+    "Not-A-License",
+    "MIT AND Not-A-License",
+    "MIT OR DocumentRef-X",
+    "MIT OR DocumentRef-X:MIT",
+    "MIT OR LicenseRef-X+",
+    "MIT OR DocumentRef-X:LicenseRef-Y+",
+    "MIT OR LicenseRef-",
+    "MIT OR LicenseRef-X:LicenseRef-Y",
+    "MIT OR Apache-2.0 WITH LicenseRef-X",
 ]
 
 
@@ -126,6 +142,13 @@ def main():
         metadata = {"workspace_root": root, "packages": [candidate]}
         expect(f"source {name}", len(checker.bad_sources(metadata)), want)
 
+    for name, manifest, reason in [
+        ("x", "/repo/router/vendor/x/Cargo.toml", "not on the list of workspace packages"),
+        ("pipimink-router", "/repo/other/Cargo.toml", "path outside the workspace"),
+    ]:
+        metadata = {"workspace_root": root, "packages": [package("MIT", None, manifest, name)]}
+        expect(f"reason for {manifest}", checker.bad_sources(metadata), [f"{name} 1.0.0: {reason}"])
+
     hostile = package("MIT\n::error::injected\r::warning::x", name="x\n::error::name")
     with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as handle:
         json.dump({"workspace_root": root, "packages": [hostile]}, handle)
@@ -135,6 +158,23 @@ def main():
             checker.main(["licences", handle.name])
         expect("hostile metadata stays on one line", len(output.getvalue().splitlines()), 1)
         expect("hostile metadata starts no command", output.getvalue().startswith("::"), False)
+
+    legacy = package("##[error]x ###[warning]y", name="x##[group]")
+    with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as handle:
+        json.dump({"workspace_root": root, "packages": [legacy]}, handle)
+        handle.flush()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            checker.main(["licences", handle.name])
+        expect("finding without ##[", "##[" in output.getvalue(), False)
+
+    # The output of a failed step goes through "quote" in router-check.sh.
+    done = subprocess.run(
+        [sys.executable, str(pathlib.Path(__file__).with_name("router-metadata.py")), "quote"],
+        input=b"::error::a\nb ##[error]c ###[d\r::e\x1b[0m\n#\x00#[f\n",
+        capture_output=True,
+    )
+    expect("quoted output", done.stdout, b"| ::error::a\n| b #\\x23[error]c ##\\x23[d::e[0m\n| #\\x23[f\n")
 
     lockfile_cases(expect)
 
