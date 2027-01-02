@@ -29,7 +29,8 @@ The image is built from `df/sandbox/Dockerfile` by the workflow `DF Sandbox Imag
 `gitleaks`, `swag`, git, jq, python3, and the OpenSpec CLI and `markdownlint-cli2` from `df/sandbox/package-lock.json`.
 It runs as UID 1000 by default; every tool, the throwaway database of `scripts/df-check.sh --db` included, also works
 for an arbitrary non-root UID with `HOME` on a writable directory. It holds a pinned Rust toolchain (`cargo`, `clippy`,
-`rustfmt`, no `rustup`) and no browser.
+`rustfmt`, no `rustup`) and no browser. During the router spike it also holds the two files of the model of variant b2
+below `/opt/models/`.
 
 The workflow scans the image with trivy in two runs (split gate, owner decision): a report-only run over the whole image
 and a gate run that fails on fixable `HIGH` or `CRITICAL` findings in the Debian packages, the Go toolchain and the npm

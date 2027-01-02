@@ -77,6 +77,19 @@ downloads another toolchain.
   arbitrary UID without network, and `sh -c 'command -v rustup; true' | wc -l` runs in the image
 - **THEN** the three commands exit `0` and the last one prints `0`
 
+### Requirement: Model files for the router spike
+
+While variant b2 of `router-decision-api` is open or chosen, the image SHALL hold the two files of the approved model
+below `/opt/models/paraphrase-multilingual-MiniLM-L12-v2/`, taken from a package of this project by digest and checked
+against the SHA-256 values of the owner's approval, so that no run needs a model host. They SHALL be removed when b2 is
+not chosen.
+
+#### Scenario: Files present and unchanged
+
+- **WHEN** `sha256sum model.onnx sentencepiece.bpe.model` runs in that directory as an arbitrary UID
+- **THEN** it prints `783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672` and
+  `cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865`
+
 ### Requirement: Any non-root user, database included
 
 The image SHALL run as a non-root user by default, and every tool, the throwaway database of `scripts/df-check.sh --db`

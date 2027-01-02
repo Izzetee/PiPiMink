@@ -19,6 +19,9 @@ RUN rustup component add clippy rustfmt \
 FROM golangci/golangci-lint:v2.16.0@sha256:8e228091f8898f4c47250baee41ec2a45efe3a4e8d34872a3d041b05ce86ff93 AS golangci
 FROM ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f AS gitleaks
 
+# ── Model files for the router spike (router-decision-api M0, variant b2); leave again when b2 is not chosen ──
+FROM ghcr.io/izzetee/pipimink-router-model:minilm-l12-v2-e8f8c21@sha256:001293aaf779683805d556eeeda986c8885116989258b12e911d738fa672e05d AS model
+
 # ── Final: Debian 13 with Node 26, npm and the non-root user node (UID 1000) ──
 FROM node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 
@@ -42,6 +45,11 @@ RUN mkdir -p /etc/postgresql-common \
 COPY --from=go /usr/local/go /usr/local/go
 COPY --from=go /out/swag /usr/local/bin/swag
 COPY --from=rust /out /usr/local/rust
+COPY --from=model / /opt/models/paraphrase-multilingual-MiniLM-L12-v2/
+RUN cd /opt/models/paraphrase-multilingual-MiniLM-L12-v2 \
+    && printf '%s  %s\n' \
+        783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672 model.onnx \
+        cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865 sentencepiece.bpe.model | sha256sum -c -
 COPY --from=golangci /usr/bin/golangci-lint /usr/local/bin/golangci-lint
 COPY --from=gitleaks /usr/bin/gitleaks /usr/local/bin/gitleaks
 
