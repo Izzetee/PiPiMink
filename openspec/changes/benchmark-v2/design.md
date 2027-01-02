@@ -890,9 +890,10 @@ Coordinator decisions, reversible. They fill gaps of this plan.
   program (Go `regexp/syntax`) has more than 150 instructions is `400 invalid_check`; a plain literal reaches that at
   149 characters. Measured on 2 cores with 256 KiB answers and patterns built to be slow: the slowest took 0.14 s at 50
   instructions, 0.27 s at 100, 0.39 s at 150, 0.51 s at 200 and 1.5 s at 500. Ten checks at the limit stay below 4 s.
-- **C8 Check values (task 2.2).** A value is required for every kind. Counts take a whole number, as a number or a
-  string (the API returns a string); all other kinds take a string. It may be empty for `equals` and for `valid_json`,
-  which ignores it. A missing value, a wrong type or a wrong shape is `400 invalid_check`.
+- **C8 Check values (task 2.2).** `valid_json` has no value: it may be missing, `null` or the empty string and is stored
+  and returned as the empty string; any other value is refused. Every other kind requires one. Counts take a whole
+  number, as a number or a string (the API returns a string); the other kinds take a string, which may be empty only for
+  `equals`. A missing or non-empty value against these rules, a wrong type or a wrong shape is `400 invalid_check`.
 - **C9 One change at a time (task 2.2).** A save reads, checks and writes its task in one transaction under the row lock
   of `benchmark_settings`, which reset, delete and seeding take too, so they run one after the other in all processes.
   A NUL character in a text of a task is `400 invalid_text`.

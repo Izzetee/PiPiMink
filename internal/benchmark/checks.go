@@ -19,15 +19,22 @@ type Check struct {
 type CheckValue string
 
 // UnmarshalJSON requires a value of the type of the kind: a count is a whole number, also written as
-// a string; every other kind takes a string. ValidateChecks judges the content.
+// a string; every other kind takes a string. valid_json has none: a missing or null one is read as
+// the empty string, which is how it is stored. ValidateChecks judges the content.
 func (c *Check) UnmarshalJSON(data []byte) error {
 	var in struct {
 		Kind   string          `json:"kind"`
 		Value  json.RawMessage `json:"value"`
 		Weight *float64        `json:"weight"`
 	}
-	if err := json.Unmarshal(data, &in); err != nil || len(in.Value) == 0 || string(in.Value) == "null" {
+	if err := json.Unmarshal(data, &in); err != nil {
 		return ErrInvalidCheck
+	}
+	if len(in.Value) == 0 || string(in.Value) == "null" {
+		if in.Kind != "valid_json" {
+			return ErrInvalidCheck
+		}
+		in.Value = json.RawMessage(`""`)
 	}
 	var value string
 	if isCount(in.Kind) && in.Value[0] != '"' {
@@ -75,7 +82,12 @@ func ValidateChecks(checks []Check) error {
 			return ErrInvalidCheck
 		}
 		switch c.Kind {
-		case "equals", "valid_json":
+		case "equals":
+		case "valid_json":
+			// A value would have no effect, which the operator would not notice.
+			if value != "" {
+				return ErrInvalidCheck
+			}
 		case "contains", "not_contains":
 			if value == "" {
 				return ErrInvalidCheck

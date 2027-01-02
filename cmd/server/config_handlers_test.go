@@ -515,6 +515,8 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_ValueTypes() {
 	for _, checks := range []string{
 		`[{"kind":"equals","value":""}]`,
 		`[{"kind":"valid_json","value":""}]`,
+		`[{"kind":"valid_json"}]`,
+		`[{"kind":"valid_json","value":null}]`,
 		`[{"kind":"max_words","value":"7"}]`,
 		`[{"kind":"max_words","value":7}]`,
 	} {
@@ -524,7 +526,10 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_ValueTypes() {
 	for _, checks := range []string{
 		`[{"kind":"equals"}]`,
 		`[{"kind":"equals","value":null}]`,
-		`[{"kind":"valid_json"}]`,
+		`[{"kind":"contains"}]`,
+		`[{"kind":"max_words","value":null}]`,
+		`[{"kind":"contains","value":""}]`,
+		`[{"kind":"valid_json","value":"a"}]`,
 		`[{"kind":"contains","value":5}]`,
 		`[{"kind":"not_contains","value":true}]`,
 		`[{"kind":"equals","value":1}]`,
@@ -607,5 +612,34 @@ func (s *ServerTestSuite) TestUpsertBenchmarkTask_NUL() {
 		s.Equal(`{"error":"invalid_text"}`, body, name)
 		s.Nil(saved, name)
 		s.mockDB.AssertNotCalled(s.T(), "GetBenchmarkTaskConfigs")
+	}
+}
+
+// What a save stores and the API returns is accepted unchanged by the next save.
+func (s *ServerTestSuite) TestUpsertBenchmarkTask_CheckRoundTrip() {
+	for check, value := range map[string]string{
+		`{"kind":"contains","value":"a"}`:            "a",
+		`{"kind":"not_contains","value":"a"}`:        "a",
+		`{"kind":"equals","value":""}`:               "",
+		`{"kind":"max_words","value":7}`:             "7",
+		`{"kind":"min_words","value":"0"}`:           "0",
+		`{"kind":"max_lines","value":3}`:             "3",
+		`{"kind":"matches","value":"a+"}`:            "a+",
+		`{"kind":"valid_json"}`:                      "",
+		`{"kind":"valid_json","value":null}`:         "",
+		`{"kind":"valid_json","value":""}`:           "",
+		`{"kind":"contains","value":"a","weight":2}`: "a",
+	} {
+		code, body, saved := s.saveTask(`{"task_id":"own","category":"coding","prompt":"p",
+			"scoring_method":"llm-judge","enabled":true,"checks":[` + check + `]}`)
+		s.Require().Equal(http.StatusOK, code, check+" "+body)
+		s.Require().Len(saved.Checks, 1, check)
+		s.Equal(value, string(saved.Checks[0].Value), check)
+
+		read := taskJSON(*saved)
+		s.Contains(read, `"value":`, check)
+		code, body, again := s.saveTask(read, *saved)
+		s.Require().Equal(http.StatusOK, code, check+" "+body)
+		s.Equal(saved.Checks, again.Checks, check)
 	}
 }
