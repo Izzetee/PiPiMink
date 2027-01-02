@@ -394,4 +394,73 @@ Latency and memory are not measured yet. Task 2.5b measures them inside `report`
 memory from a fresh child process of the same program); no number is typed in by hand or read from a file.
 
 <!-- router-eval report: begin -->
+
+## Evaluation report
+
+Written by `router-eval report`; do not edit between the markers.
+
+Part: tuning (`tune.jsonl`, 160 prompts). **This is no decision:** the rule of design D17 is applied only with `--final`.
+
+Measured at commit: `b1dda962d06592668b7d966deec10e9630afce12`
+
+### Correct category
+
+| Variant | Overall | de | en |
+| --- | --- | --- | --- |
+| (a) keywords | 52/160 (32.5 %) | 23/80 (28.8 %) | 29/80 (36.3 %) |
+| (b1) self-trained model | *not measured* | *not measured* | *not measured* |
+| (b2) ready-made model | *not measured* | *not measured* | *not measured* |
+| (c1) keywords and b1 | *not measured* | *not measured* | *not measured* |
+| (c2) keywords and b2 | *not measured* | *not measured* | *not measured* |
+
+### Correct per category
+
+| Variant | coding | coding-security | reasoning | summarization | instruction-following | creative-writing | factual-qa | general |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| (a) keywords | 8/20 (40.0 %) | 2/20 (10.0 %) | 1/20 (5.0 %) | 7/20 (35.0 %) | 6/20 (30.0 %) | 3/20 (15.0 %) | 5/20 (25.0 %) | 20/20 (100.0 %) |
+| (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c2) keywords and b2 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+
+### Quality and difference
+
+| Variant | Lost, mean | Lost, p95 | Left out | Difference to keywords, points | 95 % interval, points |
+| --- | --- | --- | --- | --- | --- |
+| (a) keywords | 0.076250 | 0.210000 | 0 | reference | reference |
+| (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c2) keywords and b2 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+
+### Latency and memory
+
+| Variant | 2 KiB p50 | 2 KiB p95 | 2 KiB maximum | 16 KiB p50 | 16 KiB p95 | 16 KiB maximum | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| (a) keywords | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c2) keywords and b2 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+
+### Size and build
+
+| Variant | File size | Build time | Peak build memory |
+| --- | --- | --- | --- |
+| (a) keywords | *not measured* | *not measured* | *not measured* |
+| (b1) self-trained model | *not measured* | *not measured* | *not measured* |
+| (b2) ready-made model | *not measured* | *not measured* | *not measured* |
+| (c1) keywords and b1 | *not measured* | *not measured* | *not measured* |
+| (c2) keywords and b2 | *not measured* | *not measured* | *not measured* |
+
+### Gates
+
+| Variant | Latency | Memory | Licences | File rules | Delivery in M0 |
+| --- | --- | --- | --- | --- | --- |
+| (a) keywords | *not measured* | *not measured* | not needed | not needed | not needed |
+| (b1) self-trained model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (b2) ready-made model | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c1) keywords and b1 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+| (c2) keywords and b2 | *not measured* | *not measured* | *not measured* | *not measured* | *not measured* |
+
 <!-- router-eval report: end -->
