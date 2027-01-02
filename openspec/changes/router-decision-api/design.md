@@ -61,7 +61,7 @@ One change, five pull requests, each one review cycle and independently mergeabl
 | M0 | spike with go/no-go: workspace, evaluation sets, the pure scorer (D6), keywords, local models, measurement in process (D17, D18) | Rust | measured decision, no service |
 | M1 | the router service deciding from a fixture snapshot (D2 to D5, D8, D10, D11, D14 validation), measured over HTTP | Rust | runnable binary with a fixture snapshot |
 | M2 | snapshot endpoint and profiles file in Management; fetch and persistence in the router (D3, D14, D15) | Go, Rust | decisions on live data |
-| M3 | decision records: migration 3, intake, analytics, router queue (D9, D16) | Go, Rust | decision log |
+| M3 | decision records: migration 4, intake, analytics, router queue (D9, D16) | Go, Rust | decision log |
 | M4 | router image, example, docs (D12, D19) | Docker, docs | deployable router |
 
 M0 is kept code, not a throwaway: M1 continues with its crate, its production scorer, the evaluation sets and the tool.
@@ -382,7 +382,7 @@ The 504 MiB are an allocation target; only the last row tests it. `router-eval` 
 
 ### D9 Decision log (decided; storage form approved as Q6)
 
-Migration `internal/database/migrations/sql/00003_routing_decision_source.sql`:
+Migration `internal/database/migrations/sql/00004_routing_decision_source.sql`:
 
 ```sql
 -- +goose Up
@@ -949,7 +949,7 @@ outside the profile.
 | `internal/routersync/snapshot_test.go`, `decisions_test.go` | byte-equal contract file, deterministic bytes, allowlist of fields, 10000 tags, wrong score, own category, 16 MiB; record and envelope checks |
 | `internal/database/router_evidence_live_test.go` | evidence of `benchmark-v2` reaches the document, old results do not (PostgreSQL) |
 | `cmd/server/router_sync_test.go` | credential matrix, `ETag` and `304`, `503`, batch intake, heartbeat limits |
-| `internal/database/analytics_live_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` | proxy-only aggregates, new fields, migration 3, repeated batch |
+| `internal/database/analytics_live_test.go`, `migrate_sqlmock_test.go`, `migrate_live_test.go` | proxy-only aggregates, new fields, migration 4, repeated batch |
 
 ## Owner decisions (plan gate)
 
@@ -1022,7 +1022,7 @@ model (now `503`, D8). The owner answered O1 to O8; his merge of the planning pu
 
 ## Migration Plan
 
-1. Deploy the new Management image: migration 3 runs at start (or `pipimink migrate` first when
+1. Deploy the new Management image: migration 4 runs at start (or `pipimink migrate` first when
    `DATABASE_MIGRATE_ON_START=false`). Without `ROUTER_SYNC_TOKEN` nothing else changes.
 2. Benchmark the allowed models, write the profiles file, set `ROUTER_SYNC_TOKEN`, restart Management.
 3. Start the router, wait for `/readyz`, then add the virtual model to the gateway.
@@ -1033,5 +1033,5 @@ new columns stay and are ignored.
 ## PR text
 
 The text of the planning pull request is kept in the pull request itself. Each build milestone states: database schema
-(M3: migration 3; else none), HTTP API (M2, M3: two `/router/` paths; M3: fields of the decision list), environment
+(M3: migration 4; else none), HTTP API (M2, M3: two `/router/` paths; M3: fields of the decision list), environment
 variable names (D3), `providers.json` fields (none), Docker image (M4: new router image; Go image unchanged).

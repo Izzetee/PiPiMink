@@ -37,7 +37,7 @@ every behaviour has a named test; existing tests stay unchanged.
 
 ### D1 Plan only, three build milestones (decided)
 
-**M1** (Go) store and API: migration 5, the `internal/routingdoc` package (types and validation), the database store,
+**M1** (Go) store and API: migration 6, the `internal/routingdoc` package (types and validation), the database store,
 reloader, profile, default, subject, cost, import and export endpoints, seed, audit, P2 exclusions and issues. **M2**
 (Rust and Go) decisions: snapshot schema 2, resolution with `requested`, `user` and allowed profiles, tag and category
 ordering, weighted scoring with cost, the not-allowed counter, the internal modes of `POST /v1/route`, preview. **M3**
@@ -59,7 +59,7 @@ implementation in Go.
 
 ### D2 Storage (normative)
 
-`internal/database/migrations/sql/00005_routing_profiles.sql`:
+`internal/database/migrations/sql/00006_routing_profiles.sql`:
 
 ```sql
 -- +goose Up
@@ -528,7 +528,7 @@ may chat can name any profile, as he can name any registry model today. `docs/ex
 | `router/core/tests/snapshot.rs`, `internal/routersync/snapshot_test.go` (extended) | schema 2 contract file on both sides, schema 1 still loads |
 | `router/service/tests/profiles.rs` (new) | `user`, denied profile, deleted client, default model not served, change within 15 s, allowlist property, modes and their tokens, no record in a mode |
 | `internal/config/router_profiles_test.go`, `router_config_test.go` (extended) | version 2 file, missing default file, explicit missing file, bad budget and bad `ROUTER_URL` |
-| `internal/database/routing_store_sqlmock_test.go` (new), `routing_store_live_test.go` (new, PostgreSQL), `migrate_*` (updated, latest version 5) | advisory lock, read and replace in one transaction, rollback on a failing change, one default, round trip, two concurrent updates both kept, migration |
+| `internal/database/routing_store_sqlmock_test.go` (new), `routing_store_live_test.go` (new, PostgreSQL), `migrate_*` (updated, latest version 6) | advisory lock, read and replace in one transaction, rollback on a failing change, one default, round trip, two concurrent updates both kept, migration |
 | `cmd/server/routing_handlers_test.go` (new; mock embedding `*MockDB` with `routingStore`) | every endpoint and error code incl. `415`, in-use, last profile deleted, audit, preview |
 | `cmd/server/routing_seed_test.go` (new) | seed once, ignore later, invalid file |
 | `cmd/server/proxy_profiles_test.go` (new) | stub router: profile as model name, default profile on `/chat` and Ollama, router down with and without an available default, answer outside the profile, no `ROUTER_URL`, `/v1/models` |
@@ -599,7 +599,7 @@ re-plan, the table is in `router-decision-api`.
 
 ## Migration Plan
 
-Deploy the new router image first (it reads snapshot schema 1 and 2), then Management: migration 5 runs at start (or
+Deploy the new router image first (it reads snapshot schema 1 and 2), then Management: migration 6 runs at start (or
 `pipimink migrate` first when `DATABASE_MIGRATE_ON_START=false`). An existing P1 profiles file seeds the empty store at
 the first start, so callout decisions continue unchanged (default weights keep P1's order). Rollback: previous Management
 image first, then the router; Management ignores the new tables and reads the profiles file again (a file that was
@@ -626,7 +626,7 @@ fallback, auth, timeout, quoted CEL and per-client cache key; proxy mode decidin
 
 ## Impact
 
-- Database schema: none in this PR (planned: additive migration 5, three new tables)
+- Database schema: none in this PR (planned: additive migration 6, three new tables)
 - HTTP API: none in this PR (planned: /admin/routing/* endpoints; `user` on POST /v1/route, a not-allowed profile
   answered from the caller's default profile; profile names in GET /v1/models)
 - Environment variable names: none (planned: ROUTER_URL; ROUTER_PROFILES_FILE becomes a seed and import file)

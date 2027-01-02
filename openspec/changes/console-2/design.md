@@ -70,7 +70,7 @@ the bar:
 
 | Screen | States |
 | --- | --- |
-| `shell` | expanded, collapsed, mobile drawer |
+| `shell` | expanded, collapsed, mobile drawer, development marker with commit and build time (`dev-seed` D8) |
 | `gateway` | configured, not configured, setup checklist, refresh error, not-discoverable and issues, no-decisions warning, snippet with warnings, snippet field error |
 | `routing/profiles` | list, empty, delete confirmation, delete in use |
 | `routing/editor` | new, edit, field errors |

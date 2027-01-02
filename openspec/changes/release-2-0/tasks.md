@@ -98,6 +98,8 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 8.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
+- [ ] 8.3 Adds its example entries (`dev-seed` D9): none expected; `ROUTING_MODE` is not portable, because it decides
+  how an instance works; check: "Every stored kind" (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

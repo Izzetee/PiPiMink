@@ -14,7 +14,8 @@ the `AGENTS.md` section "Dark Factory runs".
   and 5.1 (untrusted model text, patterns, data that leaves, admin paths). `a11y-reviewer` runs for every iteration of
   M5.
 - Order: M1 `depends_on` `user-token-expiry` (kind `done`) and may run beside `router-decision-api` M0 and M1, which touch
-  only `router/`. M2 to M4 each on the milestone before. `router-decision-api` M2 `depends_on` M3. So the router cannot
+  only `router/`. M2 to M4 each on the milestone before, M2
+  also on `dev-seed`, which comes between them and needs the storage of M1. `router-decision-api` M2 `depends_on` M3. So the router cannot
   decide for real traffic before this benchmark works.
 - Migration: M1 merges before `router-decision-api` M3. First command of M1:
   `git ls-tree --name-only origin/main internal/database/migrations/sql/`; when number 2 is taken, use the next free one
@@ -130,6 +131,8 @@ Merged only together with or right after M2: between them new runs are stored bu
 - [ ] 7.1 `scripts/df-check.sh` (with `--db` in M1 to M4); `./scripts/generate-swagger.sh` leaves `docs/` unchanged; check:
   `0 fail`
 - [ ] 7.2 `scripts/safety-check.sh --base origin/main` and `--only text --text <PR text file>`; check: only `ok` lines
+- [ ] 7.3 Adds its example entries (`dev-seed` D9): from M2 on; M1 comes before the rule, `dev-seed` covers its kinds;
+  check: "Every stored kind" (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

@@ -56,7 +56,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 3. M1 Store
 
-- [ ] 3.1 Migration `00005_routing_profiles.sql` (D2), `migrate_sqlmock_test.go` latest version 5,
+- [ ] 3.1 Migration `00006_routing_profiles.sql` (D2), `migrate_sqlmock_test.go` latest version 6,
   `migrate_live_test.go` tables exist; check: `scripts/df-check.sh --db` (with PostgreSQL) passes
   for `go test ./internal/database/...`
 - [ ] 3.2 Test first: `internal/database/routing_store_sqlmock_test.go` (advisory lock, read and replace in one
@@ -140,6 +140,9 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 9.2 `git fetch origin main`, then `scripts/safety-check.sh --base origin/main` on the branch and
   `scripts/safety-check.sh --only text --text <PR text file>` (PR text and commit messages); check: each prints only
   `ok` lines
+- [ ] 9.3 Adds its example entries (`dev-seed` D9): two profiles, one client and cost tiers in the new section
+  `routing` of `internal/entries`, which holds the version 2 document without user subjects; the store also works
+  inside a given transaction (`dev-seed` D2, D6); check: "Every stored kind" (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

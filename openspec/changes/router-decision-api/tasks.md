@@ -15,8 +15,8 @@ the `AGENTS.md` section "Dark Factory runs".
   `depends_on` the previous iteration with kind `done`), followed by a `reviewer` task; `security` runs once per
   milestone and for every iteration that touches authentication, tokens, the snapshot file, logging of request data,
   dependencies, lockfiles or `router/deny.toml`, the fetched model file or its pin, scripts or Dockerfiles.
-- Order: M0 `depends_on` `user-token-expiry` (kind `done`); M1 to M4 each on the milestone before; M2
-  also on `benchmark-v2` M3, which supplies its evidence (M0 and M1 may run beside that change). Inside M0, 2.8 (the
+- Order: M0 `depends_on` `user-token-expiry` (kind `done`); M1 to M4 each on the milestone before; M1
+  also on `dev-seed`; M2 also on `benchmark-v2` M3, which supplies its evidence (M0 and M1 may run beside that change). Inside M0, 2.8 (the
   owner gate for the ready-made model) starts right after 2.1 as a task of its own, and only 2.9 waits for it; 2.2a to
   2.7 go on. 2.9 waits for 2.6, 2.7, 2.8 and H5; 2.9b for 2.9; 2.10 for 2.7 and for the end of 2.9b.
 - Preconditions for M0: the owner has pinned the sandbox image with Rust and allowed `index.crates.io` and
@@ -157,7 +157,7 @@ the `AGENTS.md` section "Dark Factory runs".
 
 ## 6. M3 Decision records
 
-- [ ] 6.1 Migration `00003_routing_decision_source.sql` (D9), `migrate_sqlmock_test.go` (latest version 3),
+- [ ] 6.1 Migration `00004_routing_decision_source.sql` (D9), `migrate_sqlmock_test.go` (latest version 4),
   `migrate_live_test.go`; check: scenario "Migration and list" passes under `scripts/df-check.sh --db`
 - [ ] 6.2 Test first: `internal/database/analytics_live_test.go`, then row fields, insert with `ON CONFLICT DO NOTHING`,
   list queries and the proxy-only aggregates (D9); check: scenarios "Mixed rows", "Stored row" and "Repeated batch" pass
@@ -192,6 +192,8 @@ the `AGENTS.md` section "Dark Factory runs".
   `go test -short ./...` passes
 - [ ] 8.3 `scripts/safety-check.sh --base origin/main` and `scripts/safety-check.sh --only text --text <PR text file>`;
   check: each prints only `ok` lines
+- [ ] 8.4 Adds its example entries (`dev-seed` D9): none expected (decision records are written by the router); from
+  M1 on; check: "Every stored kind" (`internal/entries/kinds_test.go`) passes
 
 ## Handoff
 

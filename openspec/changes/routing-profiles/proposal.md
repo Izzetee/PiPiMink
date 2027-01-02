@@ -32,7 +32,7 @@ Implementation is a later, separately run autonomous build project from this spe
 - **Candidates**: the available models among the profile's `models` (on the callout with a gateway provider only those
   of the gateway source), restricted by a category override; `tags` only break ties. Never a model
   outside `models`, and an error instead of a default model that is not available.
-- **Storage moves to the database**: migration 5 adds `routing_profiles`, `routing_subjects`, `routing_model_costs`.
+- **Storage moves to the database**: migration 6 adds `routing_profiles`, `routing_subjects`, `routing_model_costs`.
   The P1 file (`ROUTER_PROFILES_FILE`, version 1, or the new version 2) seeds an empty store once and stays the
   import format; import and export over the API (replace or merge, atomic); writes are serialised across replicas by a
   database lock. The router gets a change with its next snapshot (schema 2), within 15 seconds (conditions: P1 D14).
@@ -76,12 +76,12 @@ Implementation is a later, separately run autonomous build project from this spe
   mapping, the model name pattern; `snippet.go`: generator), Rust: `router/core` (resolution, candidates, weights, cost,
   snapshot schema 2) and `router/service` (`user`, internal modes), `internal/routersync/snapshot.go` (schema 2), new
   `internal/database/routing_store.go`,
-  migration `internal/database/migrations/sql/00005_routing_profiles.sql`, new `cmd/server/routing_handlers.go`,
+  migration `internal/database/migrations/sql/00006_routing_profiles.sql`, new `cmd/server/routing_handlers.go`,
   `cmd/server/routing_state.go`, `cmd/server/router_client.go` (calls to the router), `cmd/server/handlers.go` and
   `ollama_handlers.go` (proxy profiles, `/v1/models`), `cmd/server/gateway_catalog.go` (exclusions, issues),
   `internal/config/router_profiles.go` (file rules, version 2), `cmd/server/server.go` (routes, state reloader),
   `docs/examples/routing-profiles.example.json`, `SETUP.md`, `docs/` (Swagger), `CHANGELOG.md`, tests next to each.
-- Database schema: additive migration 5 creates three tables (no change to existing tables); the previous release
+- Database schema: additive migration 6 creates three tables (no change to existing tables); the previous release
   ignores them. With `DATABASE_MIGRATE_ON_START=false` run `pipimink migrate` before starting the new image.
 - HTTP API: new admin endpoints under `/admin/routing/` (profiles, default profile, subjects, model costs, import,
   export, preview, gateway snippet; `PUT` and `POST` need `Content-Type: application/json`); `POST /v1/route` accepts
