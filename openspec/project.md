@@ -86,6 +86,7 @@ owner or, on his GO line, by his local Pi orchestrator (not the DF coordinator);
 | 11 | `release-2-0` M2, then the owner's tag | M | 2 to 10, Handoffs H3 and H7 of `router-decision-api`, owner step "version manifest" | DF, owner | owner |
 | 12 | `gateway-auto-routing` M1, M2: benchmark export | M | 2a (M2), 2b (M3) | DF | owner |
 | 13 | `router-core-rust`: one small Go seam fix; the rest moved to `router-decision-api` or was dropped | S | 11 | DF | owner |
+| 14 | `category-similarity` (not written yet; only if b2 or c2 wins in order 2): own categories also found by similarity to the example prompts | M | 2a, 2b, the owner's answer on what may leave PiPiMink | DF | owner |
 
 The router spike (order 2) comes right after `user-token-expiry`: its result decides the category detection that every
 later routing step uses. `benchmark-v2` M4 and one benchmark run of the owner come before the router decides for real

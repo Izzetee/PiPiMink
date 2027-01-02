@@ -183,8 +183,7 @@ Example exchange (fixture `router/testdata/contract/callout-request.json`):
 The prompt decides the category and nothing else. Crate `pipimink-router-core` has one trait,
 `Classifier::classify(&self, input: &str) -> Category`, where `Category` is one of the seven benchmark categories or
 `general`. The operator's own categories come before it (below). Five variants are measured in M0 (D17): **(a)** keywords
-in English and German, **(b1)** a small
-self-trained model and **(b2)** a ready-made multilingual model, each inside the router on the CPU, **(c1)** and
+in English and German, **(b1)** a small self-trained model and **(b2)** a ready-made multilingual model, each inside the router on the CPU, **(c1)** and
 **(c2)** keywords with b1 or b2: the keyword result when its count leads the second category by at least 2, else the
 model's.
 
@@ -232,6 +231,11 @@ once, one with a space counts 2; the category with most points wins when it has 
 order). Without such a winner the classifier decides. So the result type is a built-in category, `general` or an own
 name; the classifier, its training and the M0 measurement know only the first two. Table test: the one of
 `benchmark-v2` D10, in `classify.rs`.
+
+One function, `detect_category(input, snapshot, classifier)`, holds this order, and decision, preview and evaluation call
+only it. So the planned change `category-similarity` adds one step between terms and classifier and touches neither the
+trait nor the callers. If b2 or c2 ships, its code keeps "text to vector" as a function separate from the classification
+layer, because that step would use the same vector. Nothing else is prepared; no unused field or switch is built.
 
 M0 may change keywords only with a higher measured share on the tuning set (D18); the table test stays green or its
 changed rows are named in the M0 result.
@@ -576,13 +580,14 @@ build time; `ETag` = quoted SHA-256 of the body):
       }
     }
   },
-  "categories": {"coding": [], "tax-letters": ["einspruch", "steuer"]}
+  "categories": {"coding": {}, "tax-letters": {"terms": ["einspruch", "steuer"]}}
 }
 ```
 
 `models` holds only available models that a profile names; unreadable tags become empty lists; `latency_ms` may be
-`null`; the order of `models` in a profile is kept. `categories` holds every active category (`benchmark-v2` D10) with
-the words the operator confirmed for it, empty for built-in ones. `margin`, the latency per category and `categories`
+`null`; the order of `models` in a profile is kept. `categories` holds every active category (`benchmark-v2` D10) as
+an object with the optional field `terms`, the words the operator confirmed; built-in ones have none. It is an object and
+not a list, so a later way of detection gets a field of its own beside `terms`. `margin`, the latency per category and `categories`
 were added to schema 1 before anything was built, so the number stays 1. It holds no prompt, also no example prompt of a
 category, no benchmark answer, provider address, key or user
 data. Builder `internal/routersync/snapshot.go`; source is the database (models and the evidence below) plus the profiles,

@@ -237,6 +237,12 @@ to an own category of the operator by its confirmed words (design D5), else with
 - **THEN** each yields the listed category, and the rows without one yield that of the classifier
   (`router/core/tests/classify.rs`)
 
+#### Scenario: Room for a later way of detection
+
+- **WHEN** a category of the snapshot holds an unknown field beside `terms`, and another is an empty object
+- **THEN** the snapshot loads and every input of that table yields the same category as without the field
+  (`router/core/tests/classify.rs`)
+
 #### Scenario: Only the last user message counts
 
 - **WHEN** an earlier user message asks for a poem and the last one asks to debug a stack trace

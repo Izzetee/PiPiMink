@@ -67,7 +67,8 @@ the `AGENTS.md` section "Dark Factory runs".
 - [ ] 2.4a Test first: `router/core/tests/snapshot.rs`, then snapshot types and validation (D14) and the hand-written
   contract file `router/testdata/contract/snapshot-v1.json`; check: the named tests pass
 - [ ] 2.4b Test first: `router/core/tests/score.rs` (D6 table, both chains, properties), then candidates, evidence, rank
-  and reason, and own categories before the classifier (D5), the production scorer; check: the named tests pass
+  and reason, and own categories before the classifier in `detect_category`
+  (D5), the production scorer; check: the named tests pass
 - [ ] 2.5a Test first: `router/eval/tests/report.rs` (4 prompts with hand-computed shares and quality lost, the
   bootstrap interval of a fixed case, a negative quality difference counted as 0, every row of the decision table of
   D17, among them keywords 79 % and b1 82 % with every slice above 65 % → stop and ask, `--final` and the SHA-256), then

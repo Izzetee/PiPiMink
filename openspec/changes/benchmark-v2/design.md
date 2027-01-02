@@ -498,12 +498,22 @@ today and is a change of its own. Tags remain for display, for the last tie-brea
 | Winner | Own categories |
 | --- | --- |
 | keywords, b1, c1 | confirmed terms. None of them can compare meanings: b1 knows only the categories it was trained on |
-| b2, c2 | the same terms on the first day, so nothing waits for M0. Similarity to the example prompts then needs no training and no further model file, and the research supports it; it would also find paraphrases |
+| b2, c2 | the same terms first, so nothing waits for M0; then, as the next step, also similarity to the example prompts (change `category-similarity`). It needs no training and no further model file, finds paraphrases, and the research supports it |
 
-Similarity is a follow-up change, not part of M1 to M5, and only possible when b2 or c2 ships. Its reason to be separate is
-privacy: only the router holds the model, so the example prompts would have to pass through it once to become vectors.
-That breaks "never" in the table below, so it needs the owner's word, a threshold measured on his examples and a security
-review. Its snapshot field would be additive.
+**`category-similarity` is a change of its own** in the Roadmap (owner's addition to B3), only when b2 or c2 wins. Nothing
+of it is built here. It fits in without a rebuild, because:
+
+| Place | What is there from the start | What that change adds |
+| --- | --- | --- |
+| database | description and example prompts per category | its own columns or table, additive |
+| admin API | a category is a JSON object | new fields; `terms` stay as they are |
+| snapshot | `categories` maps a name to an object, not to a list of words | a field beside `terms` and, because it changes decisions, the next `schema` number by the present rule (a router reads its own and the previous one) |
+| router | one function holds the order: terms, then classifier (router D5) | a step between the two: a confirmed word still wins |
+
+**What would leave then is open and goes to the owner before it is planned in detail.** Only the router holds the model, so
+the example prompts would have to reach it once to become vectors, or the vectors would have to be made elsewhere. Either
+breaks "never" in the table below. Until he has decided, that table holds for every variant. The change also needs a
+threshold measured on his examples and a security review.
 
 | Terms (`tax-letters`) | Input | Result |
 | --- | --- | --- |
@@ -669,7 +679,7 @@ Answers of the owner, 2027-01-02. They settle these questions; they are not an a
 | --- | --- | --- | --- |
 | B1 | Who judges? | three judges of different vendors, all rate every answer; none rates its own family | D5 |
 | B2 | What do capability tags still count? | only to break a tie, after benchmark, speed and cost | D9; **replaces the 2:1 ratio of benchmarks to tags** in O7 of `router-decision-api` and `routing-profiles` |
-| B3 | How does the router find own categories? | by words the operator confirmed; example prompts stay in PiPiMink | D10 |
+| B3 | How does the router find own categories? | by words the operator confirmed, as a start; example prompts stay in PiPiMink. Added by the owner: if b2 or c2 wins in the router's M0, similarity comes as the next step, as a later change of its own; the interface must allow it without a rebuild; what would leave PiPiMink is put to him first | D10, Roadmap `category-similarity` |
 | B4 | When are two models equal? | within the measured margin, at most 1 point of 10 | D9 |
 | B5 | What may a run cost? | two answers per task, limit 5000 calls; both can be changed | D7, D8 |
 | B6 | Run generated code? | later, in an isolated service of its own; not in this change | D13, backlog |
